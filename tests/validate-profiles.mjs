@@ -216,9 +216,9 @@ function assertJumpGroups(groups) {
     const hit = [...regional].filter((group) => keeps(group, node)).map((group) => group.name)
     assert.deepEqual(hit, [], `Lumex_active.js: ${node} must not be a jump, got ${hit}`)
   }
-  // 成员跨机场,gstatic 只测「家 → 跳板」,挑不出能跳到台北的;地区组必须测同一个到台北的地址。
+  // V4.52:台北1 停用,地区组改测 gstatic(与跳板·台北2 相同)。不能再指向单台落地:那台一停,全组在测速里判死。
   for (const group of regional) {
-    assert(/^http:\/\/[^/]+:39078\/generate_204$/.test(group.url), `Lumex_active.js: ${group.name} must test the Taipei VPS (${group.url})`)
+    assert.equal(group.url, 'https://www.gstatic.com/generate_204', `Lumex_active.js: ${group.name} must test gstatic (${group.url})`)
     assert.equal(group['score-based'], true, `Lumex_active.js: ${group.name} must pick by delay`)
     assert.equal(group.type, 'fallback', `Lumex_active.js: ${group.name} must be fallback`)
   }
@@ -278,15 +278,14 @@ function assertSubscriptionFetch(groups, providers, rules, listeners) {
   }
 }
 
-// 中转 = 每个地区 × 每个落地,加经台北2 的两条。前缀和前置跳板必须对应,否则中转走错跳板或进错组。
+// 中转 = 每个地区 × 每个落地,加经台北2 的一条(V4.52 删掉台北1 前是两条)。前缀和前置跳板必须对应,否则中转走错跳板或进错组。
 function assertRelayMatrix(providers) {
   // V4.48:悦·台湾家宽2(代理集名前半「台湾家宽」)注释掉了——悦通 11-17 起不在组合机场里。恢复时把它加回下面两处。
   const expected = new Map([
-    ['Matcha台湾家宽经台北2', '台北2'],
-    ['自建台北1SS经台北2', '台北2']
+    ['Matcha台湾家宽经台北2', '台北2']
   ])
   for (const region of JUMP_REGIONS) {
-    for (const landing of ['Matcha台湾家宽', '自建台北1SS', '自建台北2SS', '自建洛杉矶SS']) expected.set(`${landing}经${region}`, region)
+    for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS']) expected.set(`${landing}经${region}`, region)
   }
   const relays = Object.entries(providers).filter(([, provider]) => provider.override?.['dialer-proxy'])
   assert.deepEqual(relays.map(([name]) => name).sort(), [...expected.keys()].sort(), 'Lumex_active.js: relay providers must be region x landing')
