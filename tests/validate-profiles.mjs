@@ -301,6 +301,29 @@ function assertShoppingRiskControl(rules, dns) {
   assert(DOMESTIC_DNS.test(String(dns['nameserver-policy']['gia.jd.com'])), 'Lumex_active.js: gia.jd.com must resolve via domestic DoH')
 }
 
+// V4.55:Outlook 邮箱与微软账号登录走 Claude 组(出口固定台湾),必须排在 GEOSITE,microsoft 之前;
+// live.com 整个后缀不能进来(OneDrive 文件走 storage.live.com)。Gmail 留在 GEOSITE,google → Gemini。
+function assertOutlookViaClaude(rules) {
+  const microsoft = rules.indexOf('GEOSITE,microsoft,自动选择')
+  assert(microsoft >= 0, 'Lumex_active.js: GEOSITE,microsoft fallback expected')
+  for (const rule of [
+    'DOMAIN-SUFFIX,outlook.com,Claude',
+    'DOMAIN-SUFFIX,outlook.office.com,Claude',
+    'DOMAIN-SUFFIX,outlook.office365.com,Claude',
+    'DOMAIN-SUFFIX,outlook.live.com,Claude',
+    'DOMAIN-SUFFIX,outlook.live.net,Claude',
+    'DOMAIN-SUFFIX,hotmail.com,Claude',
+    'DOMAIN,substrate.office.com,Claude',
+    'DOMAIN,login.live.com,Claude',
+    'DOMAIN,login.microsoftonline.com,Claude',
+  ]) {
+    const at = rules.indexOf(rule)
+    assert(at >= 0 && at < microsoft, `Lumex_active.js: ${rule} must precede GEOSITE,microsoft`)
+  }
+  assert(!rules.some((rule) => /^DOMAIN-SUFFIX,live\.com,/.test(rule)), 'Lumex_active.js: live.com must not be routed as a whole suffix')
+  assert(!rules.some((rule) => /gmail|mail\.google/i.test(rule) && rule.endsWith(',Claude')), 'Lumex_active.js: Gmail must stay on the Gemini group')
+}
+
 // 中转 = 每个地区 × 每个落地,加经台北2 的一条(V4.52 删掉台北1 前是两条)。前缀和前置跳板必须对应,否则中转走错跳板或进错组。
 function assertRelayMatrix(providers) {
   // V4.48:悦·台湾家宽2(代理集名前半「台湾家宽」)注释掉了——悦通 11-17 起不在组合机场里。恢复时把它加回下面两处。
@@ -374,6 +397,7 @@ for (const relative of scripts) {
     assertSubscriptionFetch(output['proxy-groups'], output['proxy-providers'], output.rules, output.listeners)
     assertAiGroupsAndRules(output['proxy-groups'], output.rules)
     assertShoppingRiskControl(output.rules, output.dns)
+    assertOutlookViaClaude(output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
     const headerVersion = /版本: (V[\d.]+)/.exec(source)?.[1]
     const loggedVersion = /加载脚本 (V[\d.]+)/.exec(logs.join('\n'))?.[1]

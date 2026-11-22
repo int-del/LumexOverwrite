@@ -1,7 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.54-AntiCN  | 更新日期: 2026-11-22
+// 版本: V4.55-AntiCN  | 更新日期: 2026-11-22
+// V4.55(用户要求):Outlook 邮箱和微软账号登录走 Claude 组。原来跟着 GEOSITE,microsoft 走「自动选择」,7 天里
+//      login.live.com 换过二十来个出口(台湾 / 新加坡 / 香港 / 日本来回跳),容易触发异地登录验证;Claude 组判据要求
+//      Cloudflare 判台湾、主力是台湾家宽，出口地区固定。只收收发信、新版 Outlook 同步(substrate)和登录域名;
+//      live.com 整个后缀不收(OneDrive 传文件走 storage.live.com),静态资源 / 统计 / graph 仍走自动选择。
+//      Gmail 不跟进：Claude 组 23 个成员 Google 判据全部 302 到 /sorry(人机验证),留在只收 Google 合格出口的 Gemini 组。
 // V4.54(用户要求):V4.53 只补了 aliapp.org 一个。geosite 的 cn 分类不收国内公司的统计 / 广告 / 外国后缀域名，按规则推演
 //      阿里 467 个域名里 36 个(含淘宝统计 mmstat.com、alimama、tanx)、京东 255 个里 3 个落到 MATCH,自动选择。改为
 //      GEOSITE,alibaba / jd 走「国内」(排在去广告之后，广告照样拦),aliapp.org 单条规则并入;浏览器 UDP 的国内拒绝也按这两个分类。
@@ -221,7 +226,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.54-AntiCN (阿里 / 京东全分类走国内,放行京东设备指纹)...");
+  console.log("✅ 加载脚本 V4.55-AntiCN (Outlook 邮箱与微软登录走 Claude 组)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1144,6 +1149,20 @@
     // 必须排在 PROCESS-NAME,Code.exe 之前，否则被 Code.exe 进程规则截走
     "DOMAIN,anthropic.gallery.vsassets.io,Claude",
     "DOMAIN,anthropic.gallerycdn.vsassets.io,Claude",
+
+    // Outlook 邮箱 / 微软账号登录(V4.55):借 Claude 组固定台湾出口，免得登录地区来回跳;必须排在 GEOSITE,microsoft 之前。
+    // 不收 live.com 整个后缀(OneDrive 文件走 storage.live.com,大流量别压到家宽上)。Gmail 仍走 GEOSITE,google → Gemini。
+    "DOMAIN-SUFFIX,outlook.com,Claude", // 含 smtp-mail / imap-mail
+    "DOMAIN-SUFFIX,outlook.office.com,Claude",
+    "DOMAIN-SUFFIX,outlook.office365.com,Claude",
+    "DOMAIN-SUFFIX,outlook.live.com,Claude",
+    "DOMAIN-SUFFIX,outlook.live.net,Claude", // 附件 attachment.outlook.live.net
+    "DOMAIN-SUFFIX,outlook.cloud.microsoft,Claude",
+    "DOMAIN-SUFFIX,hotmail.com,Claude",
+    "DOMAIN,smtp.office365.com,Claude",
+    "DOMAIN,substrate.office.com,Claude", // 新版 Outlook(olk.exe)的同步与搜索
+    "DOMAIN,login.live.com,Claude",
+    "DOMAIN,login.microsoftonline.com,Claude",
 
     // Meta Muse(只对美国开放，走美国出口的 Muse 组;域名取自 muse.ai 前端代码,2026-11-01)
     "DOMAIN-SUFFIX,muse.ai,Muse", // 含 api.muse.ai
