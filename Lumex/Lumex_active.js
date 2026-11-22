@@ -1,7 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.53-AntiCN  | 更新日期: 2026-11-22
+// 版本: V4.54-AntiCN  | 更新日期: 2026-11-22
+// V4.54(用户要求):V4.53 只补了 aliapp.org 一个。geosite 的 cn 分类不收国内公司的统计 / 广告 / 外国后缀域名，按规则推演
+//      阿里 467 个域名里 36 个(含淘宝统计 mmstat.com、alimama、tanx)、京东 255 个里 3 个落到 MATCH,自动选择。改为
+//      GEOSITE,alibaba / jd 走「国内」(排在去广告之后，广告照样拦),aliapp.org 单条规则并入;浏览器 UDP 的国内拒绝也按这两个分类。
+//      京东设备指纹 gia.jd.com 在 category-ads-all 里，被拒绝(11-22 一次浏览 44 次),规则和 DNS 都在去广告之前放行:
+//      直连出站的解析跟随 nameserver-policy(direct-nameserver-follow-policy),只放规则会解析成空。
 // V4.53(用户要求):淘宝频繁弹滑块。阿里风控收集设备信息的 ynuf.aliapp.org 不在 GEOSITE,cn 里，落到 MATCH,自动选择,
 //      页面直连(家宽 IP)、设备信息却从台湾节点上报，还会换节点(11-22 09:57 / 10:03 两次滑块,cf.aliyun.com 前后都是
 //      ynuf 经 悦·台湾2 / Matcha 台湾)。aliapp.org 改走「国内」;它的 WebRTC STUN(ph5.ynuf.aliapp.org:3478)按国内目的地拒绝，
@@ -216,7 +221,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.53-AntiCN (阿里风控 aliapp.org 走国内)...");
+  console.log("✅ 加载脚本 V4.54-AntiCN (阿里 / 京东全分类走国内,放行京东设备指纹)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -294,6 +299,8 @@
     // ⚠️ 同一条里列多个上游是并发查询、取最先返回的(LumexCore dns/util.go batchExchange),不是主备:
     // 国外域名的条目里混进国内 DoH,每次都会被国内看到(V4.11 及以前的 geolocation-!cn 就是这样)。
     "nameserver-policy": {
+      // V4.54:京东设备指纹，规则里在去广告之前放行;直连解析按本表取第一条命中，必须排在广告那条前面，否则解析成空。
+      "gia.jd.com": "https://dns.alidns.com/dns-query",
       "geosite:category-ads-all": "rcode://success", // 🚀 极限优化：DNS 级别直接屏蔽广告，节省 CPU 和内存
       // 局域网名(.lan / home.arpa / 局域网反向解析 / 路由器管理域名)交给网卡 DNS,即路由器。内核会排除 TUN 自己的 DNS 地址。
       "geosite:private": "system",
@@ -1064,8 +1071,8 @@
 
     // 🛡️ 浏览器 WebRTC 不直连(V4.22):网页可用国内 STUN 探出家宽真实出口，见文件头 V4.22。
     // 局域网规则在上方，投屏 / 局域网 P2P 不受影响;msedgewebview2.exe 等内嵌浏览器不在名单里。
-    // aliapp.org(V4.53):阿里风控的 STUN 在这里，不在 GEOSITE,cn 里;按国内处理，不让它从代理节点探出境外 IP。
-    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe))),(OR,((GEOSITE,cn),(GEOIP,cn,no-resolve),(DOMAIN-SUFFIX,aliapp.org)))),REJECT",
+    // alibaba / jd(V4.54,V4.53 只有 aliapp.org):阿里风控的 STUN(ph5.ynuf.aliapp.org)不在 GEOSITE,cn 里;按国内处理，不让它从代理节点探出境外 IP。
+    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe))),(OR,((GEOSITE,cn),(GEOIP,cn,no-resolve),(GEOSITE,alibaba),(GEOSITE,jd)))),REJECT",
     "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe)))),自动选择",
 
     // ==========================================
@@ -1073,6 +1080,8 @@
     // 作用: 大面积泛规则匹配之前，先打掉广告追踪平台的域名，节省带宽和算力
     // ==========================================
     // 广告与隐私拦截 (Geosite 替代 Rule-Set)
+    // V4.54:京东设备指纹(登录 / 下单风控用)在广告列表里，先放行;DNS 那边 nameserver-policy 同样排在广告之前。
+    "DOMAIN,gia.jd.com,国内",
     "GEOSITE,category-ads-all,REJECT",
     "DOMAIN-SUFFIX,tracking.miui.com,REJECT",
     
@@ -1283,8 +1292,10 @@
     // ==========================================
     // 最终匹配
     // Google Rule (blackmatrix7) 优先于 google_domain
-    // V4.53:阿里风控收集设备信息的域名(ynuf.aliapp.org)不在 GEOSITE,cn 里;出口和淘宝页面不一致就弹滑块。
-    "DOMAIN-SUFFIX,aliapp.org,国内",
+    // V4.54:cn 分类不收阿里 / 京东的统计、广告、外国后缀域名(风控 ynuf.aliapp.org、淘宝统计 mmstat.com 等),
+    //      出口和购物页面不一致就弹验证。整个分类走国内;排在去广告之后，广告照样拦。
+    "GEOSITE,alibaba,国内",
+    "GEOSITE,jd,国内",
     "GEOSITE,cn,国内",
     "GEOIP,cn,国内,no-resolve", // 🚀 极限优化：GEOIP 匹配时禁止解析域名，防止 DNS 泄漏和延迟
     "GEOSITE,geolocation-!cn,自动选择",
