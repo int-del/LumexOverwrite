@@ -278,6 +278,18 @@ function assertSubscriptionFetch(groups, providers, rules, listeners) {
   }
 }
 
+// V4.53:阿里风控的 aliapp.org 不在 GEOSITE,cn 里。TCP 要和淘宝页面同出口(国内),浏览器 UDP(STUN)按国内目的地拒绝。
+function assertAlibabaRiskControl(rules) {
+  const tcp = rules.indexOf('DOMAIN-SUFFIX,aliapp.org,国内')
+  assert(tcp >= 0 && tcp < rules.indexOf('GEOSITE,geolocation-!cn,自动选择') && tcp < rules.indexOf('MATCH,自动选择'), 'Lumex_active.js: aliapp.org must go through 国内 before the proxy fallbacks')
+  const browserUdp = rules.filter((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.includes('PROCESS-NAME,msedge.exe'))
+  assert.equal(browserUdp.length, 2, 'Lumex_active.js: expected the two browser UDP rules (domestic REJECT, rest 自动选择)')
+  const [reject, rest] = browserUdp
+  assert(reject.endsWith(',REJECT') && reject.includes('(DOMAIN-SUFFIX,aliapp.org)'), 'Lumex_active.js: browser UDP to aliapp.org must be rejected as domestic')
+  assert(rest.endsWith(',自动选择') && rules.indexOf(reject) < rules.indexOf(rest), 'Lumex_active.js: browser UDP REJECT must precede the 自动选择 rule')
+  assert(rules.indexOf(rest) < tcp, 'Lumex_active.js: browser UDP rules must stay ahead of the aliapp.org TCP rule')
+}
+
 // 中转 = 每个地区 × 每个落地,加经台北2 的一条(V4.52 删掉台北1 前是两条)。前缀和前置跳板必须对应,否则中转走错跳板或进错组。
 function assertRelayMatrix(providers) {
   // V4.48:悦·台湾家宽2(代理集名前半「台湾家宽」)注释掉了——悦通 11-17 起不在组合机场里。恢复时把它加回下面两处。
@@ -350,6 +362,7 @@ for (const relative of scripts) {
     assertMuseLandingOnly(output['proxy-groups'])
     assertSubscriptionFetch(output['proxy-groups'], output['proxy-providers'], output.rules, output.listeners)
     assertAiGroupsAndRules(output['proxy-groups'], output.rules)
+    assertAlibabaRiskControl(output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
     const headerVersion = /版本: (V[\d.]+)/.exec(source)?.[1]
     const loggedVersion = /加载脚本 (V[\d.]+)/.exec(logs.join('\n'))?.[1]

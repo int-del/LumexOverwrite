@@ -1,7 +1,11 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.52-AntiCN  | 更新日期: 2026-11-21
+// 版本: V4.53-AntiCN  | 更新日期: 2026-11-22
+// V4.53(用户要求):淘宝频繁弹滑块。阿里风控收集设备信息的 ynuf.aliapp.org 不在 GEOSITE,cn 里，落到 MATCH,自动选择,
+//      页面直连(家宽 IP)、设备信息却从台湾节点上报，还会换节点(11-22 09:57 / 10:03 两次滑块,cf.aliyun.com 前后都是
+//      ynuf 经 悦·台湾2 / Matcha 台湾)。aliapp.org 改走「国内」;它的 WebRTC STUN(ph5.ynuf.aliapp.org:3478)按国内目的地拒绝，
+//      不放行：公共 STUN 任何网页都能借来探家宽真实出口(V4.22)。
 // V4.52(用户要求):台北1 没续费,11-21 09:12 起整台不通。删掉它的中转落地(经六个地区跳板各一条 + 经台北2 一条,中转代理集 26 → 19);
 //      六个地区跳板组的测速地址原来是台北1 的 /generate_204,台北1 一停,成员在本组测速里全部判死、整天零成功,
 //      Fallback 退回配置顺序,排第一的成员每分钟被拨、被复测一次(当天约 9000 条「复测连续失败,判死」)。改测 gstatic
@@ -212,7 +216,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.52-AntiCN (台北1 停用,跳板测 gstatic)...");
+  console.log("✅ 加载脚本 V4.53-AntiCN (阿里风控 aliapp.org 走国内)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1060,7 +1064,8 @@
 
     // 🛡️ 浏览器 WebRTC 不直连(V4.22):网页可用国内 STUN 探出家宽真实出口，见文件头 V4.22。
     // 局域网规则在上方，投屏 / 局域网 P2P 不受影响;msedgewebview2.exe 等内嵌浏览器不在名单里。
-    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe))),(OR,((GEOSITE,cn),(GEOIP,cn,no-resolve)))),REJECT",
+    // aliapp.org(V4.53):阿里风控的 STUN 在这里，不在 GEOSITE,cn 里;按国内处理，不让它从代理节点探出境外 IP。
+    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe))),(OR,((GEOSITE,cn),(GEOIP,cn,no-resolve),(DOMAIN-SUFFIX,aliapp.org)))),REJECT",
     "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe)))),自动选择",
 
     // ==========================================
@@ -1278,6 +1283,8 @@
     // ==========================================
     // 最终匹配
     // Google Rule (blackmatrix7) 优先于 google_domain
+    // V4.53:阿里风控收集设备信息的域名(ynuf.aliapp.org)不在 GEOSITE,cn 里;出口和淘宝页面不一致就弹滑块。
+    "DOMAIN-SUFFIX,aliapp.org,国内",
     "GEOSITE,cn,国内",
     "GEOIP,cn,国内,no-resolve", // 🚀 极限优化：GEOIP 匹配时禁止解析域名，防止 DNS 泄漏和延迟
     "GEOSITE,geolocation-!cn,自动选择",
