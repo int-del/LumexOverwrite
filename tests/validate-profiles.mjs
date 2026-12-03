@@ -90,7 +90,8 @@ function assertEmbyMembers(emby) {
 // 星链、一分(11-09 实测 Google 判中国或要人机验证的主要是这两家),其余返中返港等新内核用 Google 自己判定的国家过滤。
 function assertAiGroupsAndRules(groups, rules) {
   const byName = Object.fromEntries(groups.map((group) => [group.name, group]))
-  for (const key of ['use', 'filter', 'exclude-filter', 'empty-fallback']) {
+  // V4.56:Claude 有自己的筛选与 Claude 专用中转(家宽判据),ChatGPT 仍用 TW_AI_FILTER;排除项与滤空拒绝仍相同。
+  for (const key of ['exclude-filter', 'empty-fallback']) {
     assert.deepEqual([].concat(byName.ChatGPT[key]), [].concat(byName.Claude[key]), `Lumex_active.js: ChatGPT ${key} must match Claude`)
   }
   // regexp2 认开头的 (?i),JS 不认:去掉后改用 i 标志,语义一致
@@ -105,11 +106,26 @@ function assertAiGroupsAndRules(groups, rules) {
     assert(!keeps(byName.Gemini, node), `Lumex_active.js: Gemini must exclude ${node}`)
   }
   // V4.43:AI 组的台湾出口收 Matcha 台湾家宽的中转。V4.46(用户要求):也收它的直连 01/02(实测 01 直连不比中转差);
-  // 悦·台湾家宽2 仍只收中转,Matcha 的其他地区节点仍不收。
+  // 悦·台湾家宽2 仍只收中转,Matcha 的其他地区节点仍不收。V4.56 起这一组只给 ChatGPT(TW_AI_FILTER 不动)。
   for (const node of ['中转·香港-Matcha·🇹🇼TW Chunghwa 01', '中转·台北2-Matcha·🇹🇼TW Chunghwa 02', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇹🇼TW Chunghwa 02', '中转·香港-悦·🇹🇼台湾家宽2💎', '中转·日本-自建·台北1·SS', '自建·台北2·Reality']) {
-    assert(keeps(byName.Claude, node), `Lumex_active.js: Claude must keep ${node}`)
+    assert(keeps(byName.ChatGPT, node), `Lumex_active.js: ChatGPT must keep ${node}`)
   }
   for (const node of ['Matcha·🇭🇰HK Telecom 01', 'Matcha·🇸🇬SG Katong 01', '中转·台湾-Matcha·🇭🇰HK Telecom 01', '悦·🇹🇼台湾家宽2💎', '中转·香港-自建·洛杉矶·SS']) {
+    assert(!keeps(byName.ChatGPT, node), `Lumex_active.js: ChatGPT must exclude ${node}`)
+  }
+  // V4.56(RFC-028 §16):Claude 收 Matcha 台湾(改名后的「台湾TW 01~04」)、多宝台湾住宅、悦台湾2 / 家宽2 与台北2,直连与中转。
+  for (const node of [
+    'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', '中转·香港-Matcha·🇹🇼台湾TW 02', '中转·台北2-Matcha·🇹🇼台湾TW 01',
+    '多宝·🇨🇳台湾-住宅1', '中转·日本-多宝·🇨🇳台湾-住宅2', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎', '中转·台北2-悦·🇹🇼台湾家宽2💎', '中转·韩国-悦·🇹🇼台湾2',
+    '自建·台北2·Reality', '中转·日本-自建·台北2·SS'
+  ]) {
+    assert(keeps(byName.Claude, node), `Lumex_active.js: Claude must keep ${node}`)
+  }
+  // 多宝台湾 01~06 与住宅1/2 共用出口,不收;悦台湾1 / 家宽1 是 Hysteria2;一分要人机验证;其他地区与洛杉矶不收。
+  for (const node of [
+    '多宝·🇨🇳台湾01-AnyTLS', '中转·香港-多宝·🇨🇳台湾03-AnyTLS', '悦·🇹🇼台湾1', '悦·🇹🇼台湾家宽1💎', '一分·🇹🇼台湾',
+    'Matcha·🇭🇰香港HK 01', 'Matcha·🇯🇵日本JP 01', '悦·🇭🇰香港家宽2💎', '中转·香港-自建·洛杉矶·SS', '自建·洛杉矶·Reality'
+  ]) {
     assert(!keeps(byName.Claude, node), `Lumex_active.js: Claude must exclude ${node}`)
   }
   assert(!byName.Google, 'Lumex_active.js: Google group was merged into Gemini (V4.35)')
@@ -130,7 +146,8 @@ function assertAiGroupsAndRules(groups, rules) {
   const strictGateOf = (name) => (byName[name].urls || []).filter((entry, i) => i >= 1 && entry['expected-body'])
   for (const [name, host] of [['ChatGPT', 'chatgpt.com'], ['Claude', 'claude.ai']]) {
     const [g, ...rest] = strictGateOf(name)
-    assert(g && !rest.length, `Lumex_active.js: ${name} needs exactly one exit-region gate`)
+    // V4.56:Claude 另有一条家宽判据,排在地区判据之后(见 assertClaudeResidentialGate)。
+    assert(g && rest.length === (name === 'Claude' ? 1 : 0), `Lumex_active.js: ${name} needs exactly one exit-region gate, first`)
     assert.equal(g.url, `https://${host}/cdn-cgi/trace`, `Lumex_active.js: ${name} gate must use ${host}'s own Cloudflare trace`)
     assert.equal(g['on-mismatch'], 'reject', `Lumex_active.js: ${name} gate must be strict`)
     const traceRe = new RegExp(g['expected-body'].replace(/^\(\?m\)/, ''), 'mu')
@@ -188,7 +205,8 @@ function assertJumpGroups(groups) {
   const regional = jumps.filter((group) => group.name !== '跳板·台北2')
   // 每个样例只能进它自己的地区。样例取自真实节点名,含改名前后两种格式、旗子不对的(🇨🇳TW)和带「｜HK｜」线路标记的。
   const samples = {
-    台湾: ['微斯·🇨🇳TW-01 · 备用入口', 'Sntp· 🇨🇳 TW02', 'Navenix· 🇹🇼台湾02｜HK｜三网优化', '悦·🇹🇼台湾2'],
+    // V4.56:悦·台湾2 成了 Claude 的落地,不再当跳板;多宝台湾 01~06 不是落地,照当跳板。
+    台湾: ['微斯·🇨🇳TW-01 · 备用入口', 'Sntp· 🇨🇳 TW02', 'Navenix· 🇹🇼台湾02｜HK｜三网优化', '悦·🇹🇼台湾1', '多宝·🇨🇳台湾01-AnyTLS'],
     香港: [
       '悦·🇭🇰香港家宽2💎', '悦·🇭🇰香港2', '悦·🇭🇰香港2 · A', '悦·悦 · 🇭🇰 香港家宽2💎', '微斯·🇭🇰HK-01 · 备用入口',
       '微斯·🇭🇰HK-05[Residential] · 备用入口', '一分·🇭🇰香港HKBN', '🇭🇰 HK03', '星链·HK香港02', '星链·HK高速-香港03', 'Navenix· 🇭🇰香港02｜HK｜三网优化×0.5',
@@ -207,9 +225,9 @@ function assertJumpGroups(groups) {
   }
   // 远区、自建、勿跑大流量不当跳板;澳门带「｜HK｜」标记也不算香港。
   // V4.47:中转落地不当跳板,否则「中转·台湾-<家宽>」会经家宽自己去连家宽(上方 Matcha 香港/日本节点不是落地,照当跳板)。
-  // 悦·台湾家宽2 的落地 V4.48 注释掉了,没有经它的中转,也就不用排除;恢复落地时它自动回到排除名单。
+  // V4.56:Matcha 改名为「台湾TW 01~04」;Claude 专用落地(多宝住宅、悦台湾2 / 家宽2)同样不当跳板。
   for (const node of [
-    'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇹🇼TW Chunghwa 02',
+    'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', '多宝·🇨🇳台湾-住宅1', '多宝·🇨🇳台湾-住宅2', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎',
     '自建·台北1·Reality', '自建·台北2·Reality', '自建·洛杉矶·Reality', '一分·日本勿跑大流量', '一分·香港勿跑大流量',
     '微斯·🇲🇴MO-01 · 备用入口', 'Navenix· 🇲🇴澳门01｜HK｜三网优化×0.5', 'Navenix· 🇬🇧英国01｜HK｜三网优化×0.5', '星链·SHKG-测试'
   ]) {
@@ -328,10 +346,13 @@ function assertOutlookViaClaude(rules) {
 function assertRelayMatrix(providers) {
   // V4.48:悦·台湾家宽2(代理集名前半「台湾家宽」)注释掉了——悦通 11-17 起不在组合机场里。恢复时把它加回下面两处。
   const expected = new Map([
-    ['Matcha台湾家宽经台北2', '台北2']
+    ['Matcha台湾家宽经台北2', '台北2'],
+    // V4.56:Claude 专用落地,也经台北2。
+    ['多宝台湾住宅经台北2', '台北2'],
+    ['悦台湾家宽经台北2', '台北2']
   ])
   for (const region of JUMP_REGIONS) {
-    for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS']) expected.set(`${landing}经${region}`, region)
+    for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS', '多宝台湾住宅', '悦台湾家宽']) expected.set(`${landing}经${region}`, region)
   }
   const relays = Object.entries(providers).filter(([, provider]) => provider.override?.['dialer-proxy'])
   assert.deepEqual(relays.map(([name]) => name).sort(), [...expected.keys()].sort(), 'Lumex_active.js: relay providers must be region x landing')
@@ -339,6 +360,57 @@ function assertRelayMatrix(providers) {
     const region = expected.get(name)
     assert.equal(provider.override['dialer-proxy'], `跳板·${region}`, `Lumex_active.js: relay ${name} jump`)
     assert.equal(provider.override['additional-prefix'], `中转·${region}-`, `Lumex_active.js: relay ${name} prefix`)
+  }
+}
+
+// V4.56(RFC-028 §16):Claude 组的家宽判据。样例正文取自 12-03 经各出口实测的 ipapi.is / ippure 返回格式(数值脱敏)。
+function assertClaudeResidentialGate(groups) {
+  const byName = Object.fromEntries(groups.map((group) => [group.name, group]))
+  const claude = byName.Claude
+  // Claude 专用中转只进 Claude 组。
+  const claudeOnly = ['多宝台湾住宅', '悦台湾家宽'].flatMap((landing) => [...JUMP_REGIONS, '台北2'].map((region) => `${landing}经${region}`))
+  for (const name of claudeOnly) assert(claude.use.includes(name), `Lumex_active.js: Claude must use ${name}`)
+  for (const group of groups) {
+    if (group.name === 'Claude' || !Array.isArray(group.use)) continue
+    for (const name of claudeOnly) assert(!group.use.includes(name), `Lumex_active.js: ${group.name} must not use Claude-only ${name}`)
+  }
+  const gates = (claude.urls || []).filter((entry, i) => i >= 1 && entry['expected-body'])
+  assert.equal(gates.length, 2, 'Lumex_active.js: Claude needs the region gate and the residential gate')
+  const [region, home] = gates
+  assert(/cdn-cgi\/trace/.test(region.url), 'Lumex_active.js: the region gate must come first (its observation feeds the UI badge)')
+  // 公开仓库只能写占位,不能出现密钥
+  assert.equal(home.url, 'https://sg.ipapi.is/?key={secret:ipapi}', 'Lumex_active.js: residential gate must use sg.ipapi.is with the {secret:ipapi} placeholder')
+  assert.equal(home['on-mismatch'], 'reject', 'Lumex_active.js: residential gate is strict')
+  assert.equal(home['expected-status'], '200', 'Lumex_active.js: residential gate expects 200')
+  assert.equal(home['unavailable-status'], '403/429', 'Lumex_active.js: 403 / 429 mean the source is unavailable, not a mismatch')
+  const fallback = new RegExp(home['mismatch-fallback'], 'u')
+  for (const node of ['自建·台北2·Reality', '中转·香港-自建·台北2·SS', '中转·台北2-自建·台北2·SS']) assert(fallback.test(node), `Lumex_active.js: ${node} must be a fallback node`)
+  for (const node of ['Matcha·🇹🇼台湾TW 03', '中转·台北2-Matcha·🇹🇼台湾TW 01', '多宝·🇨🇳台湾-住宅1', '自建·洛杉矶·Reality']) {
+    assert(!fallback.test(node), `Lumex_active.js: ${node} must not be a fallback node`)
+  }
+  const ipapi = (fields) => `{\n  "ip": "x",\n  "rir": "TWNIC",\n  "is_bogon": false,\n  "is_mobile": false,\n${fields}\n}`
+  const company = (type) => `  "company": {\n    "name": "x",\n    "abuser_score": "0.0004 (Very Low)",\n    "domain": "x",\n    "type": "${type}",\n    "network": "x",\n    "netname": "x"\n  },`
+  const flags = ({ dc = false, vpn = false, proxy = false, abuser = false } = {}) =>
+    `  "is_datacenter": ${dc},\n  "is_tor": false,\n  "is_proxy": ${proxy},\n  "is_vpn": ${vpn},\n  "is_abuser": ${abuser},`
+  const homeRe = new RegExp(home['expected-body'], 'u')
+  assert(homeRe.test(ipapi(`${flags()}\n${company('isp')}`)), 'Lumex_active.js: a HiNet-style residential answer must pass')
+  for (const [why, body] of [
+    ['datacenter', ipapi(`${flags({ dc: true })}\n${company('business')}`)],
+    ['hosting company', ipapi(`${flags()}\n${company('hosting')}`)],
+    ['vpn', ipapi(`${flags({ vpn: true })}\n${company('isp')}`)],
+    ['proxy', ipapi(`${flags({ proxy: true })}\n${company('isp')}`)],
+    ['abuser', ipapi(`${flags({ abuser: true })}\n${company('isp')}`)],
+    ['short anonymous answer', '{"ip": "x", "company": "Chunghwa", "asn": "AS3462"}']
+  ]) {
+    assert(!homeRe.test(body), `Lumex_active.js: residential gate must reject ${why}`)
+  }
+  const backup = home.backup
+  assert(backup && backup.url === 'https://my.ippure.com/v1/info' && backup['unavailable-status'] === '403/429', 'Lumex_active.js: residential gate needs the ippure backup')
+  const pureRe = new RegExp(backup['expected-body'], 'u')
+  const pure = (residential, score) => `{\n  "ip": "x",\n  "asn": 3462,\n  "fraudScore": ${score},\n  "isResidential": ${residential},\n  "isBroadcast": false\n}`
+  for (const score of [0, 1, 9, 29]) assert(pureRe.test(pure(true, score)), `Lumex_active.js: ippure backup must pass residential with fraudScore ${score}`)
+  for (const [residential, score] of [[true, 30], [true, 57], [true, 100], [false, 5]]) {
+    assert(!pureRe.test(pure(residential, score)), `Lumex_active.js: ippure backup must reject isResidential=${residential} fraudScore=${score}`)
   }
 }
 
@@ -396,6 +468,7 @@ for (const relative of scripts) {
     assertMuseLandingOnly(output['proxy-groups'])
     assertSubscriptionFetch(output['proxy-groups'], output['proxy-providers'], output.rules, output.listeners)
     assertAiGroupsAndRules(output['proxy-groups'], output.rules)
+    assertClaudeResidentialGate(output['proxy-groups'])
     assertShoppingRiskControl(output.rules, output.dns)
     assertOutlookViaClaude(output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。

@@ -1,7 +1,19 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.55-AntiCN  | 更新日期: 2026-11-22
+// 版本: V4.56-AntiCN  | 更新日期: 2026-12-03
+// V4.56(用户要求,RFC-028 §16,需要 LumexCore 新内核):Claude 组只用家宽,没有家宽才用自建台北2,台北2 也不行才拒绝。
+//      - 修 Matcha 改名:「TW Chunghwa 01/02」改成了「台湾TW 01~04」,原筛选认不出,Claude / ChatGPT 只剩台北2、Matcha 的
+//        7 个中转代理集为空。落地表改认「Matcha·…台湾TW」;01/02 是 HiNet 动态家宽,03/04 是 AWS 台北机房,名字分不出,由判据排除。
+//      - Claude 组新增(只给 Claude,不进各业务组共用的 RELAY_USE):多宝「台湾-住宅1/2」、悦「台湾2」「台湾家宽2💎」的直连,
+//        与各经 6 个地区跳板、经台北2 的中转(14 个代理集)。多宝台湾 01~06 与住宅1/2 共用两个出口,不收,免得同一家宽 IP
+//        被健康检查翻几倍地访问 Claude。
+//      - Claude 组新增家宽判据(严格):先查 sg.ipapi.is(密钥在 GUI「解锁判据密钥」里填,本仓库只写占位 {secret:ipapi}),
+//        不是机房 / VPN / 代理 / 滥用者且公司类型是运营商才算家宽;ipapi.is 额度用完(429)、出口被封(403)或连不上时改查
+//        ippure:是家宽且风险分 < 30。兜底节点 = 台北2 的直连与中转:没有合格的家宽时才用它们。
+//        api.ipapi.is 按 IP 限 30 次 / 天,共享出口早被别人用光、在防火墙被封,分区服务器 sg.ipapi.is 不受影响(12-03 实测)。
+//      - ChatGPT 组不动(仍是 TW_AI_FILTER,Matcha 改名后只剩台北2,以后做 ChatGPT 时一起修)。
+//      ⚠ 旧内核不认兜底与备用数据源,会拿占位原样去请求、整组被拒:工作电脑先装新包再更新覆写。
 // V4.55(用户要求):Outlook 邮箱和微软账号登录走 Claude 组。原来跟着 GEOSITE,microsoft 走「自动选择」,7 天里
 //      login.live.com 换过二十来个出口(台湾 / 新加坡 / 香港 / 日本来回跳),容易触发异地登录验证;Claude 组判据要求
 //      Cloudflare 判台湾、主力是台湾家宽，出口地区固定。只收收发信、新版 Outlook 同步(substrate)和登录域名;
@@ -226,7 +238,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.55-AntiCN (Outlook 邮箱与微软登录走 Claude 组)...");
+  console.log("✅ 加载脚本 V4.56-AntiCN (Claude 组只用家宽,没有家宽才用台北2)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -448,7 +460,8 @@
     // ["台湾家宽", "^悦·.*台湾家宽2"],
     // Matcha 台湾家宽(V4.43):两个 HiNet 动态家宽节点,入口就是出口本机,直连走的是家 → 台湾这段拥堵路径,当时只做中转。
     //   V4.46 起 AI 组的台湾出口也收它们的直连(实测 01 直连不比中转差),这里的中转照留。
-    ["Matcha台湾家宽", "^Matcha·.*TW Chunghwa"],
+    //   V4.56:Matcha 改名为「台湾TW 01~04」,01/02 仍是 HiNet 动态家宽,03/04 是 AWS 台北机房(名字分不出,Claude 组由家宽判据排除)。
+    ["Matcha台湾家宽", "^Matcha·.*台湾TW"],
     // V4.52 删除「自建台北1SS」:台北1 没续费,11-21 起整台不通。
     ["自建台北2SS", "^自建·台北2·SS$"],
     ["自建洛杉矶SS", "^自建·洛杉矶·SS$"]
@@ -462,12 +475,27 @@
   });
   // 经台北2(不在地区表里):新机到台湾家宽2 A 入口 39ms、0 丢包,到旧机 0.6ms,出口仍是落地自己。台北2 不经台北2 自己转。
   // RELAYS.push(["台湾家宽经台北2", "^悦·.*台湾家宽2", "跳板·台北2", "中转·台北2-"]); // V4.48 注释,见落地表
-  RELAYS.push(["Matcha台湾家宽经台北2", "^Matcha·.*TW Chunghwa", "跳板·台北2", "中转·台北2-"]);
+  RELAYS.push(["Matcha台湾家宽经台北2", "^Matcha·.*台湾TW", "跳板·台北2", "中转·台北2-"]);
   // V4.52 删除「自建台北1SS经台北2」(台北1 已停用)。
   // 业务组和 Claude 组的 use:组合机场 + 上表全部中转代理集。各组用 .slice() 拿一份拷贝——共用同一个数组，
   //   导出 YAML 时可能变成锚点 / 别名(&ref / *ref)。
   const RELAY_USE = ["组合机场"].concat(RELAYS.map(function(r) { return r[0]; }));
-  RELAYS.forEach(function(r) {
+  // V4.56:只给 Claude 组的落地(HiNet 动态家宽),不进 RELAY_USE——各业务组不需要它们,也不让它们多出几十个成员。
+  //   多宝:只取「台湾-住宅1」「台湾-住宅2」(两个出口各一;台湾 01~06 与它们共用出口,不收)。
+  //   悦:「台湾2」「台湾家宽2💎」(都是 VLESS、HiNet 动态家宽);「台湾1」「台湾家宽1💎」是 Hysteria2,叠不到中转后面,不收。
+  const CLAUDE_RELAY_LANDINGS = [
+    ["多宝台湾住宅", "^多宝·.*台湾-住宅"],
+    ["悦台湾家宽", "^悦·.*台湾(?:家宽)?2(?!\\d)"]
+  ];
+  const CLAUDE_RELAYS = [];
+  CLAUDE_RELAY_LANDINGS.forEach(function(landing) {
+    JUMP_REGIONS.forEach(function(region) {
+      CLAUDE_RELAYS.push([landing[0] + "经" + region[0], landing[1], "跳板·" + region[0], "中转·" + region[0] + "-"]);
+    });
+    CLAUDE_RELAYS.push([landing[0] + "经台北2", landing[1], "跳板·台北2", "中转·台北2-"]);
+  });
+  const CLAUDE_USE = RELAY_USE.concat(CLAUDE_RELAYS.map(function(r) { return r[0]; }));
+  RELAYS.concat(CLAUDE_RELAYS).forEach(function(r) {
     config["proxy-providers"][r[0]] = {
       "type": "file",
       "path": RELAY_SOURCE,
@@ -536,7 +564,8 @@
   //   会经 01 自己去连 01,服务器把连接断掉(日志「tw1.oh-node.top:443 经 Matcha·🇹🇼TW Chunghwa 01 的连接中途断开」,
   //   11-12 起每天 4~35 次)。代价是家宽不再给别的落地当入口:11-18 实测家宽 01 在跳板·台湾里只排第 5(中位 456ms,
   //   前面有 142/268/273ms 的),02 不通,几乎没有损失。
-  const JUMP_EXCLUDE = ["^自建·", "勿跑大流量"].concat(RELAY_LANDINGS.map(function(landing) { return landing[1]; })).join("|");
+  //   V4.56:Claude 专用的落地(多宝住宅、悦台湾2 / 家宽2)同样不当跳板。
+  const JUMP_EXCLUDE = ["^自建·", "勿跑大流量"].concat(RELAY_LANDINGS.concat(CLAUDE_RELAY_LANDINGS).map(function(landing) { return landing[1]; })).join("|");
   const JUMP_GROUPS = JUMP_REGIONS.map(function(region) {
     return {
       "name": "跳板·" + region[0],
@@ -565,6 +594,10 @@
   // 兜底排除港/马来等落地，只看落地部分：中转节点跳过「中转·<跳板>-」再查(否则「中转·香港·…」会因跳板名被误杀)，
   //   其他节点查全名。自建节点名里不能出现「香港」/🇭🇰。
   const TW_AI_EXCLUDE = "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来|星链))";
+  // V4.56:Claude 组自己的台湾出口(ChatGPT 仍用 TW_AI_FILTER):自建台北N(兜底)、Matcha 台湾(01/02 家宽,03/04 机房由判据排除)、
+  //   多宝台湾住宅、悦台湾2 / 家宽2,直连与中转都收。家宽与否由下方 Claude 组的家宽判据实测,不按名字认。
+  const CLAUDE_LANDING = "自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|悦·.*台湾(?:家宽)?2(?!\\d)";
+  const CLAUDE_FILTER = "^(" + CLAUDE_LANDING + "|中转·[^·-]+-(" + CLAUDE_LANDING + "))";
 
   // 1. 定义扁平化的 Proxy Groups
   config["proxy-groups"] = [
@@ -683,7 +716,9 @@
       "type": "url-test",
       "icon": "https://www.google.com/s2/favicons?domain=claude.ai&sz=128",
       // 自建直连 Reality 在组合机场;中转「中转·<跳板>-<落地>」各在自己的代理集(见 proxy-providers 的中转代理集说明)
-      "use": RELAY_USE.slice(),
+      // V4.56:另加 Claude 专用的多宝住宅、悦台湾家宽中转(CLAUDE_USE)。出口:Matcha / 多宝 / 悦的 HiNet 动态家宽(主力),
+      //   台北2 机房 IP 只在没有合格的家宽时兜底(见下方家宽判据)。家宽 IP 会随重拨变,几个家宽之间切换时 Claude 看到的 IP 也会变。
+      "use": CLAUDE_USE.slice(),
       // 🚀 2026-10-21 起(用户选「几种出口都放、自动选」):出口有三个 IP,全部在台湾——台北2(直连、经各地区跳板)、
       //   旧机 85.237.206.158(直连、经各地区跳板、经台北2)、台湾家宽2 的 HiNet 家宽 IP(经各地区跳板、经台北2)。
       //   按测速自动选;切换时 Claude 看到的 IP 会变。自建 HY2 10-22 起在 Sub-Store 注释掉(晚高峰 QUIC 被切)。
@@ -697,8 +732,8 @@
       //   收窄到同一地区后可解除锁定，坏了在台湾家宽之间自动换。
       //   2026-10-18：直连台湾家宽新建连接只有 45~66% 成功，改用「台湾家宽中转」代理集(经香港中转，93~100%)；
       //   Hysteria2 的「台湾家宽1」叠不上中转，不再收。
-      // 直连与中转的写法见上方 TW_AI_FILTER / TW_AI_EXCLUDE(V4.35 起 Gemini、ChatGPT 共用)
-      "filter": TW_AI_FILTER,
+      // 直连与中转的写法见上方 CLAUDE_FILTER(V4.56 起与 ChatGPT 的 TW_AI_FILTER 分开)/ TW_AI_EXCLUDE
+      "filter": CLAUDE_FILTER,
       "exclude-filter": TW_AI_EXCLUDE, // 见文件头 Fix 说明
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
       "url": "https://api.anthropic.com", // 标准 Lumex 兼容字段
@@ -727,7 +762,31 @@
           "expected-body": "(?m)^loc=TW$", // 出口不在台湾 → 不符
           // RFC-028 严格判据:不符的节点不得承载流量,换到已证明符合的节点,没有就拒绝连接(手动固定的节点放行)。
           //   GUI「解锁判据生效」关闭时只记账。需要支持 on-mismatch 的 LumexCore;老内核与标准 mihomo 忽略本字段。
+          //   必须排在家宽判据前面:都通过时观测值取第一条,界面徽章照旧显示「通过 · 台湾」。
           "on-mismatch": "reject"
+        },
+        {
+          // V4.56 家宽判据(RFC-028 §16,严格):只有家宽出口能承载流量;没有合格的家宽时由兜底节点(台北2)承载,台北2 也不行才拒绝。
+          //   ipapi.is:不是机房 / VPN / 代理 / 滥用者,且公司类型是运营商(isp)。12-03 实测 HiNet 动态家宽全部 isp,
+          //   台北2(ByteVirt)与 Matcha 03/04(AWS)判机房。用分区服务器 sg.ipapi.is:api.ipapi.is 对机场共享出口在防火墙层封 IP。
+          //   密钥只在 GUI「Collector / Adaptive → 内生画像 → 解锁判据密钥 · ipapi.is」里填,本仓库公开,只写占位 {secret:ipapi};
+          //   没填时这个数据源算测不了,直接查备用。
+          //   403 / 429 算「数据源测不了」不算不符:429(额度用完)整个数据源停到 UTC 零点,403(这个出口被封)只停这个出口 24 小时。
+          "url": "https://sg.ipapi.is/?key={secret:ipapi}",
+          "weight": 0.2,
+          "expected-status": "200",
+          "unavailable-status": "403/429",
+          "expected-body": "^(?=[\\s\\S]*\"is_datacenter\":\\s*false)(?=[\\s\\S]*\"is_vpn\":\\s*false)(?=[\\s\\S]*\"is_proxy\":\\s*false)(?=[\\s\\S]*\"is_abuser\":\\s*false)(?=[\\s\\S]*\"company\":\\s*\\{[^{}]*\"type\":\\s*\"isp\")",
+          "on-mismatch": "reject",
+          // 兜底节点:台北2 的直连与经各跳板的中转。只在这条判据上不符或测不了、Cloudflare 判据仍通过时,作兜底。
+          "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
+          // 备用数据源:ipapi.is 测不了时改查。isResidential 实为「IP 属于运营商」;风险分 12-03 实测家宽 1~11、台北2 40、AWS 49~57。
+          "backup": {
+            "url": "https://my.ippure.com/v1/info",
+            "expected-status": "200",
+            "unavailable-status": "403/429",
+            "expected-body": "^(?=[\\s\\S]*\"isResidential\":\\s*true)(?=[\\s\\S]*\"fraudScore\":\\s*(?:[0-9]|[12][0-9])\\s*[,}])"
+          }
         }
       ],
       "interval": 300,
