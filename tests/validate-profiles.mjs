@@ -425,17 +425,19 @@ function assertClaudeResidentialGate(groups) {
   assert(!pureRe.test(pure(false, 5)), 'Lumex_active.js: ippure backup must reject isResidential=false')
   assert.equal(observed(backup.observe, pure(true, 7)), 'residential=true risk=7', 'Lumex_active.js: the ippure backup observes residential and risk')
 
-  // V4.57 风险判据(RFC-028 §17):ippure 风险分 < 10(V4.58 曾改 15,V4.60 改回),严格,兜底同家宽判据,查不了放行,与家宽备用同一网址(内核同一次测量只请求一次)。
+  // V4.57 风险判据(RFC-028 §17):ippure 风险分 < 10(V4.58 曾改 15,V4.60 改回),严格,兜底同家宽判据,与家宽备用同一网址
+  // (内核同一次测量只请求一次)。V4.61 没有风险分不放行:不写 on-unavailable(查不了是证明不了),没有分数算不符。
   assert(risk, 'Lumex_active.js: Claude needs the risk gate')
   assert.equal(risk.url, backup.url, 'Lumex_active.js: the risk gate shares the ippure URL with the residential backup')
   assert.equal(risk['expected-status'], backup['expected-status'], 'Lumex_active.js: same expected-status, or the kernel cannot share the request')
   assert.equal(risk['on-mismatch'], 'reject', 'Lumex_active.js: the risk gate is strict')
-  assert.equal(risk['on-unavailable'], 'pass', 'Lumex_active.js: an unavailable ippure must not block traffic')
+  assert.equal(risk['on-unavailable'], undefined, 'Lumex_active.js: no risk score, no pass (V4.61): an unavailable ippure must not count as a pass')
   assert.equal(risk['unavailable-status'], '403/429', 'Lumex_active.js: 403 / 429 pause ippure instead of failing nodes')
   assert.equal(risk['mismatch-fallback'], home['mismatch-fallback'], 'Lumex_active.js: the risk gate has the same fallback nodes (台北2 scores 40)')
   const riskRe = new RegExp(risk['expected-body'], 'u')
   for (const score of [0, 1, 5, 9]) assert(riskRe.test(pure(true, score)), `Lumex_active.js: the risk gate must pass fraudScore ${score}`)
-  assert(riskRe.test(pure(true, undefined)), 'Lumex_active.js: an answer without fraudScore is unknown, not a mismatch')
+  assert(!riskRe.test(pure(true, undefined)), 'Lumex_active.js: an answer without fraudScore is a mismatch (V4.61)')
+  assert(!riskRe.test('<html>busy</html>'), 'Lumex_active.js: a non-JSON answer is a mismatch')
   for (const score of [10, 11, 12, 14, 15, 40, 57, 99, 100, 150]) assert(!riskRe.test(pure(true, score)), `Lumex_active.js: the risk gate must reject fraudScore ${score}`)
   assert.equal(observed(risk.observe, pure(true, 12)), 'risk=12', 'Lumex_active.js: the risk gate observes the score')
 }
