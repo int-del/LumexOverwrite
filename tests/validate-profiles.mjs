@@ -113,13 +113,16 @@ function assertAiGroupsAndRules(groups, rules) {
   for (const node of ['Matcha·🇭🇰HK Telecom 01', 'Matcha·🇸🇬SG Katong 01', '中转·台湾-Matcha·🇭🇰HK Telecom 01', '悦·🇹🇼台湾家宽2💎', '中转·香港-自建·洛杉矶·SS']) {
     assert(!keeps(byName.ChatGPT, node), `Lumex_active.js: ChatGPT must exclude ${node}`)
   }
-  // V4.56(RFC-028 §16):Claude 收 Matcha 台湾(改名后的「台湾TW 01~04」)、多宝台湾住宅、悦台湾2 / 家宽2 与台北2,直连与中转。
+  // V4.56(RFC-028 §16):Claude 收 Matcha 台湾(改名后的「台湾TW 01~04」)、多宝台湾住宅与台北2,直连与中转。
   for (const node of [
     'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', '中转·香港-Matcha·🇹🇼台湾TW 02', '中转·台北2-Matcha·🇹🇼台湾TW 01',
-    '多宝·🇨🇳台湾-住宅1', '中转·日本-多宝·🇨🇳台湾-住宅2', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎', '中转·台北2-悦·🇹🇼台湾家宽2💎', '中转·韩国-悦·🇹🇼台湾2',
-    '自建·台北2·Reality', '中转·日本-自建·台北2·SS'
+    '多宝·🇨🇳台湾-住宅1', '中转·日本-多宝·🇨🇳台湾-住宅2', '自建·台北2·Reality', '中转·日本-自建·台北2·SS'
   ]) {
     assert(keeps(byName.Claude, node), `Lumex_active.js: Claude must keep ${node}`)
+  }
+  // V4.62:悦台湾2 / 家宽2 出口 IP 轮换,直连与中转都不收。
+  for (const node of ['悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎', '中转·台北2-悦·🇹🇼台湾家宽2💎', '中转·韩国-悦·🇹🇼台湾2']) {
+    assert(!keeps(byName.Claude, node), `Lumex_active.js: Claude must exclude the rotating-IP ${node}`)
   }
   // 多宝台湾 01~06 与住宅1/2 共用出口,不收;悦台湾1 / 家宽1 是 Hysteria2;一分要人机验证;其他地区与洛杉矶不收。
   for (const node of [
@@ -349,12 +352,11 @@ function assertRelayMatrix(providers) {
   // V4.48:悦·台湾家宽2(代理集名前半「台湾家宽」)注释掉了——悦通 11-17 起不在组合机场里。恢复时把它加回下面两处。
   const expected = new Map([
     ['Matcha台湾家宽经台北2', '台北2'],
-    // V4.56:Claude 专用落地,也经台北2。
-    ['多宝台湾住宅经台北2', '台北2'],
-    ['悦台湾家宽经台北2', '台北2']
+    // V4.56:Claude 专用落地,也经台北2。V4.62 删掉悦台湾家宽(出口 IP 轮换)。
+    ['多宝台湾住宅经台北2', '台北2']
   ])
   for (const region of JUMP_REGIONS) {
-    for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS', '多宝台湾住宅', '悦台湾家宽']) expected.set(`${landing}经${region}`, region)
+    for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS', '多宝台湾住宅']) expected.set(`${landing}经${region}`, region)
   }
   const relays = Object.entries(providers).filter(([, provider]) => provider.override?.['dialer-proxy'])
   assert.deepEqual(relays.map(([name]) => name).sort(), [...expected.keys()].sort(), 'Lumex_active.js: relay providers must be region x landing')
@@ -370,7 +372,7 @@ function assertClaudeResidentialGate(groups) {
   const byName = Object.fromEntries(groups.map((group) => [group.name, group]))
   const claude = byName.Claude
   // Claude 专用中转只进 Claude 组。
-  const claudeOnly = ['多宝台湾住宅', '悦台湾家宽'].flatMap((landing) => [...JUMP_REGIONS, '台北2'].map((region) => `${landing}经${region}`))
+  const claudeOnly = ['多宝台湾住宅'].flatMap((landing) => [...JUMP_REGIONS, '台北2'].map((region) => `${landing}经${region}`))
   for (const name of claudeOnly) assert(claude.use.includes(name), `Lumex_active.js: Claude must use ${name}`)
   for (const group of groups) {
     if (group.name === 'Claude' || !Array.isArray(group.use)) continue

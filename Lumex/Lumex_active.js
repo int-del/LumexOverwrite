@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.61-AntiCN  | 更新日期: 2026-12-04
+// 版本: V4.62-AntiCN  | 更新日期: 2026-12-04
+// V4.62(用户要求):悦「台湾2」「台湾家宽2💎」移出 Claude 组(直连与 6 条中转)。12-04 经临时内核各取 4 次出口 IP:这两个节点
+//      3 分钟内各出现 3 个不同的 HiNet IP(连接级轮换),Claude 看到的 IP 一直在变,风险分随分到的 IP 在 3~10 之间跳;
+//      Matcha 台湾TW 01/02、多宝住宅1/2、台北2 始终一个 IP。Claude 剩 4 个固定 IP 的家宽,台北2 兜底照旧。悦这两个节点仍不当跳板。
 // V4.61(用户要求):Claude 组没有风险分不放行。原来 ippure 查不了或回应里没有分数时风险判据按通过算(V4.57 起),
 //      11:34 实测悦·台湾2 查 ippure 超时被放行、一直没有分数。现在:必须测到 0~9 分才通过;没有分数算不符;查不了算证明不了、
 //      节点不用。家宽都证明不了时由台北2 兜底(内核已有的分档,用例验证过),有家宽测出通过就换回。
@@ -259,7 +262,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.61-AntiCN (Claude 组风险分 < 10 且必须有分数,徽章显示机房,去掉美国跳板)...");
+  console.log("✅ 加载脚本 V4.62-AntiCN (Claude 组风险分 < 10 且必须有分数、去掉悦的轮换 IP 家宽,去掉美国跳板)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -505,11 +508,15 @@
   const RELAY_USE = ["组合机场"].concat(RELAYS.map(function(r) { return r[0]; }));
   // V4.56:只给 Claude 组的落地(HiNet 动态家宽),不进 RELAY_USE——各业务组不需要它们,也不让它们多出几十个成员。
   //   多宝:只取「台湾-住宅1」「台湾-住宅2」(两个出口各一;台湾 01~06 与它们共用出口,不收)。
-  //   悦:「台湾2」「台湾家宽2💎」(都是 VLESS、HiNet 动态家宽);「台湾1」「台湾家宽1💎」是 Hysteria2,叠不到中转后面,不收。
+  //   V4.62 删除悦「台湾2」「台湾家宽2💎」(用户要求):12-04 实测这两个是连接级轮换的家宽池,3 分钟内各出现 3 个不同的 HiNet IP,
+  //   Claude 看到的 IP 一直在变;风险分随分到的 IP 在 3~10 之间跳,判据测到的未必是流量用的那个 IP。
+  //   Matcha 台湾TW 01/02、多宝住宅1/2 始终一个 IP。
   const CLAUDE_RELAY_LANDINGS = [
-    ["多宝台湾住宅", "^多宝·.*台湾-住宅"],
-    ["悦台湾家宽", "^悦·.*台湾(?:家宽)?2(?!\\d)"]
+    ["多宝台湾住宅", "^多宝·.*台湾-住宅"]
   ];
+  // 不当跳板的其他节点:悦「台湾2」「台湾家宽2💎」V4.56~V4.61 是 Claude 的落地、不当跳板;V4.62 不再是落地,仍不当跳板——
+  //   出口 IP 轮换,当跳板会让落地机场看到更多来源地址、多算在线设备。
+  const JUMP_EXTRA_EXCLUDE = ["^悦·.*台湾(?:家宽)?2(?!\\d)"];
   const CLAUDE_RELAYS = [];
   CLAUDE_RELAY_LANDINGS.forEach(function(landing) {
     JUMP_REGIONS.forEach(function(region) {
@@ -587,8 +594,9 @@
   //   会经 01 自己去连 01,服务器把连接断掉(日志「tw1.oh-node.top:443 经 Matcha·🇹🇼TW Chunghwa 01 的连接中途断开」,
   //   11-12 起每天 4~35 次)。代价是家宽不再给别的落地当入口:11-18 实测家宽 01 在跳板·台湾里只排第 5(中位 456ms,
   //   前面有 142/268/273ms 的),02 不通,几乎没有损失。
-  //   V4.56:Claude 专用的落地(多宝住宅、悦台湾2 / 家宽2)同样不当跳板。
-  const JUMP_EXCLUDE = ["^自建·", "勿跑大流量"].concat(RELAY_LANDINGS.concat(CLAUDE_RELAY_LANDINGS).map(function(landing) { return landing[1]; })).join("|");
+  //   V4.56:Claude 专用的落地(多宝住宅、悦台湾2 / 家宽2)同样不当跳板。V4.62 悦不再是落地,由 JUMP_EXTRA_EXCLUDE 照旧排除。
+  const JUMP_EXCLUDE = ["^自建·", "勿跑大流量"].concat(RELAY_LANDINGS.concat(CLAUDE_RELAY_LANDINGS).map(function(landing) { return landing[1]; }))
+    .concat(JUMP_EXTRA_EXCLUDE).join("|");
   const JUMP_GROUPS = JUMP_REGIONS.map(function(region) {
     return {
       "name": "跳板·" + region[0],
@@ -618,8 +626,8 @@
   //   其他节点查全名。自建节点名里不能出现「香港」/🇭🇰。
   const TW_AI_EXCLUDE = "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来|星链))";
   // V4.56:Claude 组自己的台湾出口(ChatGPT 仍用 TW_AI_FILTER):自建台北N(兜底)、Matcha 台湾(01/02 家宽,03/04 机房由判据排除)、
-  //   多宝台湾住宅、悦台湾2 / 家宽2,直连与中转都收。家宽与否由下方 Claude 组的家宽判据实测,不按名字认。
-  const CLAUDE_LANDING = "自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|悦·.*台湾(?:家宽)?2(?!\\d)";
+  //   多宝台湾住宅,直连与中转都收。家宽与否由下方 Claude 组的家宽判据实测,不按名字认。V4.62 去掉悦台湾2 / 家宽2(出口 IP 轮换)。
+  const CLAUDE_LANDING = "自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅";
   const CLAUDE_FILTER = "^(" + CLAUDE_LANDING + "|中转·[^·-]+-(" + CLAUDE_LANDING + "))";
 
   // 1. 定义扁平化的 Proxy Groups
