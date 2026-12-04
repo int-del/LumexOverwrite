@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.57-AntiCN  | 更新日期: 2026-12-04
+// 版本: V4.58-AntiCN  | 更新日期: 2026-12-04
+// V4.58(用户要求):Claude 组风险判据的门槛从 < 10 改为 < 15。12-04 经各出口实测 ippure 风险分:Matcha 台湾 01/02 8/5、
+//      多宝住宅1/2 3/9、悦·台湾2 12、悦·台湾家宽2💎 10;< 10 会把悦的两个家宽都排除。台北2 40 照旧兜底,AWS 49/57 照旧不符。
+//      其余同 V4.57,同样需要 LumexCore 032f1f56 及以上。
 // V4.57(用户要求,RFC-028 §17,需要 LumexCore 新内核):
 //      - Claude 组新增风险判据(严格):ippure 的风险分(fraudScore,按单个 IP)< 10 才算通过,兜底同家宽判据(台北2)。
 //        ippure 查不了(连不上、403 / 429、暂停中)时这条按通过算,不挡流量;回应里没有分数也算通过(未知)。
@@ -248,7 +251,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.57-AntiCN (Claude 组加风险分判据,去掉美国跳板)...");
+  console.log("✅ 加载脚本 V4.58-AntiCN (Claude 组风险分判据 < 15,去掉美国跳板)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -813,8 +816,9 @@
           }
         },
         {
-          // V4.57 风险判据(RFC-028 §17,严格):ippure 按单个 IP 给的风险分 < 10 才算通过(用户定)。12-03 实测 HiNet 家宽 1~11
-          //   (Matcha 5~8、多宝 3~9、悦 1~10)、台北2 40、AWS 49~57。ippure 对没有记录的 IP 按网段推断(官方 FAQ)。
+          // V4.57 风险判据(RFC-028 §17,严格):ippure 按单个 IP 给的风险分 < 15 才算通过(用户定;V4.57 是 < 10,V4.58 改 15)。
+          //   12-04 实测 Matcha 01/02 8/5、多宝住宅1/2 3/9、悦·台湾2 12、悦·台湾家宽2💎 10,台北2 40,AWS 49/57;
+          //   < 10 会把悦的两个家宽都排除。ippure 对没有记录的 IP 按网段推断(官方 FAQ)。
           //   回应里没有 fraudScore(ippure 对部分机房不给)算未知、放行;ippure 查不了(连不上、403 / 429、暂停中)也放行
           //   (on-unavailable: pass),不挡流量。兜底节点同家宽判据:台北2 自己 40 分,照样兜底。
           //   网址与家宽判据的备用相同:同一次测量里内核只请求一次。
@@ -822,7 +826,8 @@
           "weight": 0.2,
           "expected-status": "200",
           "unavailable-status": "403/429",
-          "expected-body": "^(?![\\s\\S]*\"fraudScore\":\\s*[1-9][0-9])",
+          // 回应里有 ≥15 的 fraudScore(15~19、20~99、三位数)就不符。
+          "expected-body": "^(?![\\s\\S]*\"fraudScore\":\\s*(?:1[5-9]|[2-9][0-9]|[1-9][0-9]{2,}))",
           "on-mismatch": "reject",
           "on-unavailable": "pass",
           "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
