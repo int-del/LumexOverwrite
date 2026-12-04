@@ -412,9 +412,9 @@ function assertClaudeResidentialGate(groups) {
   ]) {
     assert(!homeRe.test(body), `Lumex_active.js: residential gate must reject ${why}`)
   }
-  assert.equal(observed(home.observe, ipapi(`${flags()}\n${company('isp')}\n  "asn": {\n    "type": "hosting"\n  },`)), 'type=isp',
-    'Lumex_active.js: the residential gate observes the company type, not the ASN type')
-  assert.equal(observed(home.observe, ipapi(`${flags({ dc: true })}\n${company('hosting')}`)), 'type=hosting', 'Lumex_active.js: hosting is observed')
+  assert.equal(observed(home.observe, ipapi(`${flags()}\n${company('isp')}\n  "asn": {\n    "type": "hosting"\n  },`)), 'datacenter=false type=isp',
+    'Lumex_active.js: the residential gate observes the company type (not the ASN type) and the datacenter flag')
+  assert.equal(observed(home.observe, ipapi(`${flags({ dc: true })}\n${company('hosting')}`)), 'datacenter=true type=hosting', 'Lumex_active.js: hosting and the datacenter flag are observed')
   const backup = home.backup
   assert(backup && backup.url === 'https://my.ippure.com/v1/info' && backup['unavailable-status'] === '403/429', 'Lumex_active.js: residential gate needs the ippure backup')
   const pureRe = new RegExp(backup['expected-body'], 'u')

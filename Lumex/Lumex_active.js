@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.58-AntiCN  | 更新日期: 2026-12-04
+// 版本: V4.59-AntiCN  | 更新日期: 2026-12-04
+// V4.59(用户要求):Claude 组家宽判据多取一个值 is_datacenter(datacenter=true / false),界面徽章机房节点显示「机房」——
+//      台北2、Matcha 03 / 04(AWS)在 ipapi.is 里判机房,公司类型却是 business,原来显示成「企业」。判定不变;判据指纹变了,
+//      Claude 组的结论在下次重启时作废、按同一套判据重测(RFC-028 §18)。界面要 Lumex 新包才认 datacenter。
 // V4.58(用户要求):Claude 组风险判据的门槛从 < 10 改为 < 15。12-04 经各出口实测 ippure 风险分:Matcha 台湾 01/02 8/5、
 //      多宝住宅1/2 3/9、悦·台湾2 12、悦·台湾家宽2💎 10;< 10 会把悦的两个家宽都排除。台北2 40 照旧兜底,AWS 49/57 照旧不符。
 //      其余同 V4.57,同样需要 LumexCore 032f1f56 及以上。
@@ -251,7 +254,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.58-AntiCN (Claude 组风险分判据 < 15,去掉美国跳板)...");
+  console.log("✅ 加载脚本 V4.59-AntiCN (Claude 组风险分判据 < 15、徽章显示机房,去掉美国跳板)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -802,7 +805,11 @@
           // 兜底节点:台北2 的直连与经各跳板的中转。只在这条判据上不符或测不了、Cloudflare 判据仍通过时,作兜底。
           "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
           // V4.57 取值:公司类型(isp / hosting / business …),徽章显示「家宽 / 机房 / 企业」。
-          "observe": { "type": "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\"" },
+          // V4.59 另取 is_datacenter:台北2、AWS 判机房,公司类型却是 business,徽章以机房标记为准显示「机房」。
+          "observe": {
+            "datacenter": "\"is_datacenter\":\\s*(true|false)",
+            "type": "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\""
+          },
           // 备用数据源:ipapi.is 测不了时改查。isResidential 实为「IP 属于运营商」。风险分 V4.57 起交给下一条风险判据。
           "backup": {
             "url": "https://my.ippure.com/v1/info",
