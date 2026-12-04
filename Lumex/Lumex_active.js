@@ -1,7 +1,9 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.59-AntiCN  | 更新日期: 2026-12-04
+// 版本: V4.60-AntiCN  | 更新日期: 2026-12-04
+// V4.60(用户要求):Claude 组风险判据的门槛改回 < 10(V4.58 曾改为 < 15)。11 点实测:Matcha 台湾 01/02 8/5、多宝住宅1/2 3/9、
+//      悦·台湾2 3、悦·台湾家宽2💎 10(会被排除)。分数在 10 上下的家宽会时进时出,全部 ≥10 时由台北2 兜底。
 // V4.59(用户要求):Claude 组家宽判据多取一个值 is_datacenter(datacenter=true / false),界面徽章机房节点显示「机房」——
 //      台北2、Matcha 03 / 04(AWS)在 ipapi.is 里判机房,公司类型却是 business,原来显示成「企业」。判定不变;判据指纹变了,
 //      Claude 组的结论在下次重启时作废、按同一套判据重测(RFC-028 §18)。界面要 Lumex 新包才认 datacenter。
@@ -254,7 +256,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.59-AntiCN (Claude 组风险分判据 < 15、徽章显示机房,去掉美国跳板)...");
+  console.log("✅ 加载脚本 V4.60-AntiCN (Claude 组风险分判据 < 10、徽章显示机房,去掉美国跳板)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -823,9 +825,9 @@
           }
         },
         {
-          // V4.57 风险判据(RFC-028 §17,严格):ippure 按单个 IP 给的风险分 < 15 才算通过(用户定;V4.57 是 < 10,V4.58 改 15)。
-          //   12-04 实测 Matcha 01/02 8/5、多宝住宅1/2 3/9、悦·台湾2 12、悦·台湾家宽2💎 10,台北2 40,AWS 49/57;
-          //   < 10 会把悦的两个家宽都排除。ippure 对没有记录的 IP 按网段推断(官方 FAQ)。
+          // V4.57 风险判据(RFC-028 §17,严格):ippure 按单个 IP 给的风险分 < 10 才算通过(用户定;V4.57 是 < 10,V4.58 改 15,
+          //   V4.60 改回 10)。12-04 上午实测 Matcha 01/02 8/5、多宝住宅1/2 3/9、悦·台湾2 12、悦·台湾家宽2💎 10,台北2 40,AWS 49/57;
+          //   11 点再测悦·台湾2 变成 3(动态家宽换了 IP)。分数在 10 上下的家宽会时进时出。ippure 对没有记录的 IP 按网段推断(官方 FAQ)。
           //   回应里没有 fraudScore(ippure 对部分机房不给)算未知、放行;ippure 查不了(连不上、403 / 429、暂停中)也放行
           //   (on-unavailable: pass),不挡流量。兜底节点同家宽判据:台北2 自己 40 分,照样兜底。
           //   网址与家宽判据的备用相同:同一次测量里内核只请求一次。
@@ -833,8 +835,8 @@
           "weight": 0.2,
           "expected-status": "200",
           "unavailable-status": "403/429",
-          // 回应里有 ≥15 的 fraudScore(15~19、20~99、三位数)就不符。
-          "expected-body": "^(?![\\s\\S]*\"fraudScore\":\\s*(?:1[5-9]|[2-9][0-9]|[1-9][0-9]{2,}))",
+          // 回应里有 ≥10 的 fraudScore(两位数及以上)就不符。
+          "expected-body": "^(?![\\s\\S]*\"fraudScore\":\\s*[1-9][0-9])",
           "on-mismatch": "reject",
           "on-unavailable": "pass",
           "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
