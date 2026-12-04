@@ -146,8 +146,8 @@ function assertAiGroupsAndRules(groups, rules) {
   const strictGateOf = (name) => (byName[name].urls || []).filter((entry, i) => i >= 1 && entry['expected-body'])
   for (const [name, host] of [['ChatGPT', 'chatgpt.com'], ['Claude', 'claude.ai']]) {
     const [g, ...rest] = strictGateOf(name)
-    // V4.56:Claude 另有一条家宽判据,排在地区判据之后(见 assertClaudeResidentialGate)。
-    assert(g && rest.length === (name === 'Claude' ? 1 : 0), `Lumex_active.js: ${name} needs exactly one exit-region gate, first`)
+    // V4.56 / V4.57:Claude 另有家宽判据与风险判据,排在地区判据之后(见 assertClaudeResidentialGate)。
+    assert(g && rest.length === (name === 'Claude' ? 2 : 0), `Lumex_active.js: ${name} needs exactly one exit-region gate, first`)
     assert.equal(g.url, `https://${host}/cdn-cgi/trace`, `Lumex_active.js: ${name} gate must use ${host}'s own Cloudflare trace`)
     assert.equal(g['on-mismatch'], 'reject', `Lumex_active.js: ${name} gate must be strict`)
     const traceRe = new RegExp(g['expected-body'].replace(/^\(\?m\)/, ''), 'mu')
@@ -189,7 +189,8 @@ function assertAiGroupsAndRules(groups, rules) {
 // 跳板组承载自建 SS2022:为空时必须 REJECT(回落直连会从家里直接过墙)。2026-11 悦通改名、三毛停用，
 // 写死全名的两个跳板组被滤空、中转全断，所以这里用改名前后两种格式的节点名核对成员边界。
 // mihomo 的 filter / exclude-filter 用 ` 分隔多条，任一条命中即算;引擎是 regexp2,这里的写法在 JS u 模式下语义一致。
-const JUMP_REGIONS = ['台湾', '香港', '日本', '韩国', '新加坡', '美国']
+// V4.57 删除美国(用户要求):落地都在台湾 / 洛杉矶,经美国去台湾的中转大多不通、比经香港慢。
+const JUMP_REGIONS = ['台湾', '香港', '日本', '韩国', '新加坡']
 
 function assertJumpGroups(groups) {
   const anyMatch = (patterns, node) => patterns.split('`').some((p) => new RegExp(p, 'u').test(node))
@@ -214,8 +215,7 @@ function assertJumpGroups(groups) {
     ],
     日本: ['悦·🇯🇵日本AI解锁1💎', '微斯·🇯🇵JP-02 · 备用入口', 'Navenix· 🇯🇵日本01｜HK｜三网优化', '悦·保底 JP', 'Matcha·🇯🇵JP Tokyo 01'],
     韩国: ['悦·🇰🇷韩国2', '微斯·🇰🇷KR-02 · 备用入口', 'Navenix· 🇰🇷韩国01｜HK｜三网优化'],
-    新加坡: ['悦·🇸🇬新加坡1', '🇸🇬 SG02', '星链·sg新加坡02-中转', '微斯·🇸🇬SG-04[SG.GS] · 备用入口', '悦·保底 SG'],
-    美国: ['星链·US拉斯维加斯01-IPLC', '星链·LAX-洛杉矶3', '星链·US专线-芝加哥-02', '微斯·🇺🇸US-02 · 备用入口', 'Navenix· 🇺🇸美国02｜HK｜三网优化', '悦·保底 US']
+    新加坡: ['悦·🇸🇬新加坡1', '🇸🇬 SG02', '星链·sg新加坡02-中转', '微斯·🇸🇬SG-04[SG.GS] · 备用入口', '悦·保底 SG']
   }
   for (const [region, nodes] of Object.entries(samples)) {
     for (const node of nodes) {
@@ -229,7 +229,9 @@ function assertJumpGroups(groups) {
   for (const node of [
     'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', '多宝·🇨🇳台湾-住宅1', '多宝·🇨🇳台湾-住宅2', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎',
     '自建·台北1·Reality', '自建·台北2·Reality', '自建·洛杉矶·Reality', '一分·日本勿跑大流量', '一分·香港勿跑大流量',
-    '微斯·🇲🇴MO-01 · 备用入口', 'Navenix· 🇲🇴澳门01｜HK｜三网优化×0.5', 'Navenix· 🇬🇧英国01｜HK｜三网优化×0.5', '星链·SHKG-测试'
+    '微斯·🇲🇴MO-01 · 备用入口', 'Navenix· 🇲🇴澳门01｜HK｜三网优化×0.5', 'Navenix· 🇬🇧英国01｜HK｜三网优化×0.5', '星链·SHKG-测试',
+    // V4.57:没有美国跳板了,美国节点不进任何跳板组(「｜HK｜」线路标记也不算香港)。
+    '星链·US拉斯维加斯01-IPLC', '星链·LAX-洛杉矶3', '微斯·🇺🇸US-02 · 备用入口', 'Navenix· 🇺🇸美国02｜HK｜三网优化', '悦·保底 US'
   ]) {
     const hit = [...regional].filter((group) => keeps(group, node)).map((group) => group.name)
     assert.deepEqual(hit, [], `Lumex_active.js: ${node} must not be a jump, got ${hit}`)
@@ -375,9 +377,15 @@ function assertClaudeResidentialGate(groups) {
     for (const name of claudeOnly) assert(!group.use.includes(name), `Lumex_active.js: ${group.name} must not use Claude-only ${name}`)
   }
   const gates = (claude.urls || []).filter((entry, i) => i >= 1 && entry['expected-body'])
-  assert.equal(gates.length, 2, 'Lumex_active.js: Claude needs the region gate and the residential gate')
-  const [region, home] = gates
+  assert.equal(gates.length, 3, 'Lumex_active.js: Claude needs the region, residential and risk gates')
+  const [region, home, risk] = gates
   assert(/cdn-cgi\/trace/.test(region.url), 'Lumex_active.js: the region gate must come first (its observation feeds the UI badge)')
+  // V4.57 取值(RFC-028 §17):内核用 regexp2,(?m) 写在正则里;JS 去掉前缀改用 m 标志,语义一致。
+  const observeRe = (pattern) => new RegExp(pattern.replace(/^\(\?m\)/, ''), pattern.startsWith('(?m)') ? 'mu' : 'u')
+  const observed = (observe, body) =>
+    Object.keys(observe).sort().map((label) => [label, observeRe(observe[label]).exec(body)?.[1]]).filter(([, v]) => v).map(([l, v]) => `${l}=${v}`).join(' ')
+  assert.equal(observed(region.observe, 'fl=1\nh=claude.ai\nip=192.0.2.1\nts=1\ncolo=TPE\nloc=TW\ntls=TLSv1.3\n'), 'colo=TPE ip=192.0.2.1 loc=TW',
+    'Lumex_active.js: the region gate observes colo, ip and loc')
   // 公开仓库只能写占位,不能出现密钥
   assert.equal(home.url, 'https://sg.ipapi.is/?key={secret:ipapi}', 'Lumex_active.js: residential gate must use sg.ipapi.is with the {secret:ipapi} placeholder')
   assert.equal(home['on-mismatch'], 'reject', 'Lumex_active.js: residential gate is strict')
@@ -404,14 +412,32 @@ function assertClaudeResidentialGate(groups) {
   ]) {
     assert(!homeRe.test(body), `Lumex_active.js: residential gate must reject ${why}`)
   }
+  assert.equal(observed(home.observe, ipapi(`${flags()}\n${company('isp')}\n  "asn": {\n    "type": "hosting"\n  },`)), 'type=isp',
+    'Lumex_active.js: the residential gate observes the company type, not the ASN type')
+  assert.equal(observed(home.observe, ipapi(`${flags({ dc: true })}\n${company('hosting')}`)), 'type=hosting', 'Lumex_active.js: hosting is observed')
   const backup = home.backup
   assert(backup && backup.url === 'https://my.ippure.com/v1/info' && backup['unavailable-status'] === '403/429', 'Lumex_active.js: residential gate needs the ippure backup')
   const pureRe = new RegExp(backup['expected-body'], 'u')
-  const pure = (residential, score) => `{\n  "ip": "x",\n  "asn": 3462,\n  "fraudScore": ${score},\n  "isResidential": ${residential},\n  "isBroadcast": false\n}`
-  for (const score of [0, 1, 9, 29]) assert(pureRe.test(pure(true, score)), `Lumex_active.js: ippure backup must pass residential with fraudScore ${score}`)
-  for (const [residential, score] of [[true, 30], [true, 57], [true, 100], [false, 5]]) {
-    assert(!pureRe.test(pure(residential, score)), `Lumex_active.js: ippure backup must reject isResidential=${residential} fraudScore=${score}`)
-  }
+  const pure = (residential, score) =>
+    `{\n  "ip": "x",\n  "asn": 3462,\n${score === undefined ? '' : `  "fraudScore": ${score},\n`}  "isResidential": ${residential},\n  "isBroadcast": false\n}`
+  // V4.57:备用只判家宽,风险交给风险判据。
+  for (const score of [1, 9, 30, 57]) assert(pureRe.test(pure(true, score)), `Lumex_active.js: ippure backup judges residential only (fraudScore ${score})`)
+  assert(!pureRe.test(pure(false, 5)), 'Lumex_active.js: ippure backup must reject isResidential=false')
+  assert.equal(observed(backup.observe, pure(true, 7)), 'residential=true risk=7', 'Lumex_active.js: the ippure backup observes residential and risk')
+
+  // V4.57 风险判据(RFC-028 §17):ippure 风险分 < 10,严格,兜底同家宽判据,查不了放行,与家宽备用同一网址(内核同一次测量只请求一次)。
+  assert(risk, 'Lumex_active.js: Claude needs the risk gate')
+  assert.equal(risk.url, backup.url, 'Lumex_active.js: the risk gate shares the ippure URL with the residential backup')
+  assert.equal(risk['expected-status'], backup['expected-status'], 'Lumex_active.js: same expected-status, or the kernel cannot share the request')
+  assert.equal(risk['on-mismatch'], 'reject', 'Lumex_active.js: the risk gate is strict')
+  assert.equal(risk['on-unavailable'], 'pass', 'Lumex_active.js: an unavailable ippure must not block traffic')
+  assert.equal(risk['unavailable-status'], '403/429', 'Lumex_active.js: 403 / 429 pause ippure instead of failing nodes')
+  assert.equal(risk['mismatch-fallback'], home['mismatch-fallback'], 'Lumex_active.js: the risk gate has the same fallback nodes (台北2 scores 40)')
+  const riskRe = new RegExp(risk['expected-body'], 'u')
+  for (const score of [0, 1, 5, 9]) assert(riskRe.test(pure(true, score)), `Lumex_active.js: the risk gate must pass fraudScore ${score}`)
+  assert(riskRe.test(pure(true, undefined)), 'Lumex_active.js: an answer without fraudScore is unknown, not a mismatch')
+  for (const score of [10, 11, 40, 57, 99, 100]) assert(!riskRe.test(pure(true, score)), `Lumex_active.js: the risk gate must reject fraudScore ${score}`)
+  assert.equal(observed(risk.observe, pure(true, 12)), 'risk=12', 'Lumex_active.js: the risk gate observes the score')
 }
 
 // 中转代理集只读组合机场下载好的文件，不能各自下载:每多一个 HTTP 代理集，Sub-Store 缓存过期时就把所有机场多请求一遍

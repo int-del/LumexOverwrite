@@ -1,7 +1,17 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.56-AntiCN  | 更新日期: 2026-12-03
+// 版本: V4.57-AntiCN  | 更新日期: 2026-12-04
+// V4.57(用户要求,RFC-028 §17,需要 LumexCore 新内核):
+//      - Claude 组新增风险判据(严格):ippure 的风险分(fraudScore,按单个 IP)< 10 才算通过,兜底同家宽判据(台北2)。
+//        ippure 查不了(连不上、403 / 429、暂停中)时这条按通过算,不挡流量;回应里没有分数也算通过(未知)。
+//        12-03 实测 HiNet 家宽 1~11(悦实测到过 10),台北2 40,AWS 49~57:分数跨过 10 的家宽会被换下。
+//      - 判据加取值(observe):Cloudflare 判据取 colo / ip / loc,家宽判据取公司类型(type),ippure 取 residential / risk。
+//        界面徽章据此显示「通过 · 台湾 · 家宽 · 风险 3」,台北2 兜底时显示「兜底」。家宽判据的备用 ippure 只看 isResidential,
+//        风险交给新判据(原来的 < 30 删掉)。同一次测量里两条判据共用一次 ippure 请求(内核),不会多查。
+//      - 删除「跳板·美国」(用户要求):落到台湾的美国中转 10 条只通 4 条、比经香港慢,还让机场按来源地址多算一台在线设备;
+//        Matcha 台湾、台北2 SS、洛杉矶 SS、多宝住宅、悦台湾经美国的 5 个中转代理集一起删除。洛杉矶 SS 仍经其他 5 个地区中转。
+//      ⚠ 旧内核不认取值与「查不了放行」:ippure 查不了时风险判据证明不了,家宽会被换下。工作电脑先装新包再更新覆写。
 // V4.56(用户要求,RFC-028 §16,需要 LumexCore 新内核):Claude 组只用家宽,没有家宽才用自建台北2,台北2 也不行才拒绝。
 //      - 修 Matcha 改名:「TW Chunghwa 01/02」改成了「台湾TW 01~04」,原筛选认不出,Claude / ChatGPT 只剩台北2、Matcha 的
 //        7 个中转代理集为空。落地表改认「Matcha·…台湾TW」;01/02 是 HiNet 动态家宽,03/04 是 AWS 台北机房,名字分不出,由判据排除。
@@ -238,7 +248,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.56-AntiCN (Claude 组只用家宽,没有家宽才用台北2)...");
+  console.log("✅ 加载脚本 V4.57-AntiCN (Claude 组加风险分判据,去掉美国跳板)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -446,8 +456,10 @@
     ["香港", "🇭🇰|香港|(?<![A-Za-z｜])HK(?![A-Za-z｜])"],
     ["日本", "🇯🇵|日本|(?<![A-Za-z])JP(?![A-Za-z])"],
     ["韩国", "🇰🇷|韩国|(?<![A-Za-z])KR(?![A-Za-z])"],
-    ["新加坡", "🇸🇬|新加坡|(?<![A-Za-z])SG(?![A-Za-z])"],
-    ["美国", "🇺🇸|美国|(?<![A-Za-z])US(?![A-Za-z])|(?<![A-Za-z])LAX(?![A-Za-z])|洛杉矶|圣何塞|硅谷|西雅图|拉斯维加斯|凤凰城|达拉斯|休斯敦|芝加哥|纽约|迈阿密"]
+    ["新加坡", "🇸🇬|新加坡|(?<![A-Za-z])SG(?![A-Za-z])"]
+    // V4.57 删除「美国」(用户要求):落地都在台湾 / 洛杉矶,经美国去台湾横跨太平洋一个来回。12-04 实测美国跳板的 10 条中转
+    //   只通 4 条(Matcha 台湾 4 条、悦 2 条全不通),通的也比经香港慢;只有落到洛杉矶 SS 时比香港快约 30 ms。
+    //   每条中转还让落地机场多看到一个来源地址(机场按来源地址估算在线设备数)。
   ];
   // 落地表:[代理集名前半, 落地节点 filter]
   //   台湾家宽2：只收 VLESS,「台湾家宽1」是 Hysteria2(UDP)，叠不到 VLESS 中转后面，实测全部失败。
@@ -763,7 +775,13 @@
           // RFC-028 严格判据:不符的节点不得承载流量,换到已证明符合的节点,没有就拒绝连接(手动固定的节点放行)。
           //   GUI「解锁判据生效」关闭时只记账。需要支持 on-mismatch 的 LumexCore;老内核与标准 mihomo 忽略本字段。
           //   必须排在家宽判据前面:都通过时观测值取第一条,界面徽章照旧显示「通过 · 台湾」。
-          "on-mismatch": "reject"
+          "on-mismatch": "reject",
+          // V4.57 取值(RFC-028 §17):观测值写成「colo=TPE ip=… loc=TW」,风险或家宽不符时地区照样接在后面,徽章仍显示地区。
+          "observe": {
+            "colo": "(?m)^colo=([A-Z]+)$",
+            "ip": "(?m)^ip=(\\S+)$",
+            "loc": "(?m)^loc=([A-Z]{2})$"
+          }
         },
         {
           // V4.56 家宽判据(RFC-028 §16,严格):只有家宽出口能承载流量;没有合格的家宽时由兜底节点(台北2)承载,台北2 也不行才拒绝。
@@ -780,13 +798,35 @@
           "on-mismatch": "reject",
           // 兜底节点:台北2 的直连与经各跳板的中转。只在这条判据上不符或测不了、Cloudflare 判据仍通过时,作兜底。
           "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
-          // 备用数据源:ipapi.is 测不了时改查。isResidential 实为「IP 属于运营商」;风险分 12-03 实测家宽 1~11、台北2 40、AWS 49~57。
+          // V4.57 取值:公司类型(isp / hosting / business …),徽章显示「家宽 / 机房 / 企业」。
+          "observe": { "type": "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\"" },
+          // 备用数据源:ipapi.is 测不了时改查。isResidential 实为「IP 属于运营商」。风险分 V4.57 起交给下一条风险判据。
           "backup": {
             "url": "https://my.ippure.com/v1/info",
             "expected-status": "200",
             "unavailable-status": "403/429",
-            "expected-body": "^(?=[\\s\\S]*\"isResidential\":\\s*true)(?=[\\s\\S]*\"fraudScore\":\\s*(?:[0-9]|[12][0-9])\\s*[,}])"
+            "expected-body": "\"isResidential\":\\s*true",
+            "observe": {
+              "residential": "\"isResidential\":\\s*(true|false)",
+              "risk": "\"fraudScore\":\\s*(\\d+)"
+            }
           }
+        },
+        {
+          // V4.57 风险判据(RFC-028 §17,严格):ippure 按单个 IP 给的风险分 < 10 才算通过(用户定)。12-03 实测 HiNet 家宽 1~11
+          //   (Matcha 5~8、多宝 3~9、悦 1~10)、台北2 40、AWS 49~57。ippure 对没有记录的 IP 按网段推断(官方 FAQ)。
+          //   回应里没有 fraudScore(ippure 对部分机房不给)算未知、放行;ippure 查不了(连不上、403 / 429、暂停中)也放行
+          //   (on-unavailable: pass),不挡流量。兜底节点同家宽判据:台北2 自己 40 分,照样兜底。
+          //   网址与家宽判据的备用相同:同一次测量里内核只请求一次。
+          "url": "https://my.ippure.com/v1/info",
+          "weight": 0.2,
+          "expected-status": "200",
+          "unavailable-status": "403/429",
+          "expected-body": "^(?![\\s\\S]*\"fraudScore\":\\s*[1-9][0-9])",
+          "on-mismatch": "reject",
+          "on-unavailable": "pass",
+          "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
+          "observe": { "risk": "\"fraudScore\":\\s*(\\d+)" }
         }
       ],
       "interval": 300,
