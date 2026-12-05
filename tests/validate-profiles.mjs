@@ -90,8 +90,9 @@ function assertEmbyMembers(emby) {
 // 星链、一分(11-09 实测 Google 判中国或要人机验证的主要是这两家),其余返中返港等新内核用 Google 自己判定的国家过滤。
 function assertAiGroupsAndRules(groups, rules) {
   const byName = Object.fromEntries(groups.map((group) => [group.name, group]))
-  // V4.56:Claude 有自己的筛选与 Claude 专用中转(家宽判据),ChatGPT 仍用 TW_AI_FILTER;排除项与滤空拒绝仍相同。
-  for (const key of ['exclude-filter', 'empty-fallback']) {
+  // V4.63:ChatGPT 与 Claude 同一套台湾出口——筛选、排除项、滤空拒绝与代理集都相同(V4.56~V4.62 两套各改各的,
+  // Matcha 改名后 ChatGPT 只剩台北2)。判据不同:Claude 另有家宽 / 风险判据。
+  for (const key of ['filter', 'exclude-filter', 'empty-fallback', 'use']) {
     assert.deepEqual([].concat(byName.ChatGPT[key]), [].concat(byName.Claude[key]), `Lumex_active.js: ChatGPT ${key} must match Claude`)
   }
   // regexp2 认开头的 (?i),JS 不认:去掉后改用 i 标志,语义一致
@@ -105,14 +106,17 @@ function assertAiGroupsAndRules(groups, rules) {
   for (const node of ['星链·LAX-洛杉矶1-TikTok', '星链·US芝加哥03', '星链·JP日本Read-IPLC', '一分·🇯🇵日本1号-0.1倍率', '一分·🇺🇸美国1号-0.1倍率', 'Navenix· 🇭🇰香港01｜HKT｜三网优化', '微斯·🇭🇰MO-01 · 备用入口', '中转·台湾-一分·🇺🇸美国1号-0.1倍率']) {
     assert(!keeps(byName.Gemini, node), `Lumex_active.js: Gemini must exclude ${node}`)
   }
-  // V4.43:AI 组的台湾出口收 Matcha 台湾家宽的中转。V4.46(用户要求):也收它的直连 01/02(实测 01 直连不比中转差);
-  // 悦·台湾家宽2 仍只收中转,Matcha 的其他地区节点仍不收。V4.56 起这一组只给 ChatGPT(TW_AI_FILTER 不动)。
-  for (const node of ['中转·香港-Matcha·🇹🇼TW Chunghwa 01', '中转·台北2-Matcha·🇹🇼TW Chunghwa 02', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇹🇼TW Chunghwa 02', '中转·香港-悦·🇹🇼台湾家宽2💎', '中转·日本-自建·台北1·SS', '自建·台北2·Reality']) {
+  // V4.43:AI 组的台湾出口收 Matcha 台湾家宽的中转。V4.46(用户要求):也收它的直连 01/02(实测 01 直连不比中转差)。
+  // V4.63:ChatGPT 改用 Claude 那套(上面已断言筛选相同),按 Matcha 改名后的名字收;Matcha 的其他地区节点仍不收。
+  for (const node of ['中转·香港-Matcha·🇹🇼台湾TW 01', '中转·台北2-Matcha·🇹🇼台湾TW 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 04', '多宝·🇨🇳台湾-住宅2', '中转·韩国-多宝·🇨🇳台湾-住宅1', '中转·日本-自建·台北2·SS', '自建·台北2·Reality']) {
     assert(keeps(byName.ChatGPT, node), `Lumex_active.js: ChatGPT must keep ${node}`)
   }
-  for (const node of ['Matcha·🇭🇰HK Telecom 01', 'Matcha·🇸🇬SG Katong 01', '中转·台湾-Matcha·🇭🇰HK Telecom 01', '悦·🇹🇼台湾家宽2💎', '中转·香港-自建·洛杉矶·SS']) {
+  for (const node of ['Matcha·🇭🇰HK Telecom 01', 'Matcha·🇸🇬SG Katong 01', '中转·台湾-Matcha·🇭🇰HK Telecom 01', 'Matcha·🇭🇰香港HK 01', '悦·🇹🇼台湾家宽2💎', '中转·香港-悦·🇹🇼台湾家宽2💎', '中转·香港-自建·洛杉矶·SS']) {
     assert(!keeps(byName.ChatGPT, node), `Lumex_active.js: ChatGPT must exclude ${node}`)
   }
+  // V4.63:ChatGPT 主健康检查测会话接口(2 字节),不测首页(每次约 150 KB,48 个成员每天约多 3 GB)。
+  assert.equal(byName.ChatGPT.urls[0].url, 'https://chatgpt.com/api/auth/session', 'Lumex_active.js: ChatGPT health check must use the light session endpoint')
+  assert.equal(byName.ChatGPT.url, byName.ChatGPT.urls[0].url, 'Lumex_active.js: ChatGPT url must match its first health check')
   // V4.56(RFC-028 §16):Claude 收 Matcha 台湾(改名后的「台湾TW 01~04」)、多宝台湾住宅与台北2,直连与中转。
   for (const node of [
     'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', '中转·香港-Matcha·🇹🇼台湾TW 02', '中转·台北2-Matcha·🇹🇼台湾TW 01',
@@ -371,12 +375,12 @@ function assertRelayMatrix(providers) {
 function assertClaudeResidentialGate(groups) {
   const byName = Object.fromEntries(groups.map((group) => [group.name, group]))
   const claude = byName.Claude
-  // Claude 专用中转只进 Claude 组。
-  const claudeOnly = ['多宝台湾住宅'].flatMap((landing) => [...JUMP_REGIONS, '台北2'].map((region) => `${landing}经${region}`))
-  for (const name of claudeOnly) assert(claude.use.includes(name), `Lumex_active.js: Claude must use ${name}`)
+  // AI 组台湾出口专用的中转(V4.56~V4.62 只给 Claude,V4.63 起 ChatGPT 也用)只进这两组。
+  const twAiOnly = ['多宝台湾住宅'].flatMap((landing) => [...JUMP_REGIONS, '台北2'].map((region) => `${landing}经${region}`))
+  for (const name of twAiOnly) assert(claude.use.includes(name), `Lumex_active.js: Claude must use ${name}`)
   for (const group of groups) {
-    if (group.name === 'Claude' || !Array.isArray(group.use)) continue
-    for (const name of claudeOnly) assert(!group.use.includes(name), `Lumex_active.js: ${group.name} must not use Claude-only ${name}`)
+    if (group.name === 'Claude' || group.name === 'ChatGPT' || !Array.isArray(group.use)) continue
+    for (const name of twAiOnly) assert(!group.use.includes(name), `Lumex_active.js: ${group.name} must not use the Taiwan-AI-only ${name}`)
   }
   const gates = (claude.urls || []).filter((entry, i) => i >= 1 && entry['expected-body'])
   assert.equal(gates.length, 3, 'Lumex_active.js: Claude needs the region, residential and risk gates')
