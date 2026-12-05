@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.63-AntiCN  | 更新日期: 2026-12-05
+// 版本: V4.64-AntiCN  | 更新日期: 2026-12-05
+// V4.64(用户要求):自动选择、EMBY、Copilot、GitHub Copilot、Telegram 加 empty-fallback: REJECT,现在所有组都是代理集为空时拒绝。
+//      原来这 5 个组没写，内核默认回落直连(groupbase.go):节点列表加载出来是空的(订阅缓存坏了、机场整家掉了)时，
+//      流量会从家里 IP 直接出去;自动选择是兜底规则 MATCH 的去处，等于所有境外流量直连。代价:代理集为空时这些组直接断网。
 // V4.63(用户要求):ChatGPT 组改用与 Claude 组同一套台湾出口(TW_AI_USE / TW_AI_FILTER)。Matcha 把「TW Chunghwa 01/02」
 //      改名为「台湾TW 01~04」后,V4.56 只修了 Claude 的筛选,ChatGPT 的还按旧名认,只剩台北2 一个出口(6 个成员),台北2 一挂
 //      ChatGPT 与 Cursor 一起断。现在两组一套定义(原 CLAUDE_* 改名为 TW_AI_*),ChatGPT 48 个成员、7 个出口,判据仍只有地区。
@@ -266,7 +269,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.63-AntiCN (ChatGPT 与 Claude 同一套台湾出口、ChatGPT 健康检查改测会话接口)...");
+  console.log("✅ 加载脚本 V4.64-AntiCN (所有组代理集为空时拒绝、ChatGPT 与 Claude 同一套台湾出口)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -642,6 +645,7 @@
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Urltest.png",
       "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
+      "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(兜底规则 MATCH 都走本组，回落直连等于所有境外流量从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z]))).*", // 排除 RU/KP/CU；码位两侧禁字母，见文件头 Fix
       "url": "https://www.gstatic.com/generate_204", // 标准 Lumex 兼容字段（非 LumexCore 内核使用此值）
       "urls": [
@@ -675,6 +679,7 @@
       "tolerance": 100, // 仅标准 mihomo 走 url-test 时生效;media-balance 不读该字段
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Emby.png",
       "use": ["组合机场"], // 引入代理集
+      "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(内核默认回落直连，流量会从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z])|日本|Japan|🇯🇵|(?<![A-Za-z])JP(?![A-Za-z]))).*", // 额外排除日本节点
       // 不用自建台湾(VPS 每月 1TB):本组按站点哈希分配出口，分到自建的站点会长期走 VPS,视频几天就能吃光流量。
       //   V4.27 起按用户要求放行自建洛杉矶(每月 1000GB,24 日重置;1080p 约 2.25GB/小时，约 440 小时)。只放直连 Reality:
@@ -897,6 +902,7 @@
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Microsoft.png",
       "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
+      "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(内核默认回落直连，流量会从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z])|中国|China|(?<![A-Za-z])CN(?![A-Za-z0-9]))).*", // 补全：排除 RU/KP/CU/CN
       "url": "https://www.bing.com", // 标准 Lumex 兼容字段
       "urls": [
@@ -923,6 +929,7 @@
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/github.png",
       "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
+      "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(内核默认回落直连，流量会从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z])|伊朗|Iran|🇮🇷|(?<![A-Za-z])IR(?![A-Za-z])|叙利亚|Syria|🇸🇾|(?<![A-Za-z])SY(?![A-Za-z])|白俄罗斯|Belarus|🇧🇾|(?<![A-Za-z])BY(?![A-Za-z])|中国|China|(?<![A-Za-z])CN(?![A-Za-z0-9]))).*", // 补全：官方封锁全列表
       "url": "https://copilot.github.com", // 标准 Lumex 兼容字段
       "urls": [
@@ -1051,6 +1058,7 @@
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Telegram.png",
       "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
+      "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(内核默认回落直连，流量会从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|RU)).*",
       // 排除立陶宛防止假延迟？扁平化测速会自动剔除假延迟节点，故不再强制正则排除，靠测速说话
       "url": "https://api.telegram.org", // 标准 Lumex 兼容字段

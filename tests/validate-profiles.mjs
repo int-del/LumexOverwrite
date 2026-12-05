@@ -503,6 +503,12 @@ for (const relative of scripts) {
     assertSubscriptionFetch(output['proxy-groups'], output['proxy-providers'], output.rules, output.listeners)
     assertAiGroupsAndRules(output['proxy-groups'], output.rules)
     assertClaudeResidentialGate(output['proxy-groups'])
+    // V4.64(用户要求):用代理集的组一律代理集为空时拒绝。内核默认回落直连(groupbase.go),节点列表加载出来是空的时
+    // 流量会从家里 IP 直接出去;自动选择是 MATCH 的去处。只有写死 proxies 的组(国内:DIRECT / 自动选择)不在此列。
+    for (const group of output['proxy-groups']) {
+      if (!Array.isArray(group.use) || !group.use.length) continue
+      assert.equal(group['empty-fallback'], 'REJECT', `Lumex_active.js: ${group.name} must REJECT when its providers are empty (V4.64)`)
+    }
     assertShoppingRiskControl(output.rules, output.dns)
     assertOutlookViaClaude(output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
