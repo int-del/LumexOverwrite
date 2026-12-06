@@ -1,7 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.64-AntiCN  | 更新日期: 2026-12-05
+// 版本: V4.65-AntiCN  | 更新日期: 2026-12-06
+// V4.65(用户要求):oracle.com 的解析同时问腾讯 doh.pub 与阿里(并发，取先成功的)。oracle.com 在 geosite 的 cn 分类里走直连，
+//      原来按 geosite:cn 只问阿里;阿里对它一阵一阵回 SERVFAIL(12-06 23:06 cloud / download / container-registry.oracle.com
+//      连续失败,cloud.oracle.com 是 Oracle 控制台;稍后 4 轮 56 次又全部正常),内核把 SERVFAIL 当失败，有一家成功即可。
+//      直连解析跟随 nameserver-policy、取第一条命中，所以排在 geosite:cn 之前(去广告仍在更前)。切到直连模式时同样生效。
+//      分流不变:oracle.com 仍按 GEOSITE,cn 走国内;oraclecloud.com 仍按 geolocation-!cn 走自动选择。
 // V4.64(用户要求):自动选择、EMBY、Copilot、GitHub Copilot、Telegram 加 empty-fallback: REJECT,现在所有组都是代理集为空时拒绝。
 //      原来这 5 个组没写，内核默认回落直连(groupbase.go):节点列表加载出来是空的(订阅缓存坏了、机场整家掉了)时，
 //      流量会从家里 IP 直接出去;自动选择是兜底规则 MATCH 的去处，等于所有境外流量直连。代价:代理集为空时这些组直接断网。
@@ -269,7 +274,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.64-AntiCN (所有组代理集为空时拒绝、ChatGPT 与 Claude 同一套台湾出口)...");
+  console.log("✅ 加载脚本 V4.65-AntiCN (oracle.com 同时问腾讯与阿里 DNS、所有组代理集为空时拒绝)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -352,6 +357,9 @@
       "geosite:category-ads-all": "rcode://success", // 🚀 极限优化：DNS 级别直接屏蔽广告，节省 CPU 和内存
       // 局域网名(.lan / home.arpa / 局域网反向解析 / 路由器管理域名)交给网卡 DNS,即路由器。内核会排除 TUN 自己的 DNS 地址。
       "geosite:private": "system",
+      // V4.65:oracle.com 在 geosite 的 cn 分类里，走直连，原来只由阿里解析;阿里一阵一阵回 SERVFAIL(12-06 23:06 cloud /
+      // download / container-registry 连续失败,Oracle 控制台打不开),同时问腾讯，任一家失败另一家顶上。必须排在 geosite:cn 之前。
+      "+.oracle.com": ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
       "geosite:cn": "https://dns.alidns.com/dns-query",
       // fake-ip-filter 里走直连的域名按直连口径国内解析：联网检测(规则 DOMAIN-SUFFIX → DIRECT)与 NTP 校时(DST-PORT,123 → DIRECT)。
       "+.msftconnecttest.com,+.msftncsi.com": "https://dns.alidns.com/dns-query",

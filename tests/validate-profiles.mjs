@@ -328,6 +328,20 @@ function assertShoppingRiskControl(rules, dns) {
   assert(DOMESTIC_DNS.test(String(dns['nameserver-policy']['gia.jd.com'])), 'Lumex_active.js: gia.jd.com must resolve via domestic DoH')
 }
 
+// V4.65:oracle.com 在 geosite:cn 里走直连，只问阿里时会碰上阿里一阵一阵的 SERVFAIL(Oracle 控制台打不开)。
+// 要同时问两家国内 DoH(并发，SERVFAIL 算失败、另一家顶上),且排在 geosite:cn 之前、去广告之后(取第一条命中)。
+function assertOracleDomesticDns(dns) {
+  const table = dns['nameserver-policy'] ?? {}
+  const policy = Object.keys(table)
+  const at = policy.indexOf('+.oracle.com')
+  assert(at >= 0, 'Lumex_active.js: +.oracle.com nameserver-policy entry expected')
+  assert(at < policy.indexOf('geosite:cn'), 'Lumex_active.js: +.oracle.com DNS must precede geosite:cn (first match wins)')
+  assert(at > policy.indexOf('geosite:category-ads-all'), 'Lumex_active.js: ad rcode entry must stay ahead of +.oracle.com')
+  const servers = (Array.isArray(table['+.oracle.com']) ? table['+.oracle.com'] : [table['+.oracle.com']]).map(String)
+  assert(servers.some((s) => /doh\.pub/.test(s)) && servers.some((s) => /alidns/.test(s)), 'Lumex_active.js: +.oracle.com must ask both doh.pub and alidns')
+  assert(servers.every((s) => DOMESTIC_DNS.test(s)), 'Lumex_active.js: +.oracle.com must resolve via domestic DoH only')
+}
+
 // V4.55:Outlook 邮箱与微软账号登录走 Claude 组(出口固定台湾),必须排在 GEOSITE,microsoft 之前;
 // live.com 整个后缀不能进来(OneDrive 文件走 storage.live.com)。Gmail 留在 GEOSITE,google → Gemini。
 function assertOutlookViaClaude(rules) {
@@ -510,6 +524,7 @@ for (const relative of scripts) {
       assert.equal(group['empty-fallback'], 'REJECT', `Lumex_active.js: ${group.name} must REJECT when its providers are empty (V4.64)`)
     }
     assertShoppingRiskControl(output.rules, output.dns)
+    assertOracleDomesticDns(output.dns)
     assertOutlookViaClaude(output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
     const headerVersion = /版本: (V[\d.]+)/.exec(source)?.[1]
