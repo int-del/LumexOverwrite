@@ -328,6 +328,20 @@ function assertShoppingRiskControl(rules, dns) {
   assert(DOMESTIC_DNS.test(String(dns['nameserver-policy']['gia.jd.com'])), 'Lumex_active.js: gia.jd.com must resolve via domestic DoH')
 }
 
+// V4.66:BoundaryAI 内网域名公网查不到(NXDOMAIN),靠 hosts 解析到局域网。boundaryai.cn 只在内网用，通配兜底到 nginx 主入口，
+// 以后新加的子域名不用再改脚本;已知站点保留精确条目(优先于通配);boundaryai.com 可能有公网站点，不能通配。
+function assertBoundaryHosts(hosts, dns, rules) {
+  const table = hosts ?? {}
+  const lan = /^192\.168\.\d+\.\d+$/
+  assert(lan.test(String(table['+.boundaryai.cn'])), 'Lumex_active.js: +.boundaryai.cn must fall back to an intranet address (V4.66)')
+  for (const host of ['software.boundaryai.cn', 'skillhub.boundaryai.cn', 'pola.boundaryai.com']) {
+    assert(lan.test(String(table[host])), `Lumex_active.js: ${host} must resolve to an intranet address`)
+  }
+  assert(!Object.keys(table).some((key) => /^[+*.]+\.?boundaryai\.com$/.test(key)), 'Lumex_active.js: boundaryai.com must not be wildcarded (may have public sites)')
+  assert.notEqual(dns['use-hosts'], false, 'Lumex_active.js: dns.use-hosts must stay on for the intranet hosts')
+  assert(rules.includes('DOMAIN-SUFFIX,boundaryai.cn,DIRECT'), 'Lumex_active.js: boundaryai.cn must go DIRECT')
+}
+
 // V4.65:oracle.com 在 geosite:cn 里走直连，只问阿里时会碰上阿里一阵一阵的 SERVFAIL(Oracle 控制台打不开)。
 // 要同时问两家国内 DoH(并发，SERVFAIL 算失败、另一家顶上),且排在 geosite:cn 之前、去广告之后(取第一条命中)。
 function assertOracleDomesticDns(dns) {
@@ -526,6 +540,7 @@ for (const relative of scripts) {
     assertShoppingRiskControl(output.rules, output.dns)
     assertOracleDomesticDns(output.dns)
     assertOutlookViaClaude(output.rules)
+    assertBoundaryHosts(output.hosts, output.dns, output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
     const headerVersion = /版本: (V[\d.]+)/.exec(source)?.[1]
     const loggedVersion = /加载脚本 (V[\d.]+)/.exec(logs.join('\n'))?.[1]

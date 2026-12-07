@@ -1,7 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.65-AntiCN  | 更新日期: 2026-12-06
+// 版本: V4.66-AntiCN  | 更新日期: 2026-12-07
+// V4.66(用户要求):hosts 加 software.boundaryai.cn → 192.168.1.67(BoundaryAI 内网软件站),并加通配兜底 +.boundaryai.cn → 192.168.1.200。
+//      公网 DNS 没有这些子域名(NXDOMAIN),原来没写进 hosts 的走 fake-ip 后内核解析不到，浏览器报 ERR_CONNECTION_CLOSED。
+//      12-07 实测:.67 / .200 都是 nginx 按域名分发,software 与 skillhub 两台都有;不认识的域名 .67 回空、.200 回 BoundaryDesk 默认页，
+//      所以兜底指 .200——新子域名在它上面就直接能开，不在就看到默认页、知道要单独加一行。内网 DNS 无法替代:TUN strict-route
+//      拦掉了内核以外的 53 端口，验证不了，也就不用 nameserver-policy。分流已由 DOMAIN-SUFFIX,boundaryai.cn,DIRECT 覆盖。
 // V4.65(用户要求):oracle.com 的解析同时问腾讯 doh.pub 与阿里(并发，取先成功的)。oracle.com 在 geosite 的 cn 分类里走直连，
 //      原来按 geosite:cn 只问阿里;阿里对它一阵一阵回 SERVFAIL(12-06 23:06 cloud / download / container-registry.oracle.com
 //      连续失败,cloud.oracle.com 是 Oracle 控制台;稍后 4 轮 56 次又全部正常),内核把 SERVFAIL 当失败，有一家成功即可。
@@ -203,7 +208,7 @@
 // V4.11: EMBY 组排除自建台湾(按站点哈希分配出口，分到自建的站点会长期走 VPS)。
 //      「Claude中转」改名「跳板·香港」(台湾家宽继续用它);自建的跳板组为空时 REJECT,防止 SS2022 从家里直接过墙。
 //      2026-10-18 19:50 实测(每路 20 次全新连接):经港家宽2A 0.17s、HY2 0.26s、Reality 1.06s、经港2A 1.96s,全部 20/20。
-// Add: BoundaryAI 内网直连 —— hosts 把 pola.boundaryai.com / skillhub.boundaryai.cn 解析到局域网地址，
+// Add: BoundaryAI 内网直连 —— hosts 把 pola.boundaryai.com / skillhub.boundaryai.cn(V4.66 起另有 software 与 +.boundaryai.cn 兜底)解析到局域网地址，
 //      规则最前面加 boundaryai.com / boundaryai.cn 走 DIRECT；DNS 显式 use-hosts: true。
 // Fix: Claude 组的台湾家宽改经香港中转 —— 天威直连台湾家宽新建连接成功率只有 45~66%,
 //      经香港中转后 93~100%(2026-10-18 凌晨三轮实测,每条约 100 次全新 HTTPS 请求)。
@@ -274,7 +279,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.65-AntiCN (oracle.com 同时问腾讯与阿里 DNS、所有组代理集为空时拒绝)...");
+  console.log("✅ 加载脚本 V4.66-AntiCN (内网 boundaryai.cn 子域名通配兜底到局域网)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -382,8 +387,13 @@
   if (!config["hosts"] || typeof config["hosts"] !== "object") {
     config["hosts"] = {};
   }
+  // V4.66:boundaryai.cn 在公网没有任何解析，只在内网用，没单独列出的子域名一律兜底到 192.168.1.200
+  //(内网 nginx 主入口，不认识的域名回 BoundaryDesk 默认页);精确条目优先于通配。
+  // boundaryai.com 可能有公网站点，不做通配，逐个写。
+  config["hosts"]["+.boundaryai.cn"] = "192.168.1.200";
   config["hosts"]["pola.boundaryai.com"] = "192.168.1.200";
   config["hosts"]["skillhub.boundaryai.cn"] = "192.168.1.67";
+  config["hosts"]["software.boundaryai.cn"] = "192.168.1.67"; // V4.66
 
   // 3. Tun 模式
   config["tun"] = {
