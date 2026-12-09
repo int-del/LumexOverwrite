@@ -1,7 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.66-AntiCN  | 更新日期: 2026-12-07
+// 版本: V4.67-AntiCN  | 更新日期: 2026-12-09
+// V4.67(用户要求):美国亚马逊购物(amazon.com 与它的图片 / 支付 / 人机校验域名)走「国内」直连。原来按 geolocation-!cn
+//      走自动选择,12-06~12-09 出口换过新加坡、台湾、香港、韩国、美国、马来西亚、印尼、日本;用国内卡买美区礼品卡时，
+//      登录与付款的 IP 国家每次不同。直连后 IP、卡、账单都在中国。awswaf.com 一起直连：AWS WAF 的令牌记下取令牌时的
+//      IP 类别，页面换成家宽而令牌来自机房会被标高危。aws.amazon.com(AWS 控制台 / 注册)单列一条，照旧自动选择。
+//      Prime Video 等也在 amazon.com 下，直连后按中国 IP 看不了(日志里没用过)。
 // V4.66(用户要求):hosts 加 software.boundaryai.cn → 192.168.1.67(BoundaryAI 内网软件站),并加通配兜底 +.boundaryai.cn → 192.168.1.200。
 //      公网 DNS 没有这些子域名(NXDOMAIN),原来没写进 hosts 的走 fake-ip 后内核解析不到，浏览器报 ERR_CONNECTION_CLOSED。
 //      12-07 实测:.67 / .200 都是 nginx 按域名分发,software 与 skillhub 两台都有;不认识的域名 .67 回空、.200 回 BoundaryDesk 默认页，
@@ -279,7 +284,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.66-AntiCN (内网 boundaryai.cn 子域名通配兜底到局域网)...");
+  console.log("✅ 加载脚本 V4.67-AntiCN (美国亚马逊购物走国内直连、内网 boundaryai.cn 子域名兜底到局域网)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1474,6 +1479,17 @@
     // ==========================================
     // 最终匹配
     // Google Rule (blackmatrix7) 优先于 google_domain
+    // V4.67:美国亚马逊购物走国内直连(用户要求)。原来落到 geolocation-!cn → 自动选择,12-06~12-09 出口换过 8 个国家;
+    //      用国内卡买美区礼品卡时 IP、卡、账单都在中国才一致。AWS 控制台 / 注册(aws.amazon.com)不跟着走，照旧自动选择。
+    //      awswaf.com 是页面人机校验取令牌的地方，令牌记下取令牌时的 IP 类别(机房 / 家宽)，之后请求换了类别会被标高危,
+    //      必须和页面同出口;它是各网站共用的域名,12-03~12-09 日志里只有亚马逊用过。不收 geosite 的 amazon 分类(含 AWS、cloudfront.net)。
+    "DOMAIN-SUFFIX,aws.amazon.com,自动选择",
+    "DOMAIN-SUFFIX,amazon.com,国内", // 含 unagi / fls-na(行为统计)、payments-fe(支付)
+    "DOMAIN-SUFFIX,media-amazon.com,国内", // 页面脚本与图片 m.media-amazon.com
+    "DOMAIN-SUFFIX,ssl-images-amazon.com,国内",
+    "DOMAIN-SUFFIX,images-amazon.com,国内",
+    "DOMAIN-SUFFIX,payments-amazon.com,国内", // 支付组件 static-fe.payments-amazon.com
+    "DOMAIN-SUFFIX,awswaf.com,国内", // <id>.<区域>.token.awswaf.com
     // V4.54:cn 分类不收阿里 / 京东的统计、广告、外国后缀域名(风控 ynuf.aliapp.org、淘宝统计 mmstat.com 等),
     //      出口和购物页面不一致就弹验证。整个分类走国内;排在去广告之后，广告照样拦。
     "GEOSITE,alibaba,国内",

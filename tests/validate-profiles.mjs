@@ -356,6 +356,20 @@ function assertOracleDomesticDns(dns) {
   assert(servers.every((s) => DOMESTIC_DNS.test(s)), 'Lumex_active.js: +.oracle.com must resolve via domestic DoH only')
 }
 
+// V4.67:美国亚马逊购物走国内直连，页面、图片、支付与人机校验令牌(awswaf.com)必须同出口;排在去广告之后、
+// geolocation-!cn 之前。aws.amazon.com 单列走自动选择，且要排在 amazon.com 之前，否则被后缀规则截走。
+function assertAmazonShoppingDirect(rules) {
+  const ads = rules.indexOf('GEOSITE,category-ads-all,REJECT')
+  const foreign = rules.indexOf('GEOSITE,geolocation-!cn,自动选择')
+  for (const suffix of ['amazon.com', 'media-amazon.com', 'ssl-images-amazon.com', 'images-amazon.com', 'payments-amazon.com', 'awswaf.com']) {
+    const at = rules.indexOf(`DOMAIN-SUFFIX,${suffix},国内`)
+    assert(at > ads && at < foreign, `Lumex_active.js: DOMAIN-SUFFIX,${suffix} must go through 国内 after ad blocking and before geolocation-!cn`)
+    assert(!rules.some((rule) => rule.startsWith(`DOMAIN-SUFFIX,${suffix},`) && !rule.endsWith(',国内')), `Lumex_active.js: ${suffix} must not be routed elsewhere too`)
+  }
+  const aws = rules.indexOf('DOMAIN-SUFFIX,aws.amazon.com,自动选择')
+  assert(aws >= 0 && aws < rules.indexOf('DOMAIN-SUFFIX,amazon.com,国内'), 'Lumex_active.js: aws.amazon.com must stay on 自动选择 and precede the amazon.com rule')
+}
+
 // V4.55:Outlook 邮箱与微软账号登录走 Claude 组(出口固定台湾),必须排在 GEOSITE,microsoft 之前;
 // live.com 整个后缀不能进来(OneDrive 文件走 storage.live.com)。Gmail 留在 GEOSITE,google → Gemini。
 function assertOutlookViaClaude(rules) {
@@ -539,6 +553,7 @@ for (const relative of scripts) {
     }
     assertShoppingRiskControl(output.rules, output.dns)
     assertOracleDomesticDns(output.dns)
+    assertAmazonShoppingDirect(output.rules)
     assertOutlookViaClaude(output.rules)
     assertBoundaryHosts(output.hosts, output.dns, output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
