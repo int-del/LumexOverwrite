@@ -392,10 +392,13 @@
   if (!config["hosts"] || typeof config["hosts"] !== "object") {
     config["hosts"] = {};
   }
-  // V4.66:boundaryai.cn 在公网没有任何解析，只在内网用，没单独列出的子域名一律兜底到 192.168.1.200
+  // V4.66:boundaryai.cn 的内网子域名(没单独列出的)一律兜底到 192.168.1.200
   //(内网 nginx 主入口，不认识的域名回 BoundaryDesk 默认页);精确条目优先于通配。
   // boundaryai.com 可能有公网站点，不做通配，逐个写。
   config["hosts"]["+.boundaryai.cn"] = "192.168.1.200";
+  // 2026-12-10 修正:gms.boundaryai.cn 公网有解析(阿里云 120.79.148.9，是 EMGS 飞控地面维护软件的后端)，
+  //   不能被上面 +.boundaryai.cn 通配劫到内网 .200(那台没有 /user/login 接口，会让 EMGS 登录报"系统异常")，精确写回公网 IP。
+  config["hosts"]["gms.boundaryai.cn"] = "120.79.148.9";
   config["hosts"]["pola.boundaryai.com"] = "192.168.1.200";
   config["hosts"]["skillhub.boundaryai.cn"] = "192.168.1.67";
   config["hosts"]["software.boundaryai.cn"] = "192.168.1.67"; // V4.66
