@@ -725,6 +725,7 @@ const IOS_EXPECTED_MEMBERS = {
 {
   const relative = 'IosClash/Clash.yaml'
   // v1.13:Clash 版去掉一分,改收多宝香港 hkt(两个出口各一)、Navenix 香港 01~03 的 ×0.5 与 HKT 两条入口、Matcha 东京 01/02;Stash 版不变
+  // v1.14:Matcha 改名「🇯🇵JP Tokyo 01/02」→「🇯🇵日本JP 01~04」,四个都收(分不出原来那两个)
   const CLASH_NODES = {
     ...IOS_NODES,
     oneTw: '一分·🇹🇼台湾',
@@ -733,17 +734,18 @@ const IOS_EXPECTED_MEMBERS = {
     navenixHk: 'Navenix· 🇭🇰香港01｜三网优化×0.5',
     navenixHkNoSpace: 'Navenix·🇭🇰香港02｜三网优化×0.5',
     navenixHkt: 'Navenix· 🇭🇰香港03｜HKT｜移联优化',
-    matchaJp: 'Matcha·🇯🇵JP Tokyo 01'
+    matchaJp: 'Matcha·🇯🇵日本JP 01',
+    matchaJp4: 'Matcha·🇯🇵日本JP 04'
   }
   const CLASH_HK_ADDED = ['duobaoHk', 'duobaoHk2', 'navenixHk', 'navenixHkNoSpace', 'navenixHkt']
   const CLASH_EXPECTED_MEMBERS = {
     ...IOS_EXPECTED_MEMBERS,
-    自动选择: { in: ['hk', 'hkFast', 'jp', 'tw', 'twFast', ...CLASH_HK_ADDED, 'matchaJp'], out: ['us', 'usFast', 'claude', 'oneHk', 'oneJp', 'oneTw'] },
+    自动选择: { in: ['hk', 'hkFast', 'jp', 'tw', 'twFast', ...CLASH_HK_ADDED, 'matchaJp', 'matchaJp4'], out: ['us', 'usFast', 'claude', 'oneHk', 'oneJp', 'oneTw'] },
     EMBY: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'jp', 'jpAi', 'oneHk', 'oneJp', 'oneTw', 'matchaJp', 'claude'] },
     YouTube: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'twFast', 'usFast', 'oneHk', 'oneTw', 'matchaJp', 'claude'] }
   }
   // 同一出口的其他名字、别的入口、高倍率与没挑中的节点都不进
-  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 03', '一分·🇭🇰香港家宽专线']
+  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 01', 'Matcha·🇯🇵日本JP 05', 'Matcha·🇭🇰香港HK 01', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇸🇬新加坡SG 01', '一分·🇭🇰香港家宽专线']
   const raw = fs.readFileSync(path.join(root, relative), 'utf8')
   assert(!raw.startsWith('\uFEFF'), `${relative}: must not have BOM`)
   assert(!raw.includes('\uFFFD'), `${relative}: contains U+FFFD`)
