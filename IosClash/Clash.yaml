@@ -1,4 +1,8 @@
-# Last Updated: 2026-11-21 [Clash v1.13]
+# Last Updated: 2026-12-15 [Clash v1.14]
+# v1.14: 节点改由家里路由器上的 LumexCore 发布(RFC-038):四个代理集都读 Gist 上同一份 Phone.yaml(只含本配置用到的节点,
+#        加上路由器判据通过的出口);判据改由路由器内核测,口径与 PC 相同。除「已验证」外的三个代理集加 exclude-filter「✓」,
+#        否则「悦·🇭🇰…✓Gemini」这类判据副本会被组合机场名单的「^悦·🇭🇰」一起收进去。私有副本由路由器按本模板生成
+#        (占位地址自动换成 Phone.yaml 的地址),以后改手机配置只改本模板,不再手动更新 Sub-Store 里的副本。
 # v1.13: 组合机场去掉一分(日本专线 2 个全不通、其余约 25%~45%,Google 多要人机验证,台北中转端口也不通),补 10 个:
 #        多宝 香港02/04-hkt(HKT 原生 IP 的两个出口各一)、Navenix 香港01~03 的「三网优化×0.5」与「HKT｜移联优化」
 #        (同一出口的两条入口,后者给移动 / 联通,由测速按当前网络挑)、Matcha 东京 01/02(谷歌云,Google 判日本)。
@@ -14,7 +18,7 @@
 # v1.08: 节点域名解析去掉腾讯 DoH、改阿里两个地址,与 PC Lumex_active.js V4.30 同步(腾讯对一分的 cf.yfjc.sbs 等一律回空答案)。
 # mihomo 配置,按 Clash(OmniWide)1.0.13 / 内核 v1.19.33-clash.4 的源码调优,Clash Mi 也能导入,但下面标了 OmniWide 的说法不适用于它。
 # 分流基本同 IosStash/Stash.stoverride v3.00,差别:只认纯 IP 连接的嗅探、Apple 17.0.0.0/8 直连、STUN 走代理、隧道接管 IPv6;除 EMBY、Muse 外,各组都多收自建台北两台;自建洛杉矶进除 Claude 外的各组;除 Muse 外,各组都多收悦的台湾家宽;不收新加坡。
-# ⚠️ 本仓库公开,下方订阅地址是占位符(3 处,组合机场和两个中转代理集)。导入前都换成 Sub-Store 的 Group.yaml 地址(ClashMeta 格式)。
+# ⚠️ 本仓库公开,下方订阅地址是占位符(4 处,四个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
 
 mode: rule
 log-level: error
@@ -96,13 +100,14 @@ dns:
 proxy-providers:
   组合机场:
     type: http
-    url: "https://example.invalid/replace-with-group-yaml-url"
+    url: "https://example.invalid/replace-with-phone-yaml-url"
     path: ./providers/group.yaml
-    interval: 3600 # v1.11:Sub-Store 每小时同步一次 Gist(PC 开着时);内容没变时 Gist 回 304,不重新下载
+    interval: 3600 # v1.14:路由器内容变了才写 Gist(每小时查一次判据结论);没变时 Gist 回 304,不重新下载
     # v1.12 起只给 自动选择 / EMBY / YouTube 和两个跳板组用(Gemini、Muse、Claude、ChatGPT 改用下方「已验证」),
     #   去掉了只有那四组用的微斯 / 悦的美国节点与悦的 AI 解锁节点,少测一批。
     # v1.13:写 [.] 与「 ?」而不用反斜杠——双引号里 \. \s 是非法转义,整份配置加载失败;Navenix 的名字在「·」后带空格,写成可有可无
     filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾|🇰🇷韩国)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇯🇵JP Tokyo 0[12]$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
+    exclude-filter: "✓" # v1.14:同一份 Phone.yaml 里还有「<落地> ✓<组名>」副本,只归「已验证」
     # 不按协议排除 Hysteria2:2026-11-02 同机场比较,悦差一些、一分更好,家宽数据也不能代表手机。QUIC 连接在用时每 10 秒发一次心跳(sing-quic DefaultKeepAlivePeriod),耗电差多少没测过。
     health-check:
       enable: true
@@ -119,10 +124,11 @@ proxy-providers:
   #   台北的给 Claude、ChatGPT,洛杉矶的给 Muse;懒加载按代理集算,这些组闲着时这里不测。
   自建经香港:
     type: http
-    url: "https://example.invalid/replace-with-group-yaml-url"
+    url: "https://example.invalid/replace-with-phone-yaml-url"
     path: ./providers/relay-hk.yaml
     interval: 3600
     filter: "^自建·(台北[0-9]+|洛杉矶)·SS$"
+    exclude-filter: "✓"
     override:
       dialer-proxy: 跳板·香港
       additional-prefix: "中转·香港-"
@@ -135,10 +141,11 @@ proxy-providers:
       lazy: true
   自建经台湾:
     type: http
-    url: "https://example.invalid/replace-with-group-yaml-url"
+    url: "https://example.invalid/replace-with-phone-yaml-url"
     path: ./providers/relay-tw.yaml
     interval: 3600
     filter: "^自建·(台北[0-9]+|洛杉矶)·SS$"
+    exclude-filter: "✓"
     override:
       dialer-proxy: 跳板·台湾
       additional-prefix: "中转·台湾-"
@@ -150,12 +157,12 @@ proxy-providers:
       timeout: 3000
       lazy: true
 
-  # v1.12:PC 验证通过的出口。Lumex(GUI 手机导出,每小时 25 分)读内核的解锁判据结论,把通过的写进 Sub-Store 的
-  #   Verified.yaml,30 分随同步推到 Gist。节点名末尾「✓组名」,同一节点按组各出现一次;不含裸 SS。
-  #   Gemini、Muse、Claude、ChatGPT 只从这里取机场节点:PC 没验过或验出不符的一律不用,组为空时拒绝连接。
+  # 判据通过的出口(v1.12 起;v1.14 起由路由器内核读自己的解锁判据结论,与节点一起写进 Phone.yaml,结论变了才发布)。
+  #   节点名末尾「✓组名」,同一节点按组各出现一次;不含裸 SS。
+  #   Gemini、Muse、Claude、ChatGPT 只从这里取机场节点:没验过或验出不符的一律不用,组为空时拒绝连接。
   已验证:
     type: http
-    url: "https://example.invalid/replace-with-verified-yaml-url"
+    url: "https://example.invalid/replace-with-phone-yaml-url"
     path: ./providers/verified.yaml
     interval: 3600
     filter: "✓"
@@ -273,9 +280,9 @@ proxy-groups:
     filter: "^(悦·🇭🇰|悦·(🇰🇷韩国|🇹🇼台湾)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
     tolerance: 100
 
-  # v1.12:下面四组只用 PC 验证通过的出口(代理集「已验证」,见上方),候选范围随 PC 各组而定。
+  # v1.12:下面四组只用判据通过的出口(代理集「已验证」,见上方;v1.14 起由路由器验证),候选范围随路由器各组而定。
   #   empty-fallback:组被滤空时拒绝连接,不带真实 IP 直连。
-  # Google 与 TikTok 也走本组。PC 判据看 Google 自己判定的国家(Gemini 首页三字母码)。
+  # Google 与 TikTok 也走本组。判据看 Google 自己判定的国家(Gemini 首页三字母码)。
   - name: Gemini
     type: url-test
     icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png
@@ -285,7 +292,7 @@ proxy-groups:
     tolerance: 100
     empty-fallback: REJECT
 
-  # PC 判据:chatgpt.com 前面 Cloudflare 的 loc=TW。另收经香港 / 台湾跳板到台北的 SS 中转(出口是台北本机)。
+  # 判据:chatgpt.com 前面 Cloudflare 的 loc=TW。另收经香港 / 台湾跳板到台北的 SS 中转(出口是台北本机)。
   - name: ChatGPT
     type: url-test
     icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/OpenAI.png
@@ -297,7 +304,7 @@ proxy-groups:
     tolerance: 100
     empty-fallback: REJECT
 
-  # PC 判据:claude.ai 前面 Cloudflare 的 loc=TW。另收经香港 / 台湾跳板到台北的 SS 中转。
+  # 判据:claude.ai 前面 Cloudflare 的 loc=TW。另收经香港 / 台湾跳板到台北的 SS 中转。
   - name: Claude
     type: url-test
     icon: https://www.google.com/s2/favicons?domain=claude.ai&sz=128
@@ -309,7 +316,7 @@ proxy-groups:
     tolerance: 100
     empty-fallback: REJECT
 
-  # PC 判据:Meta 判定的国家是美国。Facebook / Instagram 也走本组(V4.25),保持 Meta 看到的地区一致。
+  # 判据:Meta 判定的国家是美国。Facebook / Instagram 也走本组(V4.25),保持 Meta 看到的地区一致。
   #   另收经香港 / 台湾跳板到洛杉矶的 SS 中转(出口是洛杉矶本机,PC 上同名中转判通过)。
   - name: Muse
     type: url-test

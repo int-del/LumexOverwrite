@@ -767,11 +767,10 @@ const IOS_EXPECTED_MEMBERS = {
   // 公开仓库只放占位符
   const provider = section('proxy-providers')
   const urls = provider.map((line) => line.match(/^\s*url:\s*"?([^"\s]+)/)?.[1]).filter(Boolean)
-  const placeholder = 'https://example.invalid/replace-with-group-yaml-url'
+  // v1.14(RFC-038):四个代理集都读路由器发布的同一份 Phone.yaml,路由器生成私有副本时替换这个占位符
+  const placeholder = 'https://example.invalid/replace-with-phone-yaml-url'
   const gstatic = 'http://www.gstatic.com/generate_204'
-  // v1.11:组合机场 + 两个中转代理集,三处都是同一个 Group.yaml 占位符;v1.12 加「已验证」(Verified.yaml 占位符)
-  const verifiedPlaceholder = 'https://example.invalid/replace-with-verified-yaml-url'
-  assert.deepEqual(urls, [placeholder, gstatic, placeholder, gstatic, placeholder, gstatic, verifiedPlaceholder, gstatic], `${relative}: subscription urls must stay placeholders`)
+  assert.deepEqual(urls, [placeholder, gstatic, placeholder, gstatic, placeholder, gstatic, placeholder, gstatic], `${relative}: subscription urls must stay placeholders`)
   // 按两格缩进的名字切开各代理集
   const providers = {}
   for (const line of provider) {
@@ -783,6 +782,10 @@ const IOS_EXPECTED_MEMBERS = {
   for (const [name, body] of Object.entries(providers)) {
     assert(body.some((line) => /^ {4}type: http$/.test(line)), `${relative}: ${name} must be http (Clash for iOS loads file providers empty)`)
     assert(body.some((line) => /^ {6}lazy: true/.test(line)), `${relative}: ${name} health-check must be lazy`)
+    // 同一份 Phone.yaml 里有「<落地> ✓<组名>」判据副本,只归「已验证」;其余代理集不排除就会被名单(如 ^悦·🇭🇰)一起收进去
+    const excludesVerified = body.some((line) => /^ {4}exclude-filter: "✓"/.test(line))
+    if (name === '已验证') assert(!excludesVerified, `${relative}: 已验证 must keep ✓ copies`)
+    else assert(excludesVerified, `${relative}: ${name} must exclude ✓ copies (exclude-filter: "✓")`)
   }
 
   const groups = []
