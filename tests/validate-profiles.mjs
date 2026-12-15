@@ -135,6 +135,20 @@ function assertAiGroupsAndRules(groups, rules) {
   ]) {
     assert(!keeps(byName.Claude, node), `Lumex_active.js: Claude must exclude ${node}`)
   }
+  // V4.68:手动选择组「地区一致」——Apple 与 Claude 判的地区一致的出口,只给全局模式手动挑
+  {
+    const group = byName['地区一致']
+    assert(group && group.type === 'select' && group['empty-fallback'] === 'REJECT', 'Lumex_active.js: 地区一致 must be a select group that rejects when empty')
+    assert.deepEqual([].concat(group.use), ['组合机场'], 'Lumex_active.js: 地区一致 picks from 组合机场')
+    const member = (node) => re(group.filter).test(node) && !(group['exclude-filter'] && re(group['exclude-filter']).test(node))
+    for (const node of ['悦·🇺🇸美国2', '悦·🇺🇸美国家宽2💎', 'Matcha·🇺🇸美国US 03', 'Matcha·🇹🇼台湾TW 04', '自建·台北2·Reality', '自建·洛杉矶·Reality']) {
+      assert(member(node), `Lumex_active.js: 地区一致 must keep ${node}`)
+    }
+    for (const node of ['Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 02', '悦·🇺🇸美国1', '自建·台北2·SS', '中转·香港-Matcha·🇹🇼台湾TW 03']) {
+      assert(!member(node), `Lumex_active.js: 地区一致 must exclude ${node}`)
+    }
+    assert(!rules.some((rule) => rule.split(',').map((part) => part.trim()).includes('地区一致')), 'Lumex_active.js: no rule may point at 地区一致 (global mode only)')
+  }
   assert(!byName.Google, 'Lumex_active.js: Google group was merged into Gemini (V4.35)')
   assert(!byName.YouTube, 'Lumex_active.js: YouTube group was merged into Gemini (V4.36)')
   // Cloudflare 国别判据抓不到 Google 判中国的节点、还误伤 Navenix 台湾(V4.36 去掉);不能再加回来
@@ -773,7 +787,8 @@ const IOS_EXPECTED_MEMBERS = {
   const placeholder = 'https://example.invalid/replace-with-phone-yaml-url'
   const gstatic = 'http://www.gstatic.com/generate_204'
   // v1.15 加四个「Matcha台湾经*」中转代理集,共八个
-  assert.deepEqual(urls, Array.from({ length: 8 }, () => [placeholder, gstatic]).flat(), `${relative}: subscription urls must stay placeholders`)
+  // v1.16 加「地区一致节点」,共九个
+  assert.deepEqual(urls, Array.from({ length: 9 }, () => [placeholder, gstatic]).flat(), `${relative}: subscription urls must stay placeholders`)
   // 按两格缩进的名字切开各代理集
   const providers = {}
   for (const line of provider) {
@@ -782,7 +797,7 @@ const IOS_EXPECTED_MEMBERS = {
     else if (Object.keys(providers).length && line.trim() && !line.trim().startsWith('#')) providers[Object.keys(providers).at(-1)].push(line)
   }
   const MATCHA_RELAYS = { Matcha台湾经香港: '香港', Matcha台湾经台湾: '台湾', Matcha台湾经日本: '日本', Matcha台湾经韩国: '韩国' }
-  assert.deepEqual(Object.keys(providers), ['组合机场', '自建经香港', '自建经台湾', ...Object.keys(MATCHA_RELAYS), '已验证'], `${relative}: unexpected providers`)
+  assert.deepEqual(Object.keys(providers), ['组合机场', '自建经香港', '自建经台湾', ...Object.keys(MATCHA_RELAYS), '地区一致节点', '已验证'], `${relative}: unexpected providers`)
   for (const [name, body] of Object.entries(providers)) {
     assert(body.some((line) => /^ {4}type: http$/.test(line)), `${relative}: ${name} must be http (Clash for iOS loads file providers empty)`)
     assert(body.some((line) => /^ {6}lazy: true/.test(line)), `${relative}: ${name} health-check must be lazy`)
@@ -927,6 +942,21 @@ const IOS_EXPECTED_MEMBERS = {
     for (const node of relayNodes) assert.equal(filter.test(node), relays.includes(node), `${relative}: ${name} ${relays.includes(node) ? 'must keep' : 'must exclude'} ${node}`)
     for (const node of matchaRelayNodes) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
     for (const node of ['自建·台北1·SS', '自建·台北2·SS', '自建·洛杉矶·SS']) assert(!filter.test(node), `${relative}: ${name} must exclude bare ${node}`)
+  }
+  // v1.16:手动选择组「地区一致」——Apple 与 Claude 判的地区一致的出口(12-15 实测),不挂规则
+  {
+    const body = providers['地区一致节点'].map((line) => line.trim())
+    const filter = new RegExp(body.find((line) => line.startsWith('filter:')).match(/"(.+)"/)[1], 'u')
+    const keep = ['悦·🇺🇸美国2', '悦·🇺🇸美国AI解锁2💎', '悦·🇺🇸美国专属2💎', '悦·🇺🇸美国家宽2💎', 'Matcha·🇺🇸美国US 01', 'Matcha·🇺🇸美国US 04', 'Matcha·🇹🇼台湾TW 03', 'Matcha·🇹🇼台湾TW 04', '自建·台北2·Reality', '自建·洛杉矶·Reality']
+    const drop = ['Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 02', '悦·🇺🇸美国1', '悦·🇺🇸美国家宽1💎', '自建·台北2·SS', 'Matcha·🇺🇸美国US 01 ✓Gemini', '中转·香港-自建·台北2·SS', 'Matcha·🇺🇸美国US 05']
+    for (const node of keep) assert(filter.test(node), `${relative}: 地区一致节点 must keep ${node}`)
+    for (const node of drop) assert(!filter.test(node) || /✓/.test(node), `${relative}: 地区一致节点 must exclude ${node}`)
+    const group = groups.find((g) => g.name === '地区一致')
+    assert(group, `${relative}: 地区一致 required`)
+    assert.equal(groupField(group, 'type'), 'select', `${relative}: 地区一致 is picked by hand`)
+    assert.equal(groupField(group, 'empty-fallback'), 'REJECT', `${relative}: 地区一致 must reject when empty`)
+    assert.deepEqual(group.fields.filter((line) => /^- /.test(line)), ['- 地区一致节点'], `${relative}: 地区一致 must only use its provider`)
+    assert(!rules.some((rule) => rule.split(',').map((part) => part.trim()).includes('地区一致')), `${relative}: no rule may point at 地区一致 (global mode only)`)
   }
   // v1.15:ChatGPT、Claude 两层(fallback):首选是判据通过的出口(自建除外)与 Matcha TW 01/02 的中转,台北2 只在兜底组。
   // 成员按 filter 与 exclude-filter 一起算;两层都为空时拒绝,不能直连。

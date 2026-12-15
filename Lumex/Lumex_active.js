@@ -1,7 +1,11 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.67-AntiCN  | 更新日期: 2026-12-09
+// 版本: V4.68-AntiCN  | 更新日期: 2026-12-15
+// V4.68(用户要求):新增手动选择组「地区一致」,不挂规则,给全局模式手动挑。成员是 Apple 与 Claude 判的地区一致的出口
+//      (12-15 临时内核逐个取 Apple 的 gspe1-ssl.ls.apple.com/pep/gcc 与 claude.ai/cdn-cgi/trace):Matcha 美国 01~04、
+//      悦美国 2 / AI解锁2 / 专属2 / 家宽2、自建洛杉矶都是美国,自建台北2、Matcha TW 03/04 都是台湾;Matcha TW 01/02(HiNet 家宽)
+//      Apple 判越南,不收;悦的 1 号(Hysteria2)当晚家里出境 UDP 受限没测成,不收。手机配置 v1.16 与路由器有同名组。
 // V4.67(用户要求):美国亚马逊购物(amazon.com 与它的图片 / 支付 / 人机校验域名)走「国内」直连。原来按 geolocation-!cn
 //      走自动选择,12-06~12-09 出口换过新加坡、台湾、香港、韩国、美国、马来西亚、印尼、日本;用国内卡买美区礼品卡时，
 //      登录与付款的 IP 国家每次不同。直连后 IP、卡、账单都在中国。awswaf.com 一起直连：AWS WAF 的令牌记下取令牌时的
@@ -284,7 +288,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.67-AntiCN (美国亚马逊购物走国内直连、内网 boundaryai.cn 子域名兜底到局域网)...");
+  console.log("✅ 加载脚本 V4.68-AntiCN (新增手动选择组「地区一致」:Apple 与 Claude 判的地区一致的出口)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1132,6 +1136,14 @@
       "expected-status": "204",
       "interval": 120,
       "lazy": false,
+      "empty-fallback": "REJECT"
+    },
+    {
+      // V4.68(用户要求):全局模式手动挑,哪条规则都不指向它。成员见文件头 V4.68;为空时拒绝,不回落直连。
+      "name": "地区一致",
+      "type": "select",
+      "use": ["组合机场"],
+      "filter": "^(悦·🇺🇸美国(2|AI解锁2💎|专属2💎|家宽2💎)|Matcha·🇺🇸美国US 0[1-4]|Matcha·🇹🇼台湾TW 0[34]|自建·(台北2|洛杉矶)·Reality)$",
       "empty-fallback": "REJECT"
     }
     // V4.35 删除 Google 组、V4.36 删除 YouTube 组(用户要求):Google、Gemini、YouTube 合并到 Gemini 组，同一个 Google 账号走同一出口。

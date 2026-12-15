@@ -1,4 +1,8 @@
-# Last Updated: 2026-12-15 [Clash v1.15]
+# Last Updated: 2026-12-15 [Clash v1.16]
+# v1.16: 新增手动选择组「地区一致」(不挂规则,给全局模式手动挑):Apple 与 Claude 判的地区一致的出口。12-15 临时内核逐个实测
+#        Apple(gspe1-ssl.ls.apple.com/pep/gcc)与 Claude(claude.ai/cdn-cgi/trace):Matcha 美国 01~04、悦美国 2 / AI解锁2 /
+#        专属2 / 家宽2、自建洛杉矶都是美国,自建台北2、Matcha TW 03/04 都是台湾;Matcha TW 01/02(HiNet 家宽)Apple 判越南,不收;
+#        悦的 1 号(Hysteria2)当晚家里出境 UDP 受限没测成,不收。电脑覆写 V4.68 与路由器加了同名组。
 # v1.15: Claude、ChatGPT 改成两层(fallback):先用台湾出口(Matcha TW 01/02 等判据通过的出口及其中转),全部不通才用台北2
 #        (路由器上 Claude 本来就只拿台北2 兜底;ChatGPT 按用户要求也这样,比路由器严)。原来经香港 / 台湾到台北2 的 SS 中转
 #        与其他出口平等比延迟,台北2 延迟低时常被选上,不算兜底。Matcha TW 01/02 新增经香港 / 台湾 / 日本 / 韩国跳板的中转
@@ -25,7 +29,7 @@
 # v1.08: 节点域名解析去掉腾讯 DoH、改阿里两个地址,与 PC Lumex_active.js V4.30 同步(腾讯对一分的 cf.yfjc.sbs 等一律回空答案)。
 # mihomo 配置,按 Clash(OmniWide)1.0.13 / 内核 v1.19.33-clash.4 的源码调优,Clash Mi 也能导入,但下面标了 OmniWide 的说法不适用于它。
 # 分流基本同 IosStash/Stash.stoverride v3.00,差别:只认纯 IP 连接的嗅探、Apple 17.0.0.0/8 直连、STUN 走代理、隧道接管 IPv6;除 EMBY、Muse 外,各组都多收自建台北两台;自建洛杉矶进除 Claude 外的各组;除 Muse 外,各组都多收悦的台湾家宽;不收新加坡。
-# ⚠️ 本仓库公开,下方订阅地址是占位符(8 处,八个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
+# ⚠️ 本仓库公开,下方订阅地址是占位符(9 处,九个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
 
 mode: rule
 log-level: error
@@ -224,6 +228,22 @@ proxy-providers:
     override:
       dialer-proxy: 跳板·韩国
       additional-prefix: "中转·韩国-"
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      expected-status: 204
+      interval: 1800
+      timeout: 3000
+      lazy: true
+
+  # v1.16:手动选择组「地区一致」的成员,只有全局模式选到它时才用到(懒加载,平时不测)。名单见文件头 v1.16。
+  地区一致节点:
+    type: http
+    url: "https://example.invalid/replace-with-phone-yaml-url"
+    path: ./providers/region-match.yaml
+    interval: 3600
+    filter: "^(悦·🇺🇸美国(2|AI解锁2💎|专属2💎|家宽2💎)|Matcha·🇺🇸美国US 0[1-4]|Matcha·🇹🇼台湾TW 0[34]|自建·(台北2|洛杉矶)·Reality)$"
+    exclude-filter: "✓"
     health-check:
       enable: true
       url: http://www.gstatic.com/generate_204
@@ -458,6 +478,14 @@ proxy-groups:
       - 自建经台湾
     filter: "(✓Muse$|^中转·(香港|台湾)-自建·洛杉矶·SS$)"
     tolerance: 100
+    empty-fallback: REJECT
+
+  # v1.16:全局模式手动挑(不挂规则,哪条规则都不指向它):Apple 与 Claude 判的地区一致的出口,见上方代理集「地区一致节点」。
+  #   为空时拒绝,不回落直连。
+  - name: 地区一致
+    type: select
+    use:
+      - 地区一致节点
     empty-fallback: REJECT
 
   # 中转的跳板(上方「自建经* / Matcha台湾经*」的 dialer-proxy),从组合机场按地区挑延迟最低的。
