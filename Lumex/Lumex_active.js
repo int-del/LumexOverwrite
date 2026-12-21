@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.68-AntiCN  | 更新日期: 2026-12-15
+// 版本: V4.69-AntiCN  | 更新日期: 2026-12-21
+// V4.69(用户要求):hcaptcha.com 与 challenges.cloudflare.com 绑进 Claude 组(在 geolocation-!cn 之前)。
+//      12-21 实测 Brave 打开 claude.ai 时页面 1 秒内静默请求 hcaptcha.com,原来落入自动选择(日本三毛 CDN),
+//      与 claude.ai(台湾家宽)出口 IP 跨国不一致,触发门户/人机验证。
 // V4.68(用户要求):新增手动选择组「地区一致」,不挂规则,给全局模式手动挑。成员是 Apple 与 Claude 判的地区一致的出口
 //      (12-15 临时内核逐个取 Apple 的 gspe1-ssl.ls.apple.com/pep/gcc 与 claude.ai/cdn-cgi/trace):Matcha 美国 01~04、
 //      悦美国 2 / AI解锁2 / 专属2 / 家宽2、自建洛杉矶都是美国,自建台北2、Matcha TW 03/04 都是台湾;Matcha TW 01/02(HiNet 家宽)
@@ -288,7 +291,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.68-AntiCN (新增手动选择组「地区一致」:Apple 与 Claude 判的地区一致的出口)...");
+  console.log("✅ 加载脚本 V4.69-AntiCN (hcaptcha / Cloudflare Turnstile 验证域名绑进 Claude 组，避免与主站出口跨国不一致)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1328,6 +1331,10 @@
     // Fix: Anthropic 使用 Statsig 做 A/B 测试和功能开关，Claude 客户端频繁请求
     "DOMAIN-SUFFIX,statsig.com,Claude",
     "DOMAIN-SUFFIX,statsigapi.net,Claude",
+    // Fix(V4.69): Claude 登录/人机验证(hCaptcha / Cloudflare Turnstile)与 claude.ai 绑定同一出口，
+    // 避免验证请求落入「自动选择」导致验证 IP 与登录 IP 跨国不一致而触发门户/风控验证
+    "DOMAIN-SUFFIX,hcaptcha.com,Claude",
+    "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude",
     // VS Code 扩展市场里 Anthropic 发布者的元数据与 .vsix 下载（Claude Code 扩展更新），
     // 必须排在 PROCESS-NAME,Code.exe 之前，否则被 Code.exe 进程规则截走
     "DOMAIN,anthropic.gallery.vsassets.io,Claude",
