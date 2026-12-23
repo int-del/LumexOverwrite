@@ -863,7 +863,7 @@ const IOS_EXPECTED_MEMBERS = {
   }
   for (const key of ['us', 'usFast', 'jpAi', 'oneHk', 'oneJp', 'oneTw']) assert(testNone(providerFilter, CLASH_NODES[key]), `${relative}: provider filter must drop ${CLASH_NODES[key]}`)
   for (const node of CLASH_PROVIDER_EXCLUDED) assert(!providerFilter.test(node), `${relative}: provider filter must exclude ${node}`)
-  // 中转:裸 SS 只能经跳板出现。中转代理集只收台北、洛杉矶的裸 SS,dialer-proxy 指向同地区的跳板组;
+  // 中转:裸 SS 只能经跳板出现。中转代理集只收洛杉矶的裸 SS(v1.18),dialer-proxy 指向同地区的跳板组;
   // 跳板组只收微斯、悦,为空时必须拒绝(Clash 默认回落 COMPATIBLE 即直连,SS2022 会从手机直接过墙)。
   const groupField = (group, key) => group.fields.find((line) => line.startsWith(`${key}:`))?.split('#')[0].slice(key.length + 1).trim()
   const RELAYS = { 自建经香港: '香港', 自建经台湾: '台湾' }
@@ -871,11 +871,12 @@ const IOS_EXPECTED_MEMBERS = {
   for (const [name, region] of Object.entries(RELAYS)) {
     const body = providers[name].map((line) => line.trim())
     const filter = new RegExp(body.find((line) => line.startsWith('filter:')).match(/"(.+)"/)[1], 'u')
-    for (const node of ['自建·台北1·SS', '自建·台北2·SS', '自建·洛杉矶·SS']) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
-    for (const node of ['自建·台北1·Reality', '自建·洛杉矶·Reality', '微斯·🇭🇰HK-01 · 备用入口']) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
+    // v1.18:台北2 在 ChatGPT、Claude 里只当备用且由路由器决定,中转只剩给 Muse 的洛杉矶
+    assert(filter.test('自建·洛杉矶·SS'), `${relative}: ${name} must keep 自建·洛杉矶·SS`)
+    for (const node of ['自建·台北1·SS', '自建·台北2·SS', '自建·台北1·Reality', '自建·洛杉矶·Reality', '微斯·🇭🇰HK-01 · 备用入口']) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
     assert(body.includes(`dialer-proxy: 跳板·${region}`), `${relative}: ${name} must dial through 跳板·${region}`)
     assert(body.includes(`additional-prefix: "中转·${region}-"`), `${relative}: ${name} prefix must name its jump`)
-    relayNodes.push(`中转·${region}-自建·台北1·SS`, `中转·${region}-自建·台北2·SS`, `中转·${region}-自建·洛杉矶·SS`)
+    relayNodes.push(`中转·${region}-自建·洛杉矶·SS`)
   }
   // v1.15:Matcha TW 01/02 经四个跳板的中转,取「✓Claude」副本(路由器判 Claude 不通过时随之消失)
   const matchaRelayNodes = []
@@ -916,10 +917,8 @@ const IOS_EXPECTED_MEMBERS = {
     for (const node of [...expected.out, '自建·台北1·Reality', '自建·台北2·SS', ...relayNodes, ...matchaRelayNodes]) assert(testNone(filter, node), `${relative}: ${name} must exclude ${node}`)
   }
   // v1.12:这四组的机场节点只取「已验证」里本组的 ✓ 节点(PC 判据通过的出口),外加各自的中转:
-  // Claude、ChatGPT 是到台北的,Muse 是到洛杉矶的,Gemini 没有。没 ✓、或 ✓ 的是别的组,都不能进。
-  const taipeiRelays = relayNodes.filter((node) => /台北\d+·SS$/.test(node))
-  // v1.15:ChatGPT、Claude 改成两层,在下方 TIERS 单独核对
-  const VERIFIED = { Gemini: [], Muse: relayNodes.filter((node) => /洛杉矶·SS$/.test(node)) }
+  // Muse 是到洛杉矶的,Gemini 没有;ChatGPT、Claude 在下方 QUALIFIED 单独核对。没 ✓、或 ✓ 的是别的组,都不能进。
+  const VERIFIED = { Gemini: [], Muse: relayNodes }
   const AI_GROUPS = ['Gemini', 'Muse', 'ChatGPT', 'Claude']
   for (const [name, relays] of Object.entries(VERIFIED)) {
     const group = groups.find((g) => g.name === name)
@@ -958,53 +957,29 @@ const IOS_EXPECTED_MEMBERS = {
     assert.deepEqual(group.fields.filter((line) => /^- /.test(line)), ['- 地区一致节点'], `${relative}: 地区一致 must only use its provider`)
     assert(!rules.some((rule) => rule.split(',').map((part) => part.trim()).includes('地区一致')), `${relative}: no rule may point at 地区一致 (global mode only)`)
   }
-  // v1.15:ChatGPT、Claude 两层(fallback):首选是判据通过的出口(自建除外)与 Matcha TW 01/02 的中转,台北2 只在兜底组。
-  // 成员按 filter 与 exclude-filter 一起算;两层都为空时拒绝,不能直连。
-  const memberOf = (group, node) => {
-    const exclude = group.fields.map((line) => line.match(/^exclude-filter:\s*"(.+)"\s*$/)?.[1]).find(Boolean)
-    return filterOf(group.fields).test(node) && !(exclude && new RegExp(exclude, 'u').test(node))
+  // v1.18:ChatGPT、Claude 一层,台北2 只当备用、由路由器发布时决定放不放(别的一个通过的都没有才有它的 ✓ 副本)。
+  // 组里不能另外收台北2(别组的 ✓ 副本、SS 中转、没标记的),否则有通过的出口时台北2 也在组里。
+  const QUALIFIED = {
+    ChatGPT: { keep: ['Matcha·🇹🇼台湾TW 01 ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', '自建·台北2·Reality ✓ChatGPT'], drop: ['自建·台北2·Reality ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Gemini'] },
+    Claude: { keep: ['Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 02 ✓Claude', '自建·台北2·Reality ✓Claude'], drop: ['自建·台北2·Reality ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT'] }
   }
-  const taipeiTier = ['自建·台北2·Reality ✓ChatGPT', ...taipeiRelays]
-  const TIERS = {
-    ChatGPT: {
-      first: ['Matcha·🇹🇼台湾TW 01 ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', ...matchaRelayNodes],
-      firstOut: ['自建·台北2·Reality ✓ChatGPT', 'Matcha·🇹🇼台湾TW 01 ✓Gemini', 'Matcha·🇹🇼台湾TW 01', ...taipeiRelays, ...relayNodes.filter((node) => /洛杉矶·SS$/.test(node))]
-    },
-    Claude: {
-      first: ['Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 02 ✓Claude', ...matchaRelayNodes],
-      firstOut: ['自建·台北2·Reality ✓ChatGPT', '自建·台北2·Reality ✓Claude', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', 'Matcha·🇹🇼台湾TW 01', ...taipeiRelays]
-    }
-  }
-  const tierGroups = new Set()
-  for (const [name, expected] of Object.entries(TIERS)) {
+  for (const [name, expected] of Object.entries(QUALIFIED)) {
     const group = groups.find((g) => g.name === name)
     assert(group, `${relative}: ${name} required`)
-    assert.equal(groupField(group, 'type'), 'fallback', `${relative}: ${name} must be a fallback of two tiers`)
+    assert.equal(groupField(group, 'type'), 'url-test', `${relative}: ${name} must be a single url-test`)
     assert.equal(groupField(group, 'empty-fallback'), 'REJECT', `${relative}: ${name} must not fall back to direct`)
-    const members = group.fields.filter((line) => /^- /.test(line)).map((line) => line.slice(2).trim())
-    assert.deepEqual(members, [`${name}·首选`, `${name}·台北兜底`], `${relative}: ${name} tiers must be 首选 then 台北兜底`)
-    assert(!group.fields.some((line) => /^use:/.test(line)), `${relative}: ${name} must only hold its two tiers`)
-    assert(group.fields.some((line) => /^url:/.test(line)) && group.fields.includes('lazy: true'), `${relative}: ${name} must test its tiers lazily`)
-    const [first, last] = members.map((tier) => groups.find((g) => g.name === tier))
-    for (const tier of [first, last]) {
-      assert(tier, `${relative}: ${name} tier missing`)
-      tierGroups.add(tier.name)
-      assert.equal(groupField(tier, 'type'), 'url-test', `${relative}: ${tier.name} unexpected type`)
-      assert.equal(groupField(tier, 'empty-fallback'), 'REJECT', `${relative}: ${tier.name} must reject when empty`)
-      assert(!tier.fields.some((line) => /^(url|interval|lazy):/.test(line)), `${relative}: ${tier.name} must leave testing to the provider`)
-      assert(!tier.fields.includes('- 组合机场'), `${relative}: ${tier.name} must not take unverified airport nodes`)
-      for (const node of ['自建·台北2·SS', '自建·台北2·Reality', 'Matcha·🇹🇼台湾TW 01 ✓Muse', '中转·香港-自建·洛杉矶·SS']) assert(!memberOf(tier, node), `${relative}: ${tier.name} must exclude ${node}`)
-    }
-    for (const provider of Object.keys(MATCHA_RELAYS)) assert(first.fields.includes(`- ${provider}`), `${relative}: ${first.name} must use ${provider}`)
-    for (const node of expected.first) assert(memberOf(first, node), `${relative}: ${first.name} must keep ${node}`)
-    for (const node of expected.firstOut) assert(!memberOf(first, node), `${relative}: ${first.name} must exclude ${node}`)
-    for (const node of taipeiTier) assert(memberOf(last, node), `${relative}: ${last.name} must keep ${node}`)
-    for (const node of [...expected.first, ...matchaRelayNodes]) assert(!memberOf(last, node), `${relative}: ${last.name} must exclude ${node}`)
+    assert(!group.fields.some((line) => /^(url|interval|lazy|exclude-filter|proxies):/.test(line)), `${relative}: ${name} must leave testing to the provider and take no fixed members`)
+    const used = group.fields.filter((line) => /^- /.test(line)).map((line) => line.slice(2).trim())
+    assert.deepEqual([...used].sort(), ['已验证', ...Object.keys(MATCHA_RELAYS)].sort(), `${relative}: ${name} must use 已验证 and the Matcha relays only`)
+    const filter = filterOf(group.fields)
+    for (const node of [...expected.keep, ...matchaRelayNodes]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
+    for (const node of [...expected.drop, '自建·台北2·Reality', '自建·台北2·SS', '中转·香港-自建·台北2·SS', 'Matcha·🇹🇼台湾TW 01', ...relayNodes]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
+    assert(!groups.some((g) => g.name.startsWith(`${name}·`)), `${relative}: ${name} must have no tier groups`)
   }
   for (const group of groups) {
     const field = (key) => groupField(group, key)
     if (field('type') === 'select') continue
-    if (group.name in JUMPS || group.name in VERIFIED || group.name in TIERS || tierGroups.has(group.name)) continue
+    if (group.name in JUMPS || group.name in VERIFIED || group.name in QUALIFIED) continue
     // 其余组只从组合机场取:不用中转与已验证代理集,不收中转节点、裸 SS 和 ✓ 节点
     const groupFilter = filterOf(group.fields)
     for (const name of [...Object.keys(RELAYS), ...Object.keys(MATCHA_RELAYS), '已验证']) {

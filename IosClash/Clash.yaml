@@ -1,4 +1,8 @@
-# Last Updated: 2026-12-23 [Clash v1.17]
+# Last Updated: 2026-12-23 [Clash v1.18]
+# v1.18: Claude、ChatGPT 改回一层,只看出口合不合格:路由器发布时,台北2 以外有判据通过的出口就只发它们,一个都没有才把台北2
+#        放进这个组(「自建·台北2·Reality ✓Claude / ✓ChatGPT」)。v1.15 的两层按「通不通」切换,出口一时连不上就换到台北2。
+#        经香港 / 台湾到台北2 的 SS 中转随之去掉,「自建经香港 / 自建经台湾」只剩洛杉矶(给 Muse)。
+#        需要路由器内核带这条发布规则;旧内核下 Claude 没有通过的出口时本组为空、拒绝连接,ChatGPT 则一直带着台北2。
 # v1.17: hcaptcha.com 与 challenges.cloudflare.com 归 Claude 组,与电脑覆写 V4.69 同步。Claude 的人机验证原来落到自动选择,
 #        和 claude.ai 从不同国家出去,容易反复弹验证。
 # v1.16: 新增手动选择组「地区一致」(不挂规则,给全局模式手动挑):Apple 与 Claude 判的地区一致的出口。12-15 临时内核逐个实测
@@ -130,17 +134,17 @@ proxy-providers:
       timeout: 3000 # 死节点占着并发名额直到超时,一轮的时间几乎都花在这;2026-11-01 实测活节点超过 3 秒的只有 1/49
       lazy: true
 
-  # 中转(v1.11 台北,v1.12 加洛杉矶):裸 SS「自建·<机器>·SS」经机场跳板连,出口仍是自建机本机(PC 上同名中转的手机版)。
+  # 中转(v1.11 台北,v1.12 加洛杉矶,v1.18 只剩洛杉矶):裸 SS「自建·<机器>·SS」经机场跳板连,出口仍是自建机本机(PC 上同名中转的手机版)。
   #   必须是 http:Clash(OmniWide)不带本地文件,type: file 的代理集会加载成空的(bind/clash/plan_resources.go
   #   「a file provider reads a path this app does not carry」),所以不能像 PC 那样读组合机场下载好的文件,各自再下一份 Gist。
   #   按跳板拆、不按落地拆:每多一个代理集就多下载一份 Gist。dialer-proxy 指向的组名写错时整份配置加载失败(不会偷偷直连)。
-  #   台北的给 Claude、ChatGPT,洛杉矶的给 Muse;懒加载按代理集算,这些组闲着时这里不测。
+  #   只给 Muse 用;懒加载按代理集算,这些组闲着时这里不测。
   自建经香港:
     type: http
     url: "https://example.invalid/replace-with-phone-yaml-url"
     path: ./providers/relay-hk.yaml
     interval: 3600
-    filter: "^自建·(台北[0-9]+|洛杉矶)·SS$"
+    filter: "^自建·洛杉矶·SS$"
     exclude-filter: "✓"
     override:
       dialer-proxy: 跳板·香港
@@ -157,7 +161,7 @@ proxy-providers:
     url: "https://example.invalid/replace-with-phone-yaml-url"
     path: ./providers/relay-tw.yaml
     interval: 3600
-    filter: "^自建·(台北[0-9]+|洛杉矶)·SS$"
+    filter: "^自建·洛杉矶·SS$"
     exclude-filter: "✓"
     override:
       dialer-proxy: 跳板·台湾
@@ -389,41 +393,12 @@ proxy-groups:
     tolerance: 100
     empty-fallback: REJECT
 
-  # v1.15:ChatGPT、Claude 两层,台北2 只兜底。fallback 按顺序取第一个能通的子组:首选组里只要还有一个出口能通就用它,
-  #   全部不通才换台北2 组。fallback 自己测的是这两个子组(每次各一个请求),不碰代理集,所以这里写 url。
-  #   子组为空时拒绝连接(REJECT 测不通,fallback 随之换下一组);两组都不通时 fallback 用第一组,照样是拒绝,不会直连。
-  # 判据:chatgpt.com 前面 Cloudflare 的 loc=TW。
+  # v1.18:ChatGPT、Claude 只收判据通过的出口与 Matcha TW 01/02 的中转。台北2 只当备用,由路由器发布时决定:
+  #   别的出口一个通过的都没有,才有「自建·台北2·Reality ✓<组名>」,所以这里不分层,按 ✓ 收就行。
+  # 判据:chatgpt.com 前面 Cloudflare 的 loc=TW。Matcha 的中转取的是 ✓Claude 副本(见上方代理集),所以另写一段。
   - name: ChatGPT
-    type: fallback
-    icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/OpenAI.png
-    proxies:
-      - ChatGPT·首选
-      - ChatGPT·台北兜底
-    url: http://www.gstatic.com/generate_204
-    expected-status: 204
-    interval: 1800
-    timeout: 3000
-    lazy: true
-    empty-fallback: REJECT
-
-  # 判据:claude.ai 前面 Cloudflare 的 loc=TW,另要家宽、风险分 < 10(路由器上台北2 本来就是 Claude 的兜底)。
-  - name: Claude
-    type: fallback
-    icon: https://www.google.com/s2/favicons?domain=claude.ai&sz=128
-    proxies:
-      - Claude·首选
-      - Claude·台北兜底
-    url: http://www.gstatic.com/generate_204
-    expected-status: 204
-    interval: 1800
-    timeout: 3000
-    lazy: true
-    empty-fallback: REJECT
-
-  # 首选:判据通过的出口(自建除外)与 Matcha TW 01/02 的中转。ChatGPT 的判据只看 loc=TW,台北2 也通过、也导出了 ✓ChatGPT,
-  #   用 exclude-filter 挪到兜底组。
-  - name: ChatGPT·首选
     type: url-test
+    icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/OpenAI.png
     use:
       - 已验证
       - Matcha台湾经香港
@@ -431,12 +406,13 @@ proxy-groups:
       - Matcha台湾经日本
       - Matcha台湾经韩国
     filter: "(✓ChatGPT$|^中转·(香港|台湾|日本|韩国)-Matcha·🇹🇼台湾TW 0[12] ✓Claude$)"
-    exclude-filter: "^自建·"
     tolerance: 100
     empty-fallback: REJECT
 
-  - name: Claude·首选
+  # 判据:claude.ai 前面 Cloudflare 的 loc=TW,另要家宽、风险分 < 10。
+  - name: Claude
     type: url-test
+    icon: https://www.google.com/s2/favicons?domain=claude.ai&sz=128
     use:
       - 已验证
       - Matcha台湾经香港
@@ -444,28 +420,6 @@ proxy-groups:
       - Matcha台湾经日本
       - Matcha台湾经韩国
     filter: "✓Claude$"
-    exclude-filter: "^自建·"
-    tolerance: 100
-    empty-fallback: REJECT
-
-  # 台北兜底:台北2 直连(取它的 ✓ChatGPT 副本:Claude 的判据不让它通过,路由器只拿它兜底,出口相同)与经香港 / 台湾的 SS 中转。
-  - name: ChatGPT·台北兜底
-    type: url-test
-    use:
-      - 已验证
-      - 自建经香港
-      - 自建经台湾
-    filter: "^(自建·台北[0-9]+·Reality ✓ChatGPT|中转·(香港|台湾)-自建·台北[0-9]+·SS)$"
-    tolerance: 100
-    empty-fallback: REJECT
-
-  - name: Claude·台北兜底
-    type: url-test
-    use:
-      - 已验证
-      - 自建经香港
-      - 自建经台湾
-    filter: "^(自建·台北[0-9]+·Reality ✓ChatGPT|中转·(香港|台湾)-自建·台北[0-9]+·SS)$"
     tolerance: 100
     empty-fallback: REJECT
 
