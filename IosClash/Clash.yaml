@@ -1,4 +1,6 @@
-# Last Updated: 2026-12-15 [Clash v1.16]
+# Last Updated: 2026-12-23 [Clash v1.17]
+# v1.17: hcaptcha.com 与 challenges.cloudflare.com 归 Claude 组,与电脑覆写 V4.69 同步。Claude 的人机验证原来落到自动选择,
+#        和 claude.ai 从不同国家出去,容易反复弹验证。
 # v1.16: 新增手动选择组「地区一致」(不挂规则,给全局模式手动挑):Apple 与 Claude 判的地区一致的出口。12-15 临时内核逐个实测
 #        Apple(gspe1-ssl.ls.apple.com/pep/gcc)与 Claude(claude.ai/cdn-cgi/trace):Matcha 美国 01~04、悦美国 2 / AI解锁2 /
 #        专属2 / 家宽2、自建洛杉矶都是美国,自建台北2、Matcha TW 03/04 都是台湾;Matcha TW 01/02(HiNet 家宽)Apple 判越南,不收;
@@ -612,6 +614,8 @@ rules:
   - DOMAIN-SUFFIX,intercomcdn.com,Claude
   - DOMAIN-SUFFIX,statsig.com,Claude
   - DOMAIN-SUFFIX,statsigapi.net,Claude
+  - DOMAIN-SUFFIX,hcaptcha.com,Claude # 人机验证要与 claude.ai 同一出口
+  - DOMAIN-SUFFIX,challenges.cloudflare.com,Claude # 同上(Cloudflare Turnstile)
   - DOMAIN-SUFFIX,grok.com,Claude
 
   # === Meta Muse ===
