@@ -1,4 +1,7 @@
-# Last Updated: 2026-12-23 [Clash v1.18]
+# Last Updated: 2026-12-25 [Clash v1.19]
+# v1.19: 补 Claude 的附属域名,与电脑覆写 V4.70 同步:claudeusercontent.com(Artifacts)、claudemcpcontent.com(连接器小组件)、
+#        claude.site 等短域名、Datadog 上报。原来大多被 ai-chat 规则集带去 Gemini 组,和 claude.ai 不是同一个出口。
+#        新增规则集 anthropic(0.4 KB)收以后新增的官方域名。
 # v1.18: Claude、ChatGPT 改回一层,只看出口合不合格:路由器发布时,台北2 以外有判据通过的出口就只发它们,一个都没有才把台北2
 #        放进这个组(「自建·台北2·Reality ✓Claude / ✓ChatGPT」)。v1.15 的两层按「通不通」切换,出口一时连不上就换到台北2。
 #        经香港 / 台湾到台北2 的 SS 中转随之去掉,「自建经香港 / 自建经台湾」只剩洛杉矶(给 Muse)。
@@ -278,7 +281,7 @@ proxy-providers:
 # ==========================================
 # 规则集
 # ==========================================
-# 用 MRS 代替 GEOSITE / GEOIP:9 份合计约 0.6 MB,不必下载 4 MB 的 geosite.dat 和 9 MB 的 geoip.metadb。
+# 用 MRS 代替 GEOSITE / GEOIP:10 份合计约 0.6 MB,不必下载 4 MB 的 geosite.dat 和 9 MB 的 geoip.metadb。
 # 2026-11-01 同配置实测启动后内存 39.9 MB 对 57.6 MB(LumexCore,Windows,未开测速);iOS 隧道内存有上限,这一项很关键。
 # OmniWide 也一样:MRS 是编译好的,不用在隧道里再编译;它的源码记录编译 geosite 峰值 72.7 MiB,隧道预算只有 50 MiB。
 # App 没有副本时由内核下载,也走下方规则:平时经 自动选择,节点还没就绪时组为空会走直连,所以不需要单独放行。
@@ -318,6 +321,13 @@ rule-providers:
     format: mrs
     url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/openai.mrs
     path: ./rules/openai.mrs
+    interval: 604800
+  anthropic:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/anthropic.mrs
+    path: ./rules/anthropic.mrs
     interval: 604800
   youtube:
     type: http
@@ -570,6 +580,19 @@ rules:
   - DOMAIN-SUFFIX,statsigapi.net,Claude
   - DOMAIN-SUFFIX,hcaptcha.com,Claude # 人机验证要与 claude.ai 同一出口
   - DOMAIN-SUFFIX,challenges.cloudflare.com,Claude # 同上(Cloudflare Turnstile)
+  # v1.19:附属域名与 claude.ai 同一出口;必须排在 ai-chat 规则集之前,它也收了这些域名,会带去 Gemini 组
+  - DOMAIN-SUFFIX,claudeusercontent.com,Claude # Artifacts 与用户文件
+  - DOMAIN-SUFFIX,claudemcpcontent.com,Claude # 连接器的交互小组件
+  - DOMAIN-SUFFIX,claudemcpclient.com,Claude
+  - DOMAIN-SUFFIX,claude.site,Claude # 公开分享的 Artifact
+  - DOMAIN-SUFFIX,claude.app,Claude
+  - DOMAIN-SUFFIX,claude.new,Claude
+  - DOMAIN-SUFFIX,claude.dev,Claude
+  - DOMAIN-SUFFIX,clau.de,Claude
+  - DOMAIN,browser-intake-us5-datadoghq.com,Claude # 错误上报
+  - DOMAIN,http-intake.logs.us5.datadoghq.com,Claude
+  - DOMAIN-SUFFIX,intercom-sheets.com,Claude # 客服窗口的内嵌页
+  - RULE-SET,anthropic,Claude # 官方域名分类,兜底
   - DOMAIN-SUFFIX,grok.com,Claude
 
   # === Meta Muse ===

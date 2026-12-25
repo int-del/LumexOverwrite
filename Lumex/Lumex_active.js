@@ -1,7 +1,11 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.69-AntiCN  | 更新日期: 2026-12-21
+// 版本: V4.70-AntiCN  | 更新日期: 2026-12-25
+// V4.70(用户要求):补 Claude 的附属域名。12-25 实连核对:claude.ai 从台湾出去,claudeusercontent.com(Artifacts、浏览器扩展的
+//      bridge)、claudemcpcontent.com(连接器小组件)、claude.site / claude.app 等短域名、Datadog 上报都落到自动选择,从新加坡出去。
+//      域名逐条写明,再加 GEOSITE,anthropic 收以后新增的——安装包自带的 geosite.dat 较旧,anthropic 分类只有 7 条,单靠它不够。
+//      Sentry(ingest.us.sentry.io)仍由前面的去广告规则拒绝。
 // V4.69(用户要求):hcaptcha.com 与 challenges.cloudflare.com 绑进 Claude 组(在 geolocation-!cn 之前)。
 //      12-21 实测 Brave 打开 claude.ai 时页面 1 秒内静默请求 hcaptcha.com,原来落入自动选择(日本三毛 CDN),
 //      与 claude.ai(台湾家宽)出口 IP 跨国不一致,触发门户/人机验证。
@@ -291,7 +295,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.69-AntiCN (hcaptcha / Cloudflare Turnstile 验证域名绑进 Claude 组，避免与主站出口跨国不一致)...");
+  console.log("✅ 加载脚本 V4.70-AntiCN (补齐 Claude 附属域名:claudeusercontent.com、claudemcpcontent.com 等与主站同一出口)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1335,6 +1339,19 @@
     // 避免验证请求落入「自动选择」导致验证 IP 与登录 IP 跨国不一致而触发门户/风控验证
     "DOMAIN-SUFFIX,hcaptcha.com,Claude",
     "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude",
+    // Fix(V4.70): Claude 附属域名与 claude.ai 同一出口,原来都落到「自动选择」
+    "DOMAIN-SUFFIX,claudeusercontent.com,Claude", // Artifacts 与用户文件;bridge. 是浏览器扩展 / Office 插件的长连接
+    "DOMAIN-SUFFIX,claudemcpcontent.com,Claude", // 连接器的交互小组件,子域名是随机生成的
+    "DOMAIN-SUFFIX,claudemcpclient.com,Claude",
+    "DOMAIN-SUFFIX,claude.site,Claude", // 公开分享的 Artifact
+    "DOMAIN-SUFFIX,claude.app,Claude",
+    "DOMAIN-SUFFIX,claude.new,Claude",
+    "DOMAIN-SUFFIX,claude.dev,Claude",
+    "DOMAIN-SUFFIX,clau.de,Claude",
+    "DOMAIN,browser-intake-us5-datadoghq.com,Claude", // 网页版 / 桌面版错误上报
+    "DOMAIN,http-intake.logs.us5.datadoghq.com,Claude", // Claude Code 运行统计(路由器没有进程规则,要按域名认)
+    "DOMAIN-SUFFIX,intercom-sheets.com,Claude", // 客服窗口的内嵌页
+    "GEOSITE,anthropic,Claude", // 官方域名分类,随 geosite.dat 更新;放在逐条规则之后兜底
     // VS Code 扩展市场里 Anthropic 发布者的元数据与 .vsix 下载（Claude Code 扩展更新），
     // 必须排在 PROCESS-NAME,Code.exe 之前，否则被 Code.exe 进程规则截走
     "DOMAIN,anthropic.gallery.vsassets.io,Claude",

@@ -384,6 +384,34 @@ function assertAmazonShoppingDirect(rules) {
   assert(aws >= 0 && aws < rules.indexOf('DOMAIN-SUFFIX,amazon.com,国内'), 'Lumex_active.js: aws.amazon.com must stay on 自动选择 and precede the amazon.com rule')
 }
 
+// V4.70 / Clash v1.19:Claude 的附属域名与 claude.ai 同一出口。这些域名也在 geolocation-!cn、ai-chat 等大分类里,
+// 必须排在它们前面;官方分类(GEOSITE,anthropic / RULE-SET,anthropic)只作兜底,逐条规则不能省(安装包自带的 geosite 较旧)。
+const CLAUDE_COMPANION_RULES = [
+  'DOMAIN-SUFFIX,claudeusercontent.com,Claude',
+  'DOMAIN-SUFFIX,claudemcpcontent.com,Claude',
+  'DOMAIN-SUFFIX,claudemcpclient.com,Claude',
+  'DOMAIN-SUFFIX,claude.site,Claude',
+  'DOMAIN-SUFFIX,claude.app,Claude',
+  'DOMAIN-SUFFIX,claude.new,Claude',
+  'DOMAIN-SUFFIX,claude.dev,Claude',
+  'DOMAIN-SUFFIX,clau.de,Claude',
+  'DOMAIN,browser-intake-us5-datadoghq.com,Claude',
+  'DOMAIN,http-intake.logs.us5.datadoghq.com,Claude',
+  'DOMAIN-SUFFIX,intercom-sheets.com,Claude',
+]
+function assertClaudeCompanions(relative, rules, category, catchAlls) {
+  const fallback = rules.indexOf(category)
+  assert(fallback >= 0, `${relative}: ${category} expected`)
+  for (const rule of CLAUDE_COMPANION_RULES) {
+    const at = rules.indexOf(rule)
+    assert(at >= 0 && at < fallback, `${relative}: ${rule} must precede ${category}`)
+  }
+  for (const rule of catchAlls) {
+    const at = rules.indexOf(rule)
+    assert(at >= 0 && fallback < at, `${relative}: ${category} must precede ${rule}`)
+  }
+}
+
 // V4.55:Outlook 邮箱与微软账号登录走 Claude 组(出口固定台湾),必须排在 GEOSITE,microsoft 之前;
 // live.com 整个后缀不能进来(OneDrive 文件走 storage.live.com)。Gmail 留在 GEOSITE,google → Gemini。
 function assertOutlookViaClaude(rules) {
@@ -569,6 +597,7 @@ for (const relative of scripts) {
     assertOracleDomesticDns(output.dns)
     assertAmazonShoppingDirect(output.rules)
     assertOutlookViaClaude(output.rules)
+    assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,GitHub Copilot', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
     assertBoundaryHosts(output.hosts, output.dns, output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
     const headerVersion = /版本: (V[\d.]+)/.exec(source)?.[1]
@@ -843,6 +872,7 @@ const IOS_EXPECTED_MEMBERS = {
   // ipv6: false 时内核清掉隧道的 IPv6 地址，隧道不接管 IPv6;App 只拿 IPv4 解析结果靠 dns.ipv6
   assert(/^ipv6: true/m.test(body), `${relative}: the tunnel must take over IPv6`)
   assert(/^dns:\n(?: .*\n)*? {2}ipv6: false/m.test(body), `${relative}: dns.ipv6 must stay off`)
+  assertClaudeCompanions(relative, rules, 'RULE-SET,anthropic,Claude', ['RULE-SET,google,Gemini', 'RULE-SET,ai-chat,Gemini', 'MATCH,自动选择'])
   const youtube = rules.findIndex((rule) => rule.startsWith('RULE-SET,youtube,'))
   assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must come before google`)
 
