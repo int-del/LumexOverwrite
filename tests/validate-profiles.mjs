@@ -486,8 +486,8 @@ function assertRelayMatrix(providers) {
     ['Matcha台湾家宽经台北2', '台北2'],
     // V4.56:Claude 专用落地,也经台北2。V4.62 删掉悦台湾家宽(出口 IP 轮换)。
     ['多宝台湾住宅经台北2', '台北2'],
-    // V4.73:厚道只配这两条,少让机场看到来源地址。
-    ['厚道台湾家宽经台湾', '台湾'],
+    // V4.73:厚道只配这两条,少让机场看到来源地址。V4.74:经台湾换成经日本(跳板·台湾成员太少、不稳)。
+    ['厚道台湾家宽经日本', '日本'],
     ['厚道台湾家宽经新加坡', '新加坡']
   ])
   for (const region of JUMP_REGIONS) {
@@ -511,7 +511,7 @@ function assertHoudaoOnlyForAi(providers, groups) {
   const others = ['厚道·🇹🇼台湾家宽01 · 加速', '厚道·🇯🇵日本家宽01 ×5', '厚道·🇺🇸美国家宽中转01 ×5', '厚道·v4🇯🇵东京02', '厚道·v6🇸🇬新加坡10 · 稳定', '厚道·单日超百G专用02 · 稳定', '厚道·ℹ️ 新开通账号：部分线路开通 7 天后开放']
   for (const node of [target, ...others]) assert(!inCombined(node), `Lumex_active.js: 组合机场 must exclude ${node}`)
   for (const node of ['Matcha·🇹🇼台湾TW 01', '悦·🇺🇸美国家宽1💎', '自建·台北2·Reality']) assert(inCombined(node), `Lumex_active.js: 组合机场 must keep ${node}`)
-  const names = ['厚道台湾家宽直连', '厚道台湾家宽经台湾', '厚道台湾家宽经新加坡']
+  const names = ['厚道台湾家宽直连', '厚道台湾家宽经日本', '厚道台湾家宽经新加坡']
   assert.deepEqual(Object.keys(providers).filter((name) => name.startsWith('厚道')).sort(), [...names].sort(), 'Lumex_active.js: 厚道 providers')
   for (const name of names) {
     const provider = providers[name]

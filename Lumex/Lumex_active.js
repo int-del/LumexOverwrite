@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.73-AntiCN  | 更新日期: 2026-12-25
+// 版本: V4.74-AntiCN  | 更新日期: 2026-12-25
+// V4.74(用户要求):厚道台湾家宽的中转「经台湾」换成「经日本」。V4.73 选经台湾只看了最近 10 次测速;跳板·台湾只有 3 个成员
+//      (悦通两个、一分一个),当天一直有告警。接入后约 10 分钟电脑与路由器合计:厚道经台湾 5/14、经新加坡 13/15、直连 17/20;
+//      同期 Matcha 台湾经日本 39/40、经新加坡 40/40。跳板·日本有二十多个成员。仍只配两条。
 // V4.73(用户要求):接入新机场「厚道」,只收「台湾家宽01 · 稳定」,只给 Claude、ChatGPT 两组,作 Matcha 之外的第二家台湾家宽。
 //      12-25 下午从家里直连实测:真 HiNet 动态家宽,ippure 风险分 2,往返约 65 ms、21~30 Mbps;HY2「加速」版同一出口但只有约 3 Mbps,
 //      其余节点是海外机房直连(0.2~10 Mbps),日本 / 越南 / 韩国家宽没有哪个组需要。所以组合机场默认排除整家,另开专用代理集。
@@ -307,7 +310,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.73-AntiCN (Claude / ChatGPT 加厚道台湾家宽,直连与经台湾、经新加坡中转)...");
+  console.log("✅ 加载脚本 V4.74-AntiCN (Claude / ChatGPT 的厚道台湾家宽:直连与经日本、经新加坡中转)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -576,7 +579,7 @@
   const HOUDAO_TW = "^厚道·.*台湾家宽\\d+ · 稳定$";
   const TW_AI_RELAY_LANDINGS = [
     ["多宝台湾住宅", "^多宝·.*台湾-住宅"],
-    ["厚道台湾家宽", HOUDAO_TW, ["台湾", "新加坡"]]
+    ["厚道台湾家宽", HOUDAO_TW, ["日本", "新加坡"]]
   ];
   // 只给 AI 组的直连代理集(V4.73):[代理集名, 节点 filter]。整家被组合机场排除,直连也要单独取。
   const TW_AI_DIRECTS = [["厚道台湾家宽直连", HOUDAO_TW]];
