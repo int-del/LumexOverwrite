@@ -395,10 +395,27 @@ const CLAUDE_COMPANION_RULES = [
   'DOMAIN-SUFFIX,claude.new,Claude',
   'DOMAIN-SUFFIX,claude.dev,Claude',
   'DOMAIN-SUFFIX,clau.de,Claude',
+  'DOMAIN-SUFFIX,anthropic.dev,Claude',
   'DOMAIN,browser-intake-us5-datadoghq.com,Claude',
   'DOMAIN,http-intake.logs.us5.datadoghq.com,Claude',
   'DOMAIN-SUFFIX,intercom-sheets.com,Claude',
 ]
+// V4.71 / Clash v1.20:语音通话直接连 IP,地址段要排在所有按 UDP 端口 / 浏览器进程分流的规则之前(拦 QUIC 的除外)。
+// 末尾的 MATCH,REJECT 不能省:节点不支持 UDP 时内核会跳过 MATCH,自动选择,规则用完就直连。
+const ANTHROPIC_INBOUND_RULES = [
+  'IP-CIDR,160.79.104.0/23,Claude,no-resolve',
+  'IP-CIDR,153.61.224.0/22,Claude,no-resolve',
+  'IP-CIDR6,2607:6bc0::/48,Claude,no-resolve',
+]
+function assertClaudeByAddressAndUdpBackstop(relative, rules) {
+  const udpToProxy = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.endsWith(',自动选择'))
+  assert(udpToProxy >= 0, `${relative}: UDP rule to 自动选择 expected`)
+  for (const rule of ANTHROPIC_INBOUND_RULES) {
+    const at = rules.indexOf(rule)
+    assert(at >= 0 && at < udpToProxy, `${relative}: ${rule} must precede the UDP rules to 自动选择`)
+  }
+  assert.equal(Array.from(rules).slice(-2).join(' | '), 'MATCH,自动选择 | MATCH,REJECT', `${relative}: MATCH,REJECT must back up MATCH,自动选择 for nodes without UDP`)
+}
 function assertClaudeCompanions(relative, rules, category, catchAlls) {
   const fallback = rules.indexOf(category)
   assert(fallback >= 0, `${relative}: ${category} expected`)
@@ -597,6 +614,7 @@ for (const relative of scripts) {
     assertOracleDomesticDns(output.dns)
     assertAmazonShoppingDirect(output.rules)
     assertOutlookViaClaude(output.rules)
+    assertClaudeByAddressAndUdpBackstop(relative, output.rules)
     assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,GitHub Copilot', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
     assertBoundaryHosts(output.hosts, output.dns, output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
@@ -872,6 +890,7 @@ const IOS_EXPECTED_MEMBERS = {
   // ipv6: false 时内核清掉隧道的 IPv6 地址，隧道不接管 IPv6;App 只拿 IPv4 解析结果靠 dns.ipv6
   assert(/^ipv6: true/m.test(body), `${relative}: the tunnel must take over IPv6`)
   assert(/^dns:\n(?: .*\n)*? {2}ipv6: false/m.test(body), `${relative}: dns.ipv6 must stay off`)
+  assertClaudeByAddressAndUdpBackstop(relative, rules)
   assertClaudeCompanions(relative, rules, 'RULE-SET,anthropic,Claude', ['RULE-SET,google,Gemini', 'RULE-SET,ai-chat,Gemini', 'MATCH,自动选择'])
   const youtube = rules.findIndex((rule) => rule.startsWith('RULE-SET,youtube,'))
   assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must come before google`)

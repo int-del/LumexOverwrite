@@ -1,4 +1,6 @@
-# Last Updated: 2026-12-25 [Clash v1.19]
+# Last Updated: 2026-12-25 [Clash v1.20]
+# v1.20: 与电脑覆写 V4.71 同步:① Anthropic 公布的接入地址段归 Claude 组(语音通话直接连 IP,域名规则管不到);② 末尾加 MATCH,REJECT,
+#        节点不支持 UDP 时拒绝,不再落到内核缺省的直连;③ 补 anthropic.dev。v1.19 没有发布过,手机从 v1.18 直接到这一版。
 # v1.19: 补 Claude 的附属域名,与电脑覆写 V4.70 同步:claudeusercontent.com(Artifacts)、claudemcpcontent.com(连接器小组件)、
 #        claude.site 等短域名、Datadog 上报。原来大多被 ai-chat 规则集带去 Gemini 组,和 claude.ai 不是同一个出口。
 #        新增规则集 anthropic(0.4 KB)收以后新增的官方域名。
@@ -554,6 +556,11 @@ rules:
   # === 拦截 QUIC:只拦要走代理的。国内 QUIC 照常直连,不必被拒后再重试一次 TCP ===
   - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((RULE-SET,cn-site))),(NOT,((RULE-SET,cn-ip,no-resolve)))),REJECT
 
+  # === Anthropic 官方接入地址段(v1.20):语音通话直接连 IP,没有域名可认;要排在下面的 STUN 端口规则之前 ===
+  - IP-CIDR,160.79.104.0/23,Claude,no-resolve
+  - IP-CIDR,153.61.224.0/22,Claude,no-resolve
+  - IP-CIDR6,2607:6bc0::/48,Claude,no-resolve
+
   # === 广告 ===
   - RULE-SET,ads,REJECT
 
@@ -589,6 +596,7 @@ rules:
   - DOMAIN-SUFFIX,claude.new,Claude
   - DOMAIN-SUFFIX,claude.dev,Claude
   - DOMAIN-SUFFIX,clau.de,Claude
+  - DOMAIN-SUFFIX,anthropic.dev,Claude # 官方分类没收
   - DOMAIN,browser-intake-us5-datadoghq.com,Claude # 错误上报
   - DOMAIN,http-intake.logs.us5.datadoghq.com,Claude
   - DOMAIN-SUFFIX,intercom-sheets.com,Claude # 客服窗口的内嵌页
@@ -625,3 +633,4 @@ rules:
   - RULE-SET,cn-site,国内
   - RULE-SET,cn-ip,国内,no-resolve
   - MATCH,自动选择
+  - MATCH,REJECT # 节点不支持 UDP 时上一条会被跳过,没有这条就落到内核缺省的直连

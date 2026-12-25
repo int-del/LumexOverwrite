@@ -1,7 +1,11 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.70-AntiCN  | 更新日期: 2026-12-25
+// 版本: V4.71-AntiCN  | 更新日期: 2026-12-25
+// V4.71(用户要求):① Anthropic 公布的接入地址段归 Claude 组。语音通话是 WebRTC,直接连服务器的 IP 和端口、不带域名,域名规则管不到;
+//      12-25 用同类 UDP 实测,浏览器进程从新加坡出去,claude.ai 是台湾。地址段见 platform.claude.com/docs/en/api/ip-addresses(Inbound);
+//      官方没说语音用哪些地址,要等打一次语音看日志。② 末尾加 MATCH,REJECT:节点不支持 UDP 时内核跳过这条规则继续往下找,
+//      全部跳过就直连(tunnel.go match 的缺省返回),临时内核已复现;现有节点都支持 UDP,这条是给以后加的节点兜底。③ 补 anthropic.dev。
 // V4.70(用户要求):补 Claude 的附属域名。12-25 实连核对:claude.ai 从台湾出去,claudeusercontent.com(Artifacts、浏览器扩展的
 //      bridge)、claudemcpcontent.com(连接器小组件)、claude.site / claude.app 等短域名、Datadog 上报都落到自动选择,从新加坡出去。
 //      域名逐条写明,再加 GEOSITE,anthropic 收以后新增的——安装包自带的 geosite.dat 较旧,anthropic 分类只有 7 条,单靠它不够。
@@ -295,7 +299,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.70-AntiCN (补齐 Claude 附属域名:claudeusercontent.com、claudemcpcontent.com 等与主站同一出口)...");
+  console.log("✅ 加载脚本 V4.71-AntiCN (Anthropic 地址段归 Claude 组;末尾加 MATCH,REJECT,节点不支持 UDP 时不落直连)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1264,6 +1268,11 @@
     // 强制回退到 TCP，提高代理稳定性
     "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT",
 
+    // Anthropic 官方接入地址段(V4.71):语音通话直接连 IP,没有域名可认。必须排在下面两条浏览器 UDP 规则之前,否则被带去「自动选择」。
+    "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
+    "IP-CIDR,153.61.224.0/22,Claude,no-resolve",
+    "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve",
+
     // 🛡️ 浏览器 WebRTC 不直连(V4.22):网页可用国内 STUN 探出家宽真实出口，见文件头 V4.22。
     // 局域网规则在上方，投屏 / 局域网 P2P 不受影响;msedgewebview2.exe 等内嵌浏览器不在名单里。
     // alibaba / jd(V4.54,V4.53 只有 aliapp.org):阿里风控的 STUN(ph5.ynuf.aliapp.org)不在 GEOSITE,cn 里;按国内处理，不让它从代理节点探出境外 IP。
@@ -1348,6 +1357,7 @@
     "DOMAIN-SUFFIX,claude.new,Claude",
     "DOMAIN-SUFFIX,claude.dev,Claude",
     "DOMAIN-SUFFIX,clau.de,Claude",
+    "DOMAIN-SUFFIX,anthropic.dev,Claude", // 桌面版程序里有,官方分类没收(V4.71)
     "DOMAIN,browser-intake-us5-datadoghq.com,Claude", // 网页版 / 桌面版错误上报
     "DOMAIN,http-intake.logs.us5.datadoghq.com,Claude", // Claude Code 运行统计(路由器没有进程规则,要按域名认)
     "DOMAIN-SUFFIX,intercom-sheets.com,Claude", // 客服窗口的内嵌页
@@ -1536,7 +1546,9 @@
     "GEOSITE,cn,国内",
     "GEOIP,cn,国内,no-resolve", // 🚀 极限优化：GEOIP 匹配时禁止解析域名，防止 DNS 泄漏和延迟
     "GEOSITE,geolocation-!cn,自动选择",
-    "MATCH,自动选择"
+    "MATCH,自动选择",
+    // 节点不支持 UDP 时上一条会被跳过,没有这条就落到内核缺省的直连(V4.71)
+    "MATCH,REJECT"
   ];
 
   // 全适应 active 全量接管：统一为 url-test / load-balance 注入重型参数
