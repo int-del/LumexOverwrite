@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.71-AntiCN  | 更新日期: 2026-12-25
+// 版本: V4.72-AntiCN  | 更新日期: 2026-12-25
+// V4.72(用户要求):Claude 语音的媒体服务器不在 Anthropic 公布的地址段里。12-25 打语音实测:Brave 走 TCP 443 直接连 Google 云
+//      美国俄亥俄机房(us-east5)的地址,命中末尾的 MATCH 去了新加坡,claude.ai 是台湾。改为把 Google 公布的 us-east5 全部 20 个 IPv4 段
+//      归 Claude 组(www.gstatic.com/ipranges/cloud.json);7 天日志里除语音外没有程序按 IP 直接连过 Google 云。语音换机房时要再补。
 // V4.71(用户要求):① Anthropic 公布的接入地址段归 Claude 组。语音通话是 WebRTC,直接连服务器的 IP 和端口、不带域名,域名规则管不到;
 //      12-25 用同类 UDP 实测,浏览器进程从新加坡出去,claude.ai 是台湾。地址段见 platform.claude.com/docs/en/api/ip-addresses(Inbound);
 //      官方没说语音用哪些地址,要等打一次语音看日志。② 末尾加 MATCH,REJECT:节点不支持 UDP 时内核跳过这条规则继续往下找,
@@ -299,7 +302,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.71-AntiCN (Anthropic 地址段归 Claude 组;末尾加 MATCH,REJECT,节点不支持 UDP 时不落直连)...");
+  console.log("✅ 加载脚本 V4.72-AntiCN (Claude 语音服务器所在的 Google 云 us-east5 地址段归 Claude 组)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1272,6 +1275,27 @@
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
     "IP-CIDR,153.61.224.0/22,Claude,no-resolve",
     "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve",
+    // Claude 语音的媒体服务器:Google 云 us-east5(V4.72)。带 no-resolve,只管直接连 IP 的连接,按域名访问的网站不受影响。
+    "IP-CIDR,8.231.32.0/20,Claude,no-resolve",
+    "IP-CIDR,8.234.3.0/24,Claude,no-resolve",
+    "IP-CIDR,8.234.4.0/22,Claude,no-resolve",
+    "IP-CIDR,8.234.32.0/19,Claude,no-resolve",
+    "IP-CIDR,8.237.160.0/19,Claude,no-resolve",
+    "IP-CIDR,34.1.16.0/20,Claude,no-resolve",
+    "IP-CIDR,34.4.102.0/23,Claude,no-resolve",
+    "IP-CIDR,34.113.0.0/16,Claude,no-resolve",
+    "IP-CIDR,34.127.160.0/20,Claude,no-resolve",
+    "IP-CIDR,34.144.176.0/20,Claude,no-resolve",
+    "IP-CIDR,34.152.112.0/20,Claude,no-resolve",
+    "IP-CIDR,34.153.16.0/20,Claude,no-resolve",
+    "IP-CIDR,34.157.32.0/22,Claude,no-resolve",
+    "IP-CIDR,34.157.160.0/22,Claude,no-resolve",
+    "IP-CIDR,34.162.0.0/16,Claude,no-resolve",
+    "IP-CIDR,34.183.184.0/21,Claude,no-resolve",
+    "IP-CIDR,34.184.184.0/21,Claude,no-resolve",
+    "IP-CIDR,34.186.224.0/19,Claude,no-resolve",
+    "IP-CIDR,136.79.128.0/17,Claude,no-resolve",
+    "IP-CIDR,136.83.0.0/18,Claude,no-resolve",
 
     // 🛡️ 浏览器 WebRTC 不直连(V4.22):网页可用国内 STUN 探出家宽真实出口，见文件头 V4.22。
     // 局域网规则在上方，投屏 / 局域网 P2P 不受影响;msedgewebview2.exe 等内嵌浏览器不在名单里。

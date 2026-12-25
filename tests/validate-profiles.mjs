@@ -402,15 +402,38 @@ const CLAUDE_COMPANION_RULES = [
 ]
 // V4.71 / Clash v1.20:语音通话直接连 IP,地址段要排在所有按 UDP 端口 / 浏览器进程分流的规则之前(拦 QUIC 的除外)。
 // 末尾的 MATCH,REJECT 不能省:节点不支持 UDP 时内核会跳过 MATCH,自动选择,规则用完就直连。
-const ANTHROPIC_INBOUND_RULES = [
+const CLAUDE_ADDRESS_RULES = [
   'IP-CIDR,160.79.104.0/23,Claude,no-resolve',
   'IP-CIDR,153.61.224.0/22,Claude,no-resolve',
   'IP-CIDR6,2607:6bc0::/48,Claude,no-resolve',
+  // V4.72 / Clash v1.21:语音的媒体服务器在 Google 云 us-east5(12-25 实测),取自 www.gstatic.com/ipranges/cloud.json
+  ...[
+    '8.231.32.0/20',
+    '8.234.3.0/24',
+    '8.234.4.0/22',
+    '8.234.32.0/19',
+    '8.237.160.0/19',
+    '34.1.16.0/20',
+    '34.4.102.0/23',
+    '34.113.0.0/16',
+    '34.127.160.0/20',
+    '34.144.176.0/20',
+    '34.152.112.0/20',
+    '34.153.16.0/20',
+    '34.157.32.0/22',
+    '34.157.160.0/22',
+    '34.162.0.0/16',
+    '34.183.184.0/21',
+    '34.184.184.0/21',
+    '34.186.224.0/19',
+    '136.79.128.0/17',
+    '136.83.0.0/18',
+  ].map((range) => `IP-CIDR,${range},Claude,no-resolve`),
 ]
 function assertClaudeByAddressAndUdpBackstop(relative, rules) {
   const udpToProxy = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.endsWith(',自动选择'))
   assert(udpToProxy >= 0, `${relative}: UDP rule to 自动选择 expected`)
-  for (const rule of ANTHROPIC_INBOUND_RULES) {
+  for (const rule of CLAUDE_ADDRESS_RULES) {
     const at = rules.indexOf(rule)
     assert(at >= 0 && at < udpToProxy, `${relative}: ${rule} must precede the UDP rules to 自动选择`)
   }

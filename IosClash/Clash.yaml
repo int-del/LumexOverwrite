@@ -1,4 +1,6 @@
-# Last Updated: 2026-12-25 [Clash v1.20]
+# Last Updated: 2026-12-25 [Clash v1.21]
+# v1.21: 与电脑覆写 V4.72 同步:Claude 语音的媒体服务器在 Google 云美国俄亥俄机房(us-east5),不在 Anthropic 公布的地址段里,
+#        电脑上实测走了自动选择;把 Google 公布的 us-east5 全部 20 个 IPv4 段归 Claude 组。
 # v1.20: 与电脑覆写 V4.71 同步:① Anthropic 公布的接入地址段归 Claude 组(语音通话直接连 IP,域名规则管不到);② 末尾加 MATCH,REJECT,
 #        节点不支持 UDP 时拒绝,不再落到内核缺省的直连;③ 补 anthropic.dev。v1.19 没有发布过,手机从 v1.18 直接到这一版。
 # v1.19: 补 Claude 的附属域名,与电脑覆写 V4.70 同步:claudeusercontent.com(Artifacts)、claudemcpcontent.com(连接器小组件)、
@@ -560,6 +562,27 @@ rules:
   - IP-CIDR,160.79.104.0/23,Claude,no-resolve
   - IP-CIDR,153.61.224.0/22,Claude,no-resolve
   - IP-CIDR6,2607:6bc0::/48,Claude,no-resolve
+  # Claude 语音的媒体服务器:Google 云 us-east5(v1.21)。只管直接连 IP 的连接,按域名访问的网站不受影响
+  - IP-CIDR,8.231.32.0/20,Claude,no-resolve
+  - IP-CIDR,8.234.3.0/24,Claude,no-resolve
+  - IP-CIDR,8.234.4.0/22,Claude,no-resolve
+  - IP-CIDR,8.234.32.0/19,Claude,no-resolve
+  - IP-CIDR,8.237.160.0/19,Claude,no-resolve
+  - IP-CIDR,34.1.16.0/20,Claude,no-resolve
+  - IP-CIDR,34.4.102.0/23,Claude,no-resolve
+  - IP-CIDR,34.113.0.0/16,Claude,no-resolve
+  - IP-CIDR,34.127.160.0/20,Claude,no-resolve
+  - IP-CIDR,34.144.176.0/20,Claude,no-resolve
+  - IP-CIDR,34.152.112.0/20,Claude,no-resolve
+  - IP-CIDR,34.153.16.0/20,Claude,no-resolve
+  - IP-CIDR,34.157.32.0/22,Claude,no-resolve
+  - IP-CIDR,34.157.160.0/22,Claude,no-resolve
+  - IP-CIDR,34.162.0.0/16,Claude,no-resolve
+  - IP-CIDR,34.183.184.0/21,Claude,no-resolve
+  - IP-CIDR,34.184.184.0/21,Claude,no-resolve
+  - IP-CIDR,34.186.224.0/19,Claude,no-resolve
+  - IP-CIDR,136.79.128.0/17,Claude,no-resolve
+  - IP-CIDR,136.83.0.0/18,Claude,no-resolve
 
   # === 广告 ===
   - RULE-SET,ads,REJECT
