@@ -108,7 +108,7 @@ function assertAiGroupsAndRules(groups, rules) {
   }
   // V4.43:AI 组的台湾出口收 Matcha 台湾家宽的中转。V4.46(用户要求):也收它的直连 01/02(实测 01 直连不比中转差)。
   // V4.63:ChatGPT 改用 Claude 那套(上面已断言筛选相同),按 Matcha 改名后的名字收;Matcha 的其他地区节点仍不收。
-  for (const node of ['中转·香港-Matcha·🇹🇼台湾TW 01', '中转·台北2-Matcha·🇹🇼台湾TW 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 04', '多宝·🇨🇳台湾-住宅2', '中转·韩国-多宝·🇨🇳台湾-住宅1', '中转·日本-自建·台北2·SS', '自建·台北2·Reality']) {
+  for (const node of ['中转·香港-Matcha·🇹🇼台湾TW 01', '中转·台北2-Matcha·🇹🇼台湾TW 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 04', '多宝·🇨🇳台湾-住宅2', '中转·韩国-多宝·🇨🇳台湾-住宅1', '中转·日本-自建·台北2·SS', '自建·台北2·Reality', '厚道·🇹🇼台湾家宽01 · 稳定', '中转·新加坡-厚道·🇹🇼台湾家宽01 · 稳定']) {
     assert(keeps(byName.ChatGPT, node), `Lumex_active.js: ChatGPT must keep ${node}`)
   }
   for (const node of ['Matcha·🇭🇰HK Telecom 01', 'Matcha·🇸🇬SG Katong 01', '中转·台湾-Matcha·🇭🇰HK Telecom 01', 'Matcha·🇭🇰香港HK 01', '悦·🇹🇼台湾家宽2💎', '中转·香港-悦·🇹🇼台湾家宽2💎', '中转·香港-自建·洛杉矶·SS']) {
@@ -123,6 +123,10 @@ function assertAiGroupsAndRules(groups, rules) {
     '多宝·🇨🇳台湾-住宅1', '中转·日本-多宝·🇨🇳台湾-住宅2', '自建·台北2·Reality', '中转·日本-自建·台北2·SS'
   ]) {
     assert(keeps(byName.Claude, node), `Lumex_active.js: Claude must keep ${node}`)
+  }
+  // V4.73:厚道只收台湾家宽的「稳定」;加速版(HY2)与其他节点不收。
+  for (const node of ['厚道·🇹🇼台湾家宽01 · 加速', '中转·台湾-厚道·🇹🇼台湾家宽01 · 加速', '厚道·🇯🇵日本家宽01 ×5', '厚道·🇺🇸美国家宽中转01 ×5', '厚道·v4🇸🇬新加坡02']) {
+    assert(!keeps(byName.Claude, node), `Lumex_active.js: Claude must exclude ${node}`)
   }
   // V4.62:悦台湾2 / 家宽2 出口 IP 轮换,直连与中转都不收。
   for (const node of ['悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎', '中转·台北2-悦·🇹🇼台湾家宽2💎', '中转·韩国-悦·🇹🇼台湾2']) {
@@ -481,7 +485,10 @@ function assertRelayMatrix(providers) {
   const expected = new Map([
     ['Matcha台湾家宽经台北2', '台北2'],
     // V4.56:Claude 专用落地,也经台北2。V4.62 删掉悦台湾家宽(出口 IP 轮换)。
-    ['多宝台湾住宅经台北2', '台北2']
+    ['多宝台湾住宅经台北2', '台北2'],
+    // V4.73:厚道只配这两条,少让机场看到来源地址。
+    ['厚道台湾家宽经台湾', '台湾'],
+    ['厚道台湾家宽经新加坡', '新加坡']
   ])
   for (const region of JUMP_REGIONS) {
     for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS', '多宝台湾住宅']) expected.set(`${landing}经${region}`, region)
@@ -492,6 +499,31 @@ function assertRelayMatrix(providers) {
     const region = expected.get(name)
     assert.equal(provider.override['dialer-proxy'], `跳板·${region}`, `Lumex_active.js: relay ${name} jump`)
     assert.equal(provider.override['additional-prefix'], `中转·${region}-`, `Lumex_active.js: relay ${name} prefix`)
+  }
+}
+
+// V4.73:厚道整家不进组合机场(精品线路不能大量下载,也不当跳板),只由三个专用代理集取台湾家宽的「稳定」。
+// 名字取自 12-25 的订阅,去掉【精品】等标记、加「厚道·」前缀后的样子(Sub-Store 与路由器同一套改名)。
+function assertHoudaoOnlyForAi(providers, groups) {
+  const combined = providers['组合机场']
+  const inCombined = (node) => new RegExp(combined.filter.replace(/^\(\?i\)/, ''), 'iu').test(node) && !new RegExp(combined['exclude-filter'], 'u').test(node)
+  const target = '厚道·🇹🇼台湾家宽01 · 稳定'
+  const others = ['厚道·🇹🇼台湾家宽01 · 加速', '厚道·🇯🇵日本家宽01 ×5', '厚道·🇺🇸美国家宽中转01 ×5', '厚道·v4🇯🇵东京02', '厚道·v6🇸🇬新加坡10 · 稳定', '厚道·单日超百G专用02 · 稳定', '厚道·ℹ️ 新开通账号：部分线路开通 7 天后开放']
+  for (const node of [target, ...others]) assert(!inCombined(node), `Lumex_active.js: 组合机场 must exclude ${node}`)
+  for (const node of ['Matcha·🇹🇼台湾TW 01', '悦·🇺🇸美国家宽1💎', '自建·台北2·Reality']) assert(inCombined(node), `Lumex_active.js: 组合机场 must keep ${node}`)
+  const names = ['厚道台湾家宽直连', '厚道台湾家宽经台湾', '厚道台湾家宽经新加坡']
+  assert.deepEqual(Object.keys(providers).filter((name) => name.startsWith('厚道')).sort(), [...names].sort(), 'Lumex_active.js: 厚道 providers')
+  for (const name of names) {
+    const provider = providers[name]
+    assert(provider.type === 'file' && provider.path === combined.path, `Lumex_active.js: ${name} must read the 组合机场 file`)
+    const filter = new RegExp(provider.filter, 'u')
+    assert(filter.test(target), `Lumex_active.js: ${name} must keep ${target}`)
+    for (const node of [...others, '悦·🇹🇼台湾家宽2💎']) assert(!filter.test(node), `Lumex_active.js: ${name} must exclude ${node}`)
+  }
+  assert.equal(providers['厚道台湾家宽直连'].override, undefined, 'Lumex_active.js: 厚道台湾家宽直连 must have no jump')
+  for (const group of groups) {
+    const ai = group.name === 'Claude' || group.name === 'ChatGPT'
+    for (const name of names) assert.equal([].concat(group.use || []).includes(name), ai, `Lumex_active.js: ${group.name} use of ${name}`)
   }
 }
 
@@ -623,6 +655,7 @@ for (const relative of scripts) {
     assertJumpGroups(output['proxy-groups'])
     assertRelayProviders(output['proxy-providers'], output['proxy-groups'])
     assertRelayMatrix(output['proxy-providers'])
+    assertHoudaoOnlyForAi(output['proxy-providers'], output['proxy-groups'])
     assertMuseLandingOnly(output['proxy-groups'])
     assertSubscriptionFetch(output['proxy-groups'], output['proxy-providers'], output.rules, output.listeners)
     assertAiGroupsAndRules(output['proxy-groups'], output.rules)

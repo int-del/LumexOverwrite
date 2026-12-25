@@ -1,7 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.72-AntiCN  | 更新日期: 2026-12-25
+// 版本: V4.73-AntiCN  | 更新日期: 2026-12-25
+// V4.73(用户要求):接入新机场「厚道」,只收「台湾家宽01 · 稳定」,只给 Claude、ChatGPT 两组,作 Matcha 之外的第二家台湾家宽。
+//      12-25 下午从家里直连实测:真 HiNet 动态家宽,ippure 风险分 2,往返约 65 ms、21~30 Mbps;HY2「加速」版同一出口但只有约 3 Mbps,
+//      其余节点是海外机房直连(0.2~10 Mbps),日本 / 越南 / 韩国家宽没有哪个组需要。所以组合机场默认排除整家,另开专用代理集。
+//      机场条款:精品线路持续大量下载会被限制当天使用,所以不进 EMBY、自动选择、Gemini(含 YouTube);检测到共享账号会停用部分精品线路,
+//      每多一条中转就多一个来源地址,所以只配经台湾、经新加坡两条(12-25 Matcha 台湾各中转里经台湾最快,经新加坡稳)。
 // V4.72(用户要求):Claude 语音的媒体服务器不在 Anthropic 公布的地址段里。12-25 打语音实测:Brave 走 TCP 443 直接连 Google 云
 //      美国俄亥俄机房(us-east5)的地址,命中末尾的 MATCH 去了新加坡,claude.ai 是台湾。改为把 Google 公布的 us-east5 全部 20 个 IPv4 段
 //      归 Claude 组(www.gstatic.com/ipranges/cloud.json);7 天日志里除语音外没有程序按 IP 直接连过 Google 云。语音换机房时要再补。
@@ -302,7 +307,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.72-AntiCN (Claude 语音服务器所在的 Google 云 us-east5 地址段归 Claude 组)...");
+  console.log("✅ 加载脚本 V4.73-AntiCN (Claude / ChatGPT 加厚道台湾家宽,直连与经台湾、经新加坡中转)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -490,7 +495,8 @@
       //   不必先改覆写(SS 节点名保持这个格式，中间段不能含「·」);要让它经跳板可用，再在下方中转代理集表里加行。
       //   ⚠️ 旧机每月 1TB、超出整机限速 2Mbps(Claude 一起变慢到重置日);用量看 Sub-Store 订阅「自建：台湾」的流量条。
       //   节点名必须保持「自建·台北N·…」(Sub-Store 订阅里不要加改名操作),Claude 组 filter 按这个前缀认。
-      "exclude-filter": "^自建·[^·]+·SS$",
+      //   厚道(V4.73)整家排除:只有台湾家宽可用,由下方专用代理集给 Claude / ChatGPT,别的组用不到它。
+      "exclude-filter": "^自建·[^·]+·SS$|^厚道·",
       "health-check": {
         "enable": true,
         "hierarchical": true,
@@ -564,30 +570,34 @@
   //   V4.62 删除悦「台湾2」「台湾家宽2💎」(用户要求):12-04 实测这两个是连接级轮换的家宽池,3 分钟内各出现 3 个不同的 HiNet IP,
   //   Claude 看到的 IP 一直在变;风险分随分到的 IP 在 3~10 之间跳,判据测到的未必是流量用的那个 IP。
   //   Matcha 台湾TW 01/02、多宝住宅1/2 始终一个 IP。
+  //   第三项(可省)= 只经这些跳板,不写就是全部地区加台北2。
+  //   厚道台湾家宽(V4.73):只配两条中转,少让机场看到来源地址(条款:检测到共享账号会停用部分精品线路)。只收「稳定」(Reality),
+  //   「加速」是 HY2(UDP),叠不到 VLESS 中转后面,直连也慢。
+  const HOUDAO_TW = "^厚道·.*台湾家宽\\d+ · 稳定$";
   const TW_AI_RELAY_LANDINGS = [
-    ["多宝台湾住宅", "^多宝·.*台湾-住宅"]
+    ["多宝台湾住宅", "^多宝·.*台湾-住宅"],
+    ["厚道台湾家宽", HOUDAO_TW, ["台湾", "新加坡"]]
   ];
+  // 只给 AI 组的直连代理集(V4.73):[代理集名, 节点 filter]。整家被组合机场排除,直连也要单独取。
+  const TW_AI_DIRECTS = [["厚道台湾家宽直连", HOUDAO_TW]];
   // 不当跳板的其他节点:悦「台湾2」「台湾家宽2💎」V4.56~V4.61 是 Claude 的落地、不当跳板;V4.62 不再是落地,仍不当跳板——
   //   出口 IP 轮换,当跳板会让落地机场看到更多来源地址、多算在线设备。
   const JUMP_EXTRA_EXCLUDE = ["^悦·.*台湾(?:家宽)?2(?!\\d)"];
   const TW_AI_RELAYS = [];
   TW_AI_RELAY_LANDINGS.forEach(function(landing) {
+    const via = function(jump) { return !landing[2] || landing[2].indexOf(jump) >= 0; };
     JUMP_REGIONS.forEach(function(region) {
-      TW_AI_RELAYS.push([landing[0] + "经" + region[0], landing[1], "跳板·" + region[0], "中转·" + region[0] + "-"]);
+      if (via(region[0])) TW_AI_RELAYS.push([landing[0] + "经" + region[0], landing[1], "跳板·" + region[0], "中转·" + region[0] + "-"]);
     });
-    TW_AI_RELAYS.push([landing[0] + "经台北2", landing[1], "跳板·台北2", "中转·台北2-"]);
+    if (via("台北2")) TW_AI_RELAYS.push([landing[0] + "经台北2", landing[1], "跳板·台北2", "中转·台北2-"]);
   });
-  // Claude、ChatGPT 两组的 use:业务组的全部代理集 + AI 组台湾出口专用的中转代理集。
-  const TW_AI_USE = RELAY_USE.concat(TW_AI_RELAYS.map(function(r) { return r[0]; }));
-  RELAYS.concat(TW_AI_RELAYS).forEach(function(r) {
-    config["proxy-providers"][r[0]] = {
+  // Claude、ChatGPT 两组的 use:业务组的全部代理集 + AI 组台湾出口专用的中转与直连代理集。
+  const TW_AI_USE = RELAY_USE.concat(TW_AI_RELAYS.concat(TW_AI_DIRECTS).map(function(r) { return r[0]; }));
+  RELAYS.concat(TW_AI_RELAYS, TW_AI_DIRECTS).forEach(function(r) {
+    const provider = {
       "type": "file",
       "path": RELAY_SOURCE,
       "filter": r[1],
-      "override": {
-        "dialer-proxy": r[2], // 必须与下方跳板组的 name 逐字一致
-        "additional-prefix": r[3]
-      },
       "health-check": {
         "enable": true,
         "url": "https://www.gstatic.com/generate_204",
@@ -595,6 +605,13 @@
         "expected-status": "204"
       }
     };
+    if (r[2]) {
+      provider["override"] = {
+        "dialer-proxy": r[2], // 必须与下方跳板组的 name 逐字一致
+        "additional-prefix": r[3]
+      };
+    }
+    config["proxy-providers"][r[0]] = provider;
   });
 
   // 全适应 active 全量接管：统一为所有 provider 注入可用重型参数
@@ -671,12 +688,12 @@
 
   // AI 组的台湾出口(V4.35 起 Claude、ChatGPT 共用,用户要求;V4.63 起两组用同一套定义):
   //   落地:自建台北N(组合机场已排除裸 SS,直连只会进 Reality)、Matcha 台湾(01/02 HiNet 动态家宽,03/04 AWS 台北机房)、
-  //   多宝台湾住宅1/2,直连与中转(中转·<任一跳板>-<落地>)都收。出口全在台湾,不跨国跳 IP,也不会选中机场的高倍率节点。
+  //   多宝台湾住宅1/2、厚道台湾家宽(V4.73,只收「稳定」),直连与中转(中转·<任一跳板>-<落地>)都收。出口全在台湾,不跨国跳 IP,也不会选中机场的高倍率节点。
   //   家宽与否由 Claude 组的家宽判据实测,不按名字认;ChatGPT 组只有地区判据,7 个出口按测速选。
   //   V4.56~V4.62 两组各有一套:Claude 用 CLAUDE_FILTER,ChatGPT 的 TW_AI_FILTER 还按 Matcha 改名前的「TW Chunghwa」认,
   //   Matcha 改名后 ChatGPT 只剩台北2 一个出口(6 个成员),台北2 一挂 ChatGPT 与 Cursor 一起断。V4.63 合成一套,改一处两组都跟上。
   //   代价:两组同时依赖这些出口，都不通时两个 AI 一起断，不会落到其他地区(empty-fallback REJECT)。
-  const TW_AI_LANDING = "自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅";
+  const TW_AI_LANDING = "自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$";
   const TW_AI_FILTER = "^(" + TW_AI_LANDING + "|中转·[^·-]+-(" + TW_AI_LANDING + "))";
   // 兜底排除港/马来等落地，只看落地部分：中转节点跳过「中转·<跳板>-」再查(否则「中转·香港·…」会因跳板名被误杀)，
   //   其他节点查全名。自建节点名里不能出现「香港」/🇭🇰。
