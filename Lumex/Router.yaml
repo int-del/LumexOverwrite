@@ -1,0 +1,1242 @@
+# Lumex 路由器规则 [V4.75]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+log-level: "info"
+tcp-concurrent: true
+unified-delay: true
+global-ua: "chrome"
+keep-alive-idle: 15
+keep-alive-interval: 15
+find-process-mode: "off"
+profile:
+  store-selected: true
+  store-fake-ip: true
+geo-auto-update: true
+geo-update-interval: 24
+dns:
+  enable: true
+  ipv6: false
+  cache-algorithm: "arc"
+  cache-max-size: 16384
+  enhanced-mode: "fake-ip"
+  fake-ip-range: "198.18.0.1/16"
+  respect-rules: true
+  use-hosts: true
+  default-nameserver:
+    - "223.5.5.5"
+    - "119.29.29.29"
+  proxy-server-nameserver:
+    - "https://223.5.5.5/dns-query"
+    - "https://223.6.6.6/dns-query"
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "+.ntp.org"
+    - "+.pool.ntp.org"
+    - "+.stun.protocol.org"
+    - "stun.*"
+    - "+.stun.*.*"
+    - "+.stun.*"
+    - "+.nintendo.net"
+    - "+.playstation.net"
+    - "+.xboxlive.com"
+    - "time.*.com"
+    - "time.*.gov"
+    - "time.*.edu.cn"
+    - "time.*.apple.com"
+    - "time1.cloud.tencent.com"
+    - "*.bambulab.com"
+    - "*.bambulab.cn"
+  nameserver:
+    - "https://1.1.1.1/dns-query"
+    - "https://8.8.8.8/dns-query"
+  direct-nameserver:
+    - "https://dns.alidns.com/dns-query"
+    - "https://doh.pub/dns-query"
+  direct-nameserver-follow-policy: true
+  nameserver-policy:
+    "gia.jd.com": "https://dns.alidns.com/dns-query"
+    "geosite:category-ads-all": "rcode://success"
+    "geosite:private": "system"
+    "+.oracle.com":
+      - "https://doh.pub/dns-query"
+      - "https://dns.alidns.com/dns-query"
+    "geosite:cn": "https://dns.alidns.com/dns-query"
+    "+.msftconnecttest.com,+.msftncsi.com": "https://dns.alidns.com/dns-query"
+    "+.ntp.org,time.*.com,time.*.gov,time.*.edu.cn,time1.cloud.tencent.com": "https://dns.alidns.com/dns-query"
+    "geosite:apple": "https://dns.alidns.com/dns-query"
+    "+.icloud.com": "https://dns.alidns.com/dns-query"
+    "+.icloud-content.com": "https://dns.alidns.com/dns-query"
+    "+.mzstatic.com": "https://dns.alidns.com/dns-query"
+    "+.apple.com": "https://dns.alidns.com/dns-query"
+    "+.bambulab.cn": "https://doh.pub/dns-query"
+    "+.bambulab.com": "https://doh.pub/dns-query"
+    "+.bilibili.com": "https://doh.pub/dns-query"
+    "+.qq.com": "https://doh.pub/dns-query"
+    "+.taobao.com": "https://dns.alidns.com/dns-query"
+    "+.aliyun.com": "https://dns.alidns.com/dns-query"
+hosts:
+  "+.boundaryai.cn": "192.168.1.200"
+  "gms.boundaryai.cn": "120.79.148.9"
+  "pola.boundaryai.com": "192.168.1.200"
+  "skillhub.boundaryai.cn": "192.168.1.67"
+  "software.boundaryai.cn": "192.168.1.67"
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports:
+        - 80
+        - 8080
+        - 8880
+      override-destination: true
+    TLS:
+      ports:
+        - 443
+        - 8443
+    QUIC:
+      ports:
+        - 443
+        - 8443
+  skip-domain:
+    - "+.apple.com"
+    - "Mijia Cloud"
+    - "+.qq.com"
+    - "+.music.tc.qq.com"
+    - "+.aliyuncs.com"
+    - "*.lan"
+    - "*.local"
+proxy-providers:
+  "组合机场":
+    type: "file"
+    adaptive-heavy: true
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "(?i)^(?!.*(流量|到期|重置|官网|剩余|套餐|expire|traffic|reset|群组|频道|@|联系|网站|入群|关注|反馈|更新|ipv6)).*"
+    exclude-filter: "^自建·[^·]+·SS$|^厚道·"
+    health-check:
+      enable: true
+      hierarchical: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+  "Matcha台湾家宽经台湾":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^Matcha·.*台湾TW"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·台湾"
+      additional-prefix: "中转·台湾-"
+    adaptive-heavy: true
+  "自建台北2SS经台湾":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·台北2·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·台湾"
+      additional-prefix: "中转·台湾-"
+    adaptive-heavy: true
+  "自建洛杉矶SS经台湾":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·洛杉矶·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·台湾"
+      additional-prefix: "中转·台湾-"
+    adaptive-heavy: true
+  "Matcha台湾家宽经香港":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^Matcha·.*台湾TW"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·香港"
+      additional-prefix: "中转·香港-"
+    adaptive-heavy: true
+  "自建台北2SS经香港":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·台北2·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·香港"
+      additional-prefix: "中转·香港-"
+    adaptive-heavy: true
+  "自建洛杉矶SS经香港":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·洛杉矶·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·香港"
+      additional-prefix: "中转·香港-"
+    adaptive-heavy: true
+  "Matcha台湾家宽经日本":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^Matcha·.*台湾TW"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·日本"
+      additional-prefix: "中转·日本-"
+    adaptive-heavy: true
+  "自建台北2SS经日本":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·台北2·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·日本"
+      additional-prefix: "中转·日本-"
+    adaptive-heavy: true
+  "自建洛杉矶SS经日本":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·洛杉矶·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·日本"
+      additional-prefix: "中转·日本-"
+    adaptive-heavy: true
+  "Matcha台湾家宽经韩国":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^Matcha·.*台湾TW"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·韩国"
+      additional-prefix: "中转·韩国-"
+    adaptive-heavy: true
+  "自建台北2SS经韩国":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·台北2·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·韩国"
+      additional-prefix: "中转·韩国-"
+    adaptive-heavy: true
+  "自建洛杉矶SS经韩国":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·洛杉矶·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·韩国"
+      additional-prefix: "中转·韩国-"
+    adaptive-heavy: true
+  "Matcha台湾家宽经新加坡":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^Matcha·.*台湾TW"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·新加坡"
+      additional-prefix: "中转·新加坡-"
+    adaptive-heavy: true
+  "自建台北2SS经新加坡":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·台北2·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·新加坡"
+      additional-prefix: "中转·新加坡-"
+    adaptive-heavy: true
+  "自建洛杉矶SS经新加坡":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^自建·洛杉矶·SS$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·新加坡"
+      additional-prefix: "中转·新加坡-"
+    adaptive-heavy: true
+  "Matcha台湾家宽经台北2":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^Matcha·.*台湾TW"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·台北2"
+      additional-prefix: "中转·台北2-"
+    adaptive-heavy: true
+  "多宝台湾住宅经台湾":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^多宝·.*台湾-住宅"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·台湾"
+      additional-prefix: "中转·台湾-"
+    adaptive-heavy: true
+  "多宝台湾住宅经香港":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^多宝·.*台湾-住宅"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·香港"
+      additional-prefix: "中转·香港-"
+    adaptive-heavy: true
+  "多宝台湾住宅经日本":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^多宝·.*台湾-住宅"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·日本"
+      additional-prefix: "中转·日本-"
+    adaptive-heavy: true
+  "多宝台湾住宅经韩国":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^多宝·.*台湾-住宅"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·韩国"
+      additional-prefix: "中转·韩国-"
+    adaptive-heavy: true
+  "多宝台湾住宅经新加坡":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^多宝·.*台湾-住宅"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·新加坡"
+      additional-prefix: "中转·新加坡-"
+    adaptive-heavy: true
+  "多宝台湾住宅经台北2":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^多宝·.*台湾-住宅"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·台北2"
+      additional-prefix: "中转·台北2-"
+    adaptive-heavy: true
+  "厚道台湾家宽经日本":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^厚道·.*台湾家宽\\d+ · 稳定$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·日本"
+      additional-prefix: "中转·日本-"
+    adaptive-heavy: true
+  "厚道台湾家宽经新加坡":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^厚道·.*台湾家宽\\d+ · 稳定$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    override:
+      dialer-proxy: "跳板·新加坡"
+      additional-prefix: "中转·新加坡-"
+    adaptive-heavy: true
+  "厚道台湾家宽直连":
+    type: "file"
+    path: "./proxy_providers/组合机场.yaml"
+    filter: "^厚道·.*台湾家宽\\d+ · 稳定$"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
+    adaptive-heavy: true
+proxy-groups:
+  - name: "自动选择"
+    type: "url-test"
+    icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Urltest.png"
+    use:
+      - "组合机场"
+      - "Matcha台湾家宽经台湾"
+      - "自建台北2SS经台湾"
+      - "自建洛杉矶SS经台湾"
+      - "Matcha台湾家宽经香港"
+      - "自建台北2SS经香港"
+      - "自建洛杉矶SS经香港"
+      - "Matcha台湾家宽经日本"
+      - "自建台北2SS经日本"
+      - "自建洛杉矶SS经日本"
+      - "Matcha台湾家宽经韩国"
+      - "自建台北2SS经韩国"
+      - "自建洛杉矶SS经韩国"
+      - "Matcha台湾家宽经新加坡"
+      - "自建台北2SS经新加坡"
+      - "自建洛杉矶SS经新加坡"
+      - "Matcha台湾家宽经台北2"
+    empty-fallback: "REJECT"
+    filter: "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z]))).*"
+    url: "https://www.gstatic.com/generate_204"
+    urls:
+      - url: "https://www.gstatic.com/generate_204"
+        weight: 0.6
+        expected-status: "204"
+      - url: "https://cdn.jsdelivr.net/"
+        weight: 0.4
+        expected-status: "200/301/302"
+    interval: 240
+    tolerance: 80
+    lazy: true
+    adaptive-heavy: true
+    adaptive-mode: "active"
+    adaptive-auto: true
+    switch-cost-enabled: true
+    hierarchical-health-check: true
+    adaptive-observe-rounds: 3
+    adaptive-success-threshold: 55
+    adaptive-failure-threshold: 35
+    adaptive-cooldown-sec: 180
+    adaptive-stage-cooldown-sec: 900
+    switch-cost-base: 3
+    switch-cost-delay-factor: 0.003
+    hierarchical-timeout: 3000
+    hierarchical-jitter: 80
+    hierarchical-fail-streak: 2
+    routing-owner: "nodeprofile"
+    mode: "coordinator"
+  - name: "Gemini"
+    type: "url-test"
+    icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png"
+    use:
+      - "组合机场"
+      - "Matcha台湾家宽经台湾"
+      - "自建台北2SS经台湾"
+      - "自建洛杉矶SS经台湾"
+      - "Matcha台湾家宽经香港"
+      - "自建台北2SS经香港"
+      - "自建洛杉矶SS经香港"
+      - "Matcha台湾家宽经日本"
+      - "自建台北2SS经日本"
+      - "自建洛杉矶SS经日本"
+      - "Matcha台湾家宽经韩国"
+      - "自建台北2SS经韩国"
+      - "自建洛杉矶SS经韩国"
+      - "Matcha台湾家宽经新加坡"
+      - "自建台北2SS经新加坡"
+      - "自建洛杉矶SS经新加坡"
+      - "Matcha台湾家宽经台北2"
+    filter: "(?i)(台湾|台北|Taiwan|(?<![A-Za-z])TW(?![A-Za-z])|日本|Japan|(?<![A-Za-z])JP(?![A-Za-z])|韩国|Korea|(?<![A-Za-z])KR(?![A-Za-z])|新加坡|Singapore|(?<![A-Za-z])SG(?![A-Za-z])|美国|洛杉矶|(?<![A-Za-z])US)"
+    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来))"
+    empty-fallback: "REJECT"
+    url: "https://gemini.google.com"
+    urls:
+      - url: "https://gemini.google.com"
+        weight: 0.5
+        expected-status: "200/301/302"
+      - url: "https://gemini.google.com/"
+        weight: 0.2
+        expected-status: "200"
+        expected-body: ",2,1,200,\"(?!CHN|HKG|MAC)[A-Z]{3}\""
+        on-mismatch: "reject"
+      - url: "https://gemini.google.com/app"
+        weight: 0.3
+        expected-status: "200/301/302"
+    interval: 300
+    tolerance: 60
+    adaptive-cooldown-sec: 60
+    adaptive-stage-cooldown-sec: 300
+    lazy: false
+    adaptive-heavy: true
+    adaptive-mode: "active"
+    adaptive-auto: true
+    switch-cost-enabled: true
+    hierarchical-health-check: true
+    adaptive-observe-rounds: 3
+    adaptive-success-threshold: 55
+    adaptive-failure-threshold: 35
+    switch-cost-base: 3
+    switch-cost-delay-factor: 0.003
+    hierarchical-timeout: 3000
+    hierarchical-jitter: 80
+    hierarchical-fail-streak: 2
+    routing-owner: "nodeprofile"
+    mode: "coordinator"
+  - name: "Claude"
+    type: "url-test"
+    icon: "https://www.google.com/s2/favicons?domain=claude.ai&sz=128"
+    use:
+      - "组合机场"
+      - "Matcha台湾家宽经台湾"
+      - "自建台北2SS经台湾"
+      - "自建洛杉矶SS经台湾"
+      - "Matcha台湾家宽经香港"
+      - "自建台北2SS经香港"
+      - "自建洛杉矶SS经香港"
+      - "Matcha台湾家宽经日本"
+      - "自建台北2SS经日本"
+      - "自建洛杉矶SS经日本"
+      - "Matcha台湾家宽经韩国"
+      - "自建台北2SS经韩国"
+      - "自建洛杉矶SS经韩国"
+      - "Matcha台湾家宽经新加坡"
+      - "自建台北2SS经新加坡"
+      - "自建洛杉矶SS经新加坡"
+      - "Matcha台湾家宽经台北2"
+      - "多宝台湾住宅经台湾"
+      - "多宝台湾住宅经香港"
+      - "多宝台湾住宅经日本"
+      - "多宝台湾住宅经韩国"
+      - "多宝台湾住宅经新加坡"
+      - "多宝台湾住宅经台北2"
+      - "厚道台湾家宽经日本"
+      - "厚道台湾家宽经新加坡"
+      - "厚道台湾家宽直连"
+    filter: "^(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$|中转·[^·-]+-(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$))"
+    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来|星链))"
+    empty-fallback: "REJECT"
+    url: "https://api.anthropic.com"
+    urls:
+      - url: "https://api.anthropic.com"
+        weight: 0.6
+        expected-status: "200/301/302/307/308/404"
+      - url: "https://claude.ai"
+        weight: 0.2
+        expected-status: "200/301/302/307/308/403"
+      - url: "https://claude.ai/cdn-cgi/trace"
+        weight: 0.2
+        expected-status: "200"
+        expected-body: "(?m)^loc=TW$"
+        on-mismatch: "reject"
+        observe:
+          colo: "(?m)^colo=([A-Z]+)$"
+          ip: "(?m)^ip=(\\S+)$"
+          loc: "(?m)^loc=([A-Z]{2})$"
+      - url: "https://sg.ipapi.is/?key={secret:ipapi}"
+        weight: 0.2
+        expected-status: "200"
+        unavailable-status: "403/429"
+        expected-body: "^(?=[\\s\\S]*\"is_datacenter\":\\s*false)(?=[\\s\\S]*\"is_vpn\":\\s*false)(?=[\\s\\S]*\"is_proxy\":\\s*false)(?=[\\s\\S]*\"is_abuser\":\\s*false)(?=[\\s\\S]*\"company\":\\s*\\{[^{}]*\"type\":\\s*\"isp\")"
+        on-mismatch: "reject"
+        mismatch-fallback: "^(?:中转·[^·-]+-)?自建·台北2·"
+        observe:
+          datacenter: "\"is_datacenter\":\\s*(true|false)"
+          type: "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\""
+        backup:
+          url: "https://my.ippure.com/v1/info"
+          expected-status: "200"
+          unavailable-status: "403/429"
+          expected-body: "\"isResidential\":\\s*true"
+          observe:
+            residential: "\"isResidential\":\\s*(true|false)"
+            risk: "\"fraudScore\":\\s*(\\d+)"
+      - url: "https://my.ippure.com/v1/info"
+        weight: 0.2
+        expected-status: "200"
+        unavailable-status: "403/429"
+        expected-body: "\"fraudScore\":\\s*[0-9](?![0-9])"
+        on-mismatch: "reject"
+        mismatch-fallback: "^(?:中转·[^·-]+-)?自建·台北2·"
+        observe:
+          risk: "\"fraudScore\":\\s*(\\d+)"
+    interval: 300
+    tolerance: 60
+    adaptive-cooldown-sec: 60
+    adaptive-stage-cooldown-sec: 300
+    lazy: false
+    adaptive-heavy: true
+    adaptive-mode: "active"
+    adaptive-auto: true
+    switch-cost-enabled: true
+    hierarchical-health-check: true
+    adaptive-observe-rounds: 3
+    adaptive-success-threshold: 55
+    adaptive-failure-threshold: 35
+    switch-cost-base: 3
+    switch-cost-delay-factor: 0.003
+    hierarchical-timeout: 3000
+    hierarchical-jitter: 80
+    hierarchical-fail-streak: 2
+    routing-owner: "nodeprofile"
+    mode: "coordinator"
+  - name: "跳板·台湾"
+    type: "fallback"
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='rgb(30,136,229)' d='M18 11h-3.18C14.4 9.84 13.3 9 12 9s-2.4.84-2.82 2H6c-.33 0-2-.1-2-2V8c0-1.83 1.54-2 2-2h10.18C16.6 7.16 17.7 8 19 8a3 3 0 0 0 3-3a3 3 0 0 0-3-3c-1.3 0-2.4.84-2.82 2H6C4.39 4 2 5.06 2 8v1c0 2.94 2.39 4 4 4h3.18c.42 1.16 1.52 2 2.82 2s2.4-.84 2.82-2H18c.33 0 2 .1 2 2v1c0 1.83-1.54 2-2 2H7.82C7.4 16.84 6.3 16 5 16a3 3 0 0 0-3 3a3 3 0 0 0 3 3c1.3 0 2.4-.84 2.82-2H18c1.61 0 4-1.07 4-4v-1c0-2.93-2.39-4-4-4m1-7a1 1 0 0 1 1 1a1 1 0 0 1-1 1a1 1 0 0 1-1-1a1 1 0 0 1 1-1M5 20a1 1 0 0 1-1-1a1 1 0 0 1 1-1a1 1 0 0 1 1 1a1 1 0 0 1-1 1'/></svg>"
+    use:
+      - "组合机场"
+    filter: "🇹🇼|台湾|(?<![A-Za-z])TW(?![A-Za-z])"
+    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    score-based: true
+    url: "https://www.gstatic.com/generate_204"
+    expected-status: "204"
+    interval: 120
+    lazy: false
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+  - name: "跳板·香港"
+    type: "fallback"
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='rgb(30,136,229)' d='M18 11h-3.18C14.4 9.84 13.3 9 12 9s-2.4.84-2.82 2H6c-.33 0-2-.1-2-2V8c0-1.83 1.54-2 2-2h10.18C16.6 7.16 17.7 8 19 8a3 3 0 0 0 3-3a3 3 0 0 0-3-3c-1.3 0-2.4.84-2.82 2H6C4.39 4 2 5.06 2 8v1c0 2.94 2.39 4 4 4h3.18c.42 1.16 1.52 2 2.82 2s2.4-.84 2.82-2H18c.33 0 2 .1 2 2v1c0 1.83-1.54 2-2 2H7.82C7.4 16.84 6.3 16 5 16a3 3 0 0 0-3 3a3 3 0 0 0 3 3c1.3 0 2.4-.84 2.82-2H18c1.61 0 4-1.07 4-4v-1c0-2.93-2.39-4-4-4m1-7a1 1 0 0 1 1 1a1 1 0 0 1-1 1a1 1 0 0 1-1-1a1 1 0 0 1 1-1M5 20a1 1 0 0 1-1-1a1 1 0 0 1 1-1a1 1 0 0 1 1 1a1 1 0 0 1-1 1'/></svg>"
+    use:
+      - "组合机场"
+    filter: "🇭🇰|香港|(?<![A-Za-z｜])HK(?![A-Za-z｜])"
+    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    score-based: true
+    url: "https://www.gstatic.com/generate_204"
+    expected-status: "204"
+    interval: 120
+    lazy: false
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+  - name: "跳板·日本"
+    type: "fallback"
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='rgb(30,136,229)' d='M18 11h-3.18C14.4 9.84 13.3 9 12 9s-2.4.84-2.82 2H6c-.33 0-2-.1-2-2V8c0-1.83 1.54-2 2-2h10.18C16.6 7.16 17.7 8 19 8a3 3 0 0 0 3-3a3 3 0 0 0-3-3c-1.3 0-2.4.84-2.82 2H6C4.39 4 2 5.06 2 8v1c0 2.94 2.39 4 4 4h3.18c.42 1.16 1.52 2 2.82 2s2.4-.84 2.82-2H18c.33 0 2 .1 2 2v1c0 1.83-1.54 2-2 2H7.82C7.4 16.84 6.3 16 5 16a3 3 0 0 0-3 3a3 3 0 0 0 3 3c1.3 0 2.4-.84 2.82-2H18c1.61 0 4-1.07 4-4v-1c0-2.93-2.39-4-4-4m1-7a1 1 0 0 1 1 1a1 1 0 0 1-1 1a1 1 0 0 1-1-1a1 1 0 0 1 1-1M5 20a1 1 0 0 1-1-1a1 1 0 0 1 1-1a1 1 0 0 1 1 1a1 1 0 0 1-1 1'/></svg>"
+    use:
+      - "组合机场"
+    filter: "🇯🇵|日本|(?<![A-Za-z])JP(?![A-Za-z])"
+    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    score-based: true
+    url: "https://www.gstatic.com/generate_204"
+    expected-status: "204"
+    interval: 120
+    lazy: false
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+  - name: "跳板·韩国"
+    type: "fallback"
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='rgb(30,136,229)' d='M18 11h-3.18C14.4 9.84 13.3 9 12 9s-2.4.84-2.82 2H6c-.33 0-2-.1-2-2V8c0-1.83 1.54-2 2-2h10.18C16.6 7.16 17.7 8 19 8a3 3 0 0 0 3-3a3 3 0 0 0-3-3c-1.3 0-2.4.84-2.82 2H6C4.39 4 2 5.06 2 8v1c0 2.94 2.39 4 4 4h3.18c.42 1.16 1.52 2 2.82 2s2.4-.84 2.82-2H18c.33 0 2 .1 2 2v1c0 1.83-1.54 2-2 2H7.82C7.4 16.84 6.3 16 5 16a3 3 0 0 0-3 3a3 3 0 0 0 3 3c1.3 0 2.4-.84 2.82-2H18c1.61 0 4-1.07 4-4v-1c0-2.93-2.39-4-4-4m1-7a1 1 0 0 1 1 1a1 1 0 0 1-1 1a1 1 0 0 1-1-1a1 1 0 0 1 1-1M5 20a1 1 0 0 1-1-1a1 1 0 0 1 1-1a1 1 0 0 1 1 1a1 1 0 0 1-1 1'/></svg>"
+    use:
+      - "组合机场"
+    filter: "🇰🇷|韩国|(?<![A-Za-z])KR(?![A-Za-z])"
+    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    score-based: true
+    url: "https://www.gstatic.com/generate_204"
+    expected-status: "204"
+    interval: 120
+    lazy: false
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+  - name: "跳板·新加坡"
+    type: "fallback"
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='rgb(30,136,229)' d='M18 11h-3.18C14.4 9.84 13.3 9 12 9s-2.4.84-2.82 2H6c-.33 0-2-.1-2-2V8c0-1.83 1.54-2 2-2h10.18C16.6 7.16 17.7 8 19 8a3 3 0 0 0 3-3a3 3 0 0 0-3-3c-1.3 0-2.4.84-2.82 2H6C4.39 4 2 5.06 2 8v1c0 2.94 2.39 4 4 4h3.18c.42 1.16 1.52 2 2.82 2s2.4-.84 2.82-2H18c.33 0 2 .1 2 2v1c0 1.83-1.54 2-2 2H7.82C7.4 16.84 6.3 16 5 16a3 3 0 0 0-3 3a3 3 0 0 0 3 3c1.3 0 2.4-.84 2.82-2H18c1.61 0 4-1.07 4-4v-1c0-2.93-2.39-4-4-4m1-7a1 1 0 0 1 1 1a1 1 0 0 1-1 1a1 1 0 0 1-1-1a1 1 0 0 1 1-1M5 20a1 1 0 0 1-1-1a1 1 0 0 1 1-1a1 1 0 0 1 1 1a1 1 0 0 1-1 1'/></svg>"
+    use:
+      - "组合机场"
+    filter: "🇸🇬|新加坡|(?<![A-Za-z])SG(?![A-Za-z])"
+    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    score-based: true
+    url: "https://www.gstatic.com/generate_204"
+    expected-status: "204"
+    interval: 120
+    lazy: false
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+  - name: "跳板·台北2"
+    type: "fallback"
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='rgb(30,136,229)' d='M18 11h-3.18C14.4 9.84 13.3 9 12 9s-2.4.84-2.82 2H6c-.33 0-2-.1-2-2V8c0-1.83 1.54-2 2-2h10.18C16.6 7.16 17.7 8 19 8a3 3 0 0 0 3-3a3 3 0 0 0-3-3c-1.3 0-2.4.84-2.82 2H6C4.39 4 2 5.06 2 8v1c0 2.94 2.39 4 4 4h3.18c.42 1.16 1.52 2 2.82 2s2.4-.84 2.82-2H18c.33 0 2 .1 2 2v1c0 1.83-1.54 2-2 2H7.82C7.4 16.84 6.3 16 5 16a3 3 0 0 0-3 3a3 3 0 0 0 3 3c1.3 0 2.4-.84 2.82-2H18c1.61 0 4-1.07 4-4v-1c0-2.93-2.39-4-4-4m1-7a1 1 0 0 1 1 1a1 1 0 0 1-1 1a1 1 0 0 1-1-1a1 1 0 0 1 1-1M5 20a1 1 0 0 1-1-1a1 1 0 0 1 1-1a1 1 0 0 1 1 1a1 1 0 0 1-1 1'/></svg>"
+    use:
+      - "组合机场"
+    filter: "^自建·台北2·(Reality|HY2)$"
+    score-based: true
+    url: "https://www.gstatic.com/generate_204"
+    expected-status: "204"
+    interval: 120
+    lazy: false
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+  - name: "ChatGPT"
+    type: "url-test"
+    icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/OpenAI.png"
+    use:
+      - "组合机场"
+      - "Matcha台湾家宽经台湾"
+      - "自建台北2SS经台湾"
+      - "自建洛杉矶SS经台湾"
+      - "Matcha台湾家宽经香港"
+      - "自建台北2SS经香港"
+      - "自建洛杉矶SS经香港"
+      - "Matcha台湾家宽经日本"
+      - "自建台北2SS经日本"
+      - "自建洛杉矶SS经日本"
+      - "Matcha台湾家宽经韩国"
+      - "自建台北2SS经韩国"
+      - "自建洛杉矶SS经韩国"
+      - "Matcha台湾家宽经新加坡"
+      - "自建台北2SS经新加坡"
+      - "自建洛杉矶SS经新加坡"
+      - "Matcha台湾家宽经台北2"
+      - "多宝台湾住宅经台湾"
+      - "多宝台湾住宅经香港"
+      - "多宝台湾住宅经日本"
+      - "多宝台湾住宅经韩国"
+      - "多宝台湾住宅经新加坡"
+      - "多宝台湾住宅经台北2"
+      - "厚道台湾家宽经日本"
+      - "厚道台湾家宽经新加坡"
+      - "厚道台湾家宽直连"
+    filter: "^(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$|中转·[^·-]+-(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$))"
+    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来|星链))"
+    empty-fallback: "REJECT"
+    url: "https://chatgpt.com/api/auth/session"
+    urls:
+      - url: "https://chatgpt.com/api/auth/session"
+        weight: 0.7
+        expected-status: "200/301/302/307/308/403"
+      - url: "https://api.openai.com"
+        weight: 0.3
+        expected-status: "200/301/302/307/308/401/421"
+      - url: "https://chatgpt.com/cdn-cgi/trace"
+        weight: 0.2
+        expected-status: "200"
+        expected-body: "(?m)^loc=TW$"
+        on-mismatch: "reject"
+    interval: 300
+    tolerance: 60
+    adaptive-cooldown-sec: 60
+    adaptive-stage-cooldown-sec: 300
+    lazy: false
+    adaptive-heavy: true
+    adaptive-mode: "active"
+    adaptive-auto: true
+    switch-cost-enabled: true
+    hierarchical-health-check: true
+    adaptive-observe-rounds: 3
+    adaptive-success-threshold: 55
+    adaptive-failure-threshold: 35
+    switch-cost-base: 3
+    switch-cost-delay-factor: 0.003
+    hierarchical-timeout: 3000
+    hierarchical-jitter: 80
+    hierarchical-fail-streak: 2
+    routing-owner: "nodeprofile"
+    mode: "coordinator"
+  - name: "Muse"
+    type: "url-test"
+    icon: "https://www.google.com/s2/favicons?domain=muse.ai&sz=128"
+    use:
+      - "组合机场"
+      - "Matcha台湾家宽经台湾"
+      - "自建台北2SS经台湾"
+      - "自建洛杉矶SS经台湾"
+      - "Matcha台湾家宽经香港"
+      - "自建台北2SS经香港"
+      - "自建洛杉矶SS经香港"
+      - "Matcha台湾家宽经日本"
+      - "自建台北2SS经日本"
+      - "自建洛杉矶SS经日本"
+      - "Matcha台湾家宽经韩国"
+      - "自建台北2SS经韩国"
+      - "自建洛杉矶SS经韩国"
+      - "Matcha台湾家宽经新加坡"
+      - "自建台北2SS经新加坡"
+      - "自建洛杉矶SS经新加坡"
+      - "Matcha台湾家宽经台北2"
+    filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(美国|🇺🇸|(?<![A-Za-z])US|(?<![A-Za-z])LAX(?![A-Za-z])|洛杉矶|圣何塞|硅谷|西雅图|拉斯维加斯|凤凰城|达拉斯|休斯敦|芝加哥|纽约|迈阿密))"
+    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来))"
+    empty-fallback: "REJECT"
+    url: "https://muse.ai"
+    urls:
+      - url: "https://muse.ai"
+        weight: 0.6
+        expected-status: "200/301/302/307/308"
+      - url: "https://agent.meta.ai"
+        weight: 0.2
+        expected-status: "200/301/302/307/308"
+      - url: "https://www.instagram.com/"
+        weight: 0.2
+        expected-status: "200"
+        expected-body: "\"PolarisSiteData\",\\[\\],\\{\"country_code\":\"US\""
+        on-mismatch: "reject"
+    interval: 300
+    tolerance: 60
+    adaptive-cooldown-sec: 60
+    adaptive-stage-cooldown-sec: 300
+    lazy: false
+    adaptive-heavy: true
+    adaptive-mode: "active"
+    adaptive-auto: true
+    switch-cost-enabled: true
+    hierarchical-health-check: true
+    adaptive-observe-rounds: 3
+    adaptive-success-threshold: 55
+    adaptive-failure-threshold: 35
+    switch-cost-base: 3
+    switch-cost-delay-factor: 0.003
+    hierarchical-timeout: 3000
+    hierarchical-jitter: 80
+    hierarchical-fail-streak: 2
+    routing-owner: "nodeprofile"
+    mode: "coordinator"
+  - name: "Telegram"
+    type: "url-test"
+    icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Telegram.png"
+    use:
+      - "组合机场"
+      - "Matcha台湾家宽经台湾"
+      - "自建台北2SS经台湾"
+      - "自建洛杉矶SS经台湾"
+      - "Matcha台湾家宽经香港"
+      - "自建台北2SS经香港"
+      - "自建洛杉矶SS经香港"
+      - "Matcha台湾家宽经日本"
+      - "自建台北2SS经日本"
+      - "自建洛杉矶SS经日本"
+      - "Matcha台湾家宽经韩国"
+      - "自建台北2SS经韩国"
+      - "自建洛杉矶SS经韩国"
+      - "Matcha台湾家宽经新加坡"
+      - "自建台北2SS经新加坡"
+      - "自建洛杉矶SS经新加坡"
+      - "Matcha台湾家宽经台北2"
+    empty-fallback: "REJECT"
+    filter: "^(?!.*(俄罗斯|Russia|RU)).*"
+    url: "https://api.telegram.org"
+    urls:
+      - url: "https://api.telegram.org"
+        weight: 0.6
+        expected-status: "200/301/302/307/308"
+      - url: "https://web.telegram.org"
+        weight: 0.4
+        expected-status: "200/301/302/307/308"
+    interval: 600
+    tolerance: 80
+    lazy: true
+    adaptive-heavy: true
+    adaptive-mode: "active"
+    adaptive-auto: true
+    switch-cost-enabled: true
+    hierarchical-health-check: true
+    adaptive-observe-rounds: 3
+    adaptive-success-threshold: 55
+    adaptive-failure-threshold: 35
+    adaptive-cooldown-sec: 180
+    adaptive-stage-cooldown-sec: 900
+    switch-cost-base: 3
+    switch-cost-delay-factor: 0.003
+    hierarchical-timeout: 3000
+    hierarchical-jitter: 80
+    hierarchical-fail-streak: 2
+    routing-owner: "nodeprofile"
+    mode: "coordinator"
+  - name: "国内"
+    type: "select"
+    icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/CN.png"
+    proxies:
+      - "DIRECT"
+      - "自动选择"
+    adaptive-heavy: true
+  - name: "订阅拉取"
+    type: "fallback"
+    use:
+      - "组合机场"
+      - "自建台北2SS经台湾"
+      - "自建台北2SS经香港"
+      - "自建台北2SS经日本"
+      - "自建台北2SS经韩国"
+      - "自建台北2SS经新加坡"
+    filter: "^(自建·台北2·Reality|中转·[^·-]+-自建·台北2·SS)$"
+    score-based: true
+    url: "https://www.gstatic.com/generate_204"
+    expected-status: "204"
+    interval: 120
+    lazy: false
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+  - name: "地区一致"
+    type: "select"
+    use:
+      - "组合机场"
+    filter: "^(悦·🇺🇸美国(2|AI解锁2💎|专属2💎|家宽2💎)|Matcha·🇺🇸美国US 0[1-4]|Matcha·🇹🇼台湾TW 0[34]|自建·(台北2|洛杉矶)·Reality)$"
+    empty-fallback: "REJECT"
+    adaptive-heavy: true
+rule-providers: {}
+rules:
+  - "NODE-SERVER,self,DIRECT"
+  - "DOMAIN-SUFFIX,boundaryai.com,DIRECT"
+  - "DOMAIN-SUFFIX,boundaryai.cn,DIRECT"
+  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
+  - "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve"
+  - "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve"
+  - "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"
+  - "IP-CIDR,224.0.0.0/4,DIRECT,no-resolve"
+  - "IP-CIDR,255.255.255.255/32,DIRECT,no-resolve"
+  - "GEOIP,PRIVATE,DIRECT,no-resolve"
+  - "DOMAIN,sso.yuetoto.com,订阅拉取"
+  - "DOMAIN-SUFFIX,lan,DIRECT"
+  - "DOMAIN-SUFFIX,local,DIRECT"
+  - "DOMAIN-SUFFIX,home.arpa,DIRECT"
+  - "DOMAIN-SUFFIX,yfjc.xyz,DIRECT"
+  - "DOMAIN-SUFFIX,xmsl.org,DIRECT"
+  - "DOMAIN-SUFFIX,1huanlesap02.top,DIRECT"
+  - "DOMAIN,www.autodesk.com,自动选择"
+  - "DOMAIN-SUFFIX,autodesk.com,DIRECT"
+  - "DOMAIN-SUFFIX,autodesk.io,DIRECT"
+  - "DOMAIN-SUFFIX,autodesk360.com,DIRECT"
+  - "DOMAIN,ipv6.msftconnecttest.com,REJECT"
+  - "DOMAIN,ipv6.msftncsi.com,REJECT"
+  - "DOMAIN-SUFFIX,msftconnecttest.com,DIRECT"
+  - "DOMAIN-SUFFIX,msftncsi.com,DIRECT"
+  - "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT"
+  - "IP-CIDR,160.79.104.0/23,Claude,no-resolve"
+  - "IP-CIDR,153.61.224.0/22,Claude,no-resolve"
+  - "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve"
+  - "IP-CIDR,8.231.32.0/20,Claude,no-resolve"
+  - "IP-CIDR,8.234.3.0/24,Claude,no-resolve"
+  - "IP-CIDR,8.234.4.0/22,Claude,no-resolve"
+  - "IP-CIDR,8.234.32.0/19,Claude,no-resolve"
+  - "IP-CIDR,8.237.160.0/19,Claude,no-resolve"
+  - "IP-CIDR,34.1.16.0/20,Claude,no-resolve"
+  - "IP-CIDR,34.4.102.0/23,Claude,no-resolve"
+  - "IP-CIDR,34.113.0.0/16,Claude,no-resolve"
+  - "IP-CIDR,34.127.160.0/20,Claude,no-resolve"
+  - "IP-CIDR,34.144.176.0/20,Claude,no-resolve"
+  - "IP-CIDR,34.152.112.0/20,Claude,no-resolve"
+  - "IP-CIDR,34.153.16.0/20,Claude,no-resolve"
+  - "IP-CIDR,34.157.32.0/22,Claude,no-resolve"
+  - "IP-CIDR,34.157.160.0/22,Claude,no-resolve"
+  - "IP-CIDR,34.162.0.0/16,Claude,no-resolve"
+  - "IP-CIDR,34.183.184.0/21,Claude,no-resolve"
+  - "IP-CIDR,34.184.184.0/21,Claude,no-resolve"
+  - "IP-CIDR,34.186.224.0/19,Claude,no-resolve"
+  - "IP-CIDR,136.79.128.0/17,Claude,no-resolve"
+  - "IP-CIDR,136.83.0.0/18,Claude,no-resolve"
+  - "AND,((NETWORK,UDP),(DST-PORT,3478-3497/19302-19309)),自动选择"
+  - "AND,((NETWORK,UDP),(DST-PORT,3478-3497/19302-19309)),REJECT"
+  - "DOMAIN,gia.jd.com,国内"
+  - "GEOSITE,category-ads-all,REJECT"
+  - "DOMAIN-SUFFIX,tracking.miui.com,REJECT"
+  - "DOMAIN-SUFFIX,grok.com,Claude"
+  - "DOMAIN-SUFFIX,gemini.google.com,Gemini"
+  - "DOMAIN-SUFFIX,bard.google.com,Gemini"
+  - "DOMAIN,gemini.google.com,Gemini"
+  - "DOMAIN,bard.google.com,Gemini"
+  - "DOMAIN,generativelanguage.googleapis.com,Gemini"
+  - "DOMAIN-SUFFIX,aiplatform.googleapis.com,Gemini"
+  - "DOMAIN,oauth2.googleapis.com,Gemini"
+  - "DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,Gemini"
+  - "DOMAIN-SUFFIX,opa-pa.googleapis.com,Gemini"
+  - "DOMAIN-SUFFIX,waa-pa.googleapis.com,Gemini"
+  - "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,Gemini"
+  - "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,Gemini"
+  - "DOMAIN-SUFFIX,antigravity-unleash.goog,Gemini"
+  - "DOMAIN-KEYWORD,antigravity-auto-updater,Gemini"
+  - "DOMAIN-SUFFIX,client-channel.google.com,Gemini"
+  - "DOMAIN-SUFFIX,assistant.google.com,Gemini"
+  - "DOMAIN-SUFFIX,ai.google.com,Gemini"
+  - "DOMAIN-SUFFIX,aistudio.google.com,Gemini"
+  - "DOMAIN-SUFFIX,makersuite.google.com,Gemini"
+  - "DOMAIN,ohttp-relay-safebrowsing-chrome.google.fastly-edge.com,Gemini"
+  - "DOMAIN-SUFFIX,googleapis.cn,Gemini"
+  - "DOMAIN-SUFFIX,deepmind.com,Gemini"
+  - "DOMAIN-SUFFIX,deepmind.google,Gemini"
+  - "DOMAIN-SUFFIX,openai.com,ChatGPT"
+  - "DOMAIN-SUFFIX,chatgpt.com,ChatGPT"
+  - "DOMAIN-SUFFIX,oaistatic.com,ChatGPT"
+  - "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT"
+  - "DOMAIN-SUFFIX,sora.com,ChatGPT"
+  - "DOMAIN-SUFFIX,anthropic.com,Claude"
+  - "DOMAIN-SUFFIX,claude.ai,Claude"
+  - "DOMAIN-SUFFIX,platform.claude.com,Claude"
+  - "DOMAIN-SUFFIX,claudeapi.com,Claude"
+  - "DOMAIN-SUFFIX,claudeapp.com,Claude"
+  - "DOMAIN-SUFFIX,claudepro.com,Claude"
+  - "DOMAIN-SUFFIX,claude.com,Claude"
+  - "DOMAIN-SUFFIX,mcp.exa.ai,Claude"
+  - "DOMAIN-SUFFIX,intercom.io,Claude"
+  - "DOMAIN-SUFFIX,intercomassets.com,Claude"
+  - "DOMAIN-SUFFIX,intercomcdn.com,Claude"
+  - "DOMAIN-SUFFIX,statsig.com,Claude"
+  - "DOMAIN-SUFFIX,statsigapi.net,Claude"
+  - "DOMAIN-SUFFIX,hcaptcha.com,Claude"
+  - "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude"
+  - "DOMAIN-SUFFIX,claudeusercontent.com,Claude"
+  - "DOMAIN-SUFFIX,claudemcpcontent.com,Claude"
+  - "DOMAIN-SUFFIX,claudemcpclient.com,Claude"
+  - "DOMAIN-SUFFIX,claude.site,Claude"
+  - "DOMAIN-SUFFIX,claude.app,Claude"
+  - "DOMAIN-SUFFIX,claude.new,Claude"
+  - "DOMAIN-SUFFIX,claude.dev,Claude"
+  - "DOMAIN-SUFFIX,clau.de,Claude"
+  - "DOMAIN-SUFFIX,anthropic.dev,Claude"
+  - "DOMAIN,browser-intake-us5-datadoghq.com,Claude"
+  - "DOMAIN,http-intake.logs.us5.datadoghq.com,Claude"
+  - "DOMAIN-SUFFIX,intercom-sheets.com,Claude"
+  - "GEOSITE,anthropic,Claude"
+  - "DOMAIN,anthropic.gallery.vsassets.io,Claude"
+  - "DOMAIN,anthropic.gallerycdn.vsassets.io,Claude"
+  - "DOMAIN-SUFFIX,outlook.com,Claude"
+  - "DOMAIN-SUFFIX,outlook.office.com,Claude"
+  - "DOMAIN-SUFFIX,outlook.office365.com,Claude"
+  - "DOMAIN-SUFFIX,outlook.live.com,Claude"
+  - "DOMAIN-SUFFIX,outlook.live.net,Claude"
+  - "DOMAIN-SUFFIX,outlook.cloud.microsoft,Claude"
+  - "DOMAIN-SUFFIX,hotmail.com,Claude"
+  - "DOMAIN,smtp.office365.com,Claude"
+  - "DOMAIN,substrate.office.com,Claude"
+  - "DOMAIN,login.live.com,Claude"
+  - "DOMAIN,login.microsoftonline.com,Claude"
+  - "DOMAIN-SUFFIX,muse.ai,Muse"
+  - "DOMAIN-SUFFIX,museai.com,Muse"
+  - "DOMAIN-SUFFIX,meta.ai,Muse"
+  - "DOMAIN-SUFFIX,auth.meta.com,Muse"
+  - "DOMAIN-SUFFIX,fbcdn.net,Muse"
+  - "DOMAIN-SUFFIX,facebook.com,Muse"
+  - "DOMAIN-SUFFIX,instagram.com,Muse"
+  - "DOMAIN-SUFFIX,hatch.club,Muse"
+  - "DOMAIN-SUFFIX,ecto1.ai,Muse"
+  - "GEOSITE,openai,ChatGPT"
+  - "DOMAIN,cn.bing.com,DIRECT"
+  - "DOMAIN-SUFFIX,bing.com,自动选择"
+  - "DOMAIN-SUFFIX,copilot.microsoft.com,自动选择"
+  - "DOMAIN-SUFFIX,cursor.com,ChatGPT"
+  - "DOMAIN-SUFFIX,withcursor.com,ChatGPT"
+  - "DOMAIN-SUFFIX,cursor.sh,ChatGPT"
+  - "DOMAIN,api.cursor.sh,ChatGPT"
+  - "DOMAIN,api2.cursor.sh,ChatGPT"
+  - "DOMAIN,www.cursor.com,ChatGPT"
+  - "DOMAIN-SUFFIX,copilot.github.com,自动选择"
+  - "DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,自动选择"
+  - "DOMAIN-SUFFIX,githubcopilot.com,自动选择"
+  - "DOMAIN,api.githubcopilot.com,自动选择"
+  - "GEOSITE,github,自动选择"
+  - "GEOSITE,youtube,Gemini"
+  - "GEOSITE,google,Gemini"
+  - "GEOSITE,category-scholar-!cn,自动选择"
+  - "DOMAIN-SUFFIX,1145145.com,DIRECT"
+  - "DOMAIN-SUFFIX,stackoverflow.com,自动选择"
+  - "DOMAIN-SUFFIX,stackexchange.com,自动选择"
+  - "DOMAIN-SUFFIX,npmjs.com,自动选择"
+  - "DOMAIN-SUFFIX,pypi.org,自动选择"
+  - "DOMAIN-SUFFIX,docker.io,自动选择"
+  - "DOMAIN-SUFFIX,docker.com,自动选择"
+  - "DOMAIN-SUFFIX,windowsupdate.com,DIRECT"
+  - "DOMAIN-SUFFIX,update.microsoft.com,DIRECT"
+  - "DOMAIN-SUFFIX,delivery.mp.microsoft.com,DIRECT"
+  - "DOMAIN-SUFFIX,dl.delivery.mp.microsoft.com,DIRECT"
+  - "DOMAIN-SUFFIX,tlu.dl.delivery.mp.microsoft.com,DIRECT"
+  - "GEOSITE,microsoft,自动选择"
+  - "GEOSITE,apple,DIRECT"
+  - "DOMAIN-SUFFIX,steamserver.net,DIRECT"
+  - "DOMAIN-SUFFIX,steamcontent.com,DIRECT"
+  - "DOMAIN-SUFFIX,steamstatic.com,DIRECT"
+  - "DOMAIN-SUFFIX,epicgames.com,DIRECT"
+  - "DOMAIN-SUFFIX,bambulab.com,DIRECT"
+  - "DOMAIN-SUFFIX,bambulab.cn,DIRECT"
+  - "DOMAIN-SUFFIX,bambulab.co,DIRECT"
+  - "GEOSITE,tiktok,Gemini"
+  - "GEOSITE,telegram,Telegram"
+  - "GEOIP,telegram,Telegram,no-resolve"
+  - "GEOSITE,category-communication,自动选择"
+  - "DOMAIN-SUFFIX,speedtest.net,DIRECT"
+  - "DOMAIN-SUFFIX,ookla.com,DIRECT"
+  - "DOMAIN-SUFFIX,fast.com,自动选择"
+  - "DST-PORT,123,DIRECT"
+  - "DST-PORT,137,DIRECT"
+  - "DST-PORT,138,DIRECT"
+  - "DST-PORT,139,DIRECT"
+  - "DST-PORT,5353,DIRECT"
+  - "DOMAIN-SUFFIX,aws.amazon.com,自动选择"
+  - "DOMAIN-SUFFIX,amazon.com,国内"
+  - "DOMAIN-SUFFIX,media-amazon.com,国内"
+  - "DOMAIN-SUFFIX,ssl-images-amazon.com,国内"
+  - "DOMAIN-SUFFIX,images-amazon.com,国内"
+  - "DOMAIN-SUFFIX,payments-amazon.com,国内"
+  - "DOMAIN-SUFFIX,awswaf.com,国内"
+  - "GEOSITE,alibaba,国内"
+  - "GEOSITE,jd,国内"
+  - "GEOSITE,cn,国内"
+  - "GEOIP,cn,国内,no-resolve"
+  - "GEOSITE,geolocation-!cn,自动选择"
+  - "MATCH,自动选择"
+  - "MATCH,REJECT"

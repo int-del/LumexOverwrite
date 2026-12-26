@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
+import { buildRouter, routerConfig, ROUTER_FILE } from '../tools/build-router.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const fixture = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal-profile.json'), 'utf8'))
@@ -1137,4 +1138,37 @@ const IOS_EXPECTED_MEMBERS = {
     }
   }
   console.log(`[profile-test] ${relative}: OK (${groups.length} groups, ${rules.length} rules, ${ruleSets.size} rule-sets)`)
+}
+
+// 路由器的规则文件(RFC-038 §7):由电脑的覆写生成,路由器的内核自己来取。忘了重新生成,路由器就会停在旧规则上。
+{
+  const relative = 'Lumex/Router.yaml'
+  const source = fs.readFileSync(path.join(root, 'Lumex/Lumex_active.js'), 'utf8')
+  assert.equal(fs.readFileSync(ROUTER_FILE, 'utf8').replaceAll('\r\n', '\n'), buildRouter(source), `${relative}: out of date, run npm run build:router`)
+
+  const router = routerConfig(source)
+  const groups = new Map(router['proxy-groups'].map((group) => [group.name, group]))
+  const targets = new Set([...groups.keys(), 'DIRECT', 'REJECT', 'REJECT-DROP'])
+  for (const rule of router.rules) {
+    const target = rule.split(',').filter((part) => part !== 'no-resolve').at(-1)
+    assert(targets.has(target), `${relative}: rule points to a group the router does not have: ${rule}`)
+    assert(!/PROCESS-|IN-NAME|EMBY/.test(rule), `${relative}: PC-only rule leaked: ${rule}`)
+  }
+  assert.deepEqual(ipRulesWithoutNoResolve(router.rules), [], `${relative}: IP rules must be no-resolve`)
+  assertDnsLeakGuards(relative, router.dns)
+  assert(!('listen' in router.dns), `${relative}: the DNS listen address belongs to the router`)
+  for (const group of groups.values()) {
+    for (const name of [].concat(group.use ?? [])) {
+      assert(name in router['proxy-providers'], `${relative}: ${group.name} uses a missing provider ${name}`)
+    }
+    for (const name of group.proxies ?? []) {
+      assert(targets.has(name), `${relative}: ${group.name} lists a missing group ${name}`)
+    }
+    assert.equal(group.mode === 'coordinator', group.type === 'url-test', `${relative}: ${group.name} coordinator mark`)
+  }
+  // 自家节点最先;WebRTC 探测归自动选择,但排在 Claude 的语音地址段后面、国内规则前面
+  const at = (text) => router.rules.findIndex((rule) => rule.includes(text))
+  assert.equal(at('NODE-SERVER,self,DIRECT'), 0, `${relative}: own nodes must be matched first`)
+  assert(at('3478-3497') > at('IP-CIDR,136.83.0.0/18,Claude') && at('3478-3497') < at('DOMAIN,gia.jd.com,国内'), `${relative}: STUN rule position`)
+  console.log(`[profile-test] ${relative}: OK (${groups.size} groups, ${router.rules.length} rules)`)
 }

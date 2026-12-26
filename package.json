@@ -2,7 +2,8 @@
   "private": true,
   "scripts": {
     "test": "node tests/validate-profiles.mjs",
-    "build:manifest": "node tools/build-manifest.mjs"
+    "build:manifest": "node tools/build-manifest.mjs",
+    "build:router": "node tools/build-router.mjs"
   },
   "dependencies": {
     "js-yaml": "^4.1.1"
