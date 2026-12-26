@@ -92,7 +92,7 @@ function assertEmbyMembers(emby) {
 function assertAiGroupsAndRules(groups, rules) {
   const byName = Object.fromEntries(groups.map((group) => [group.name, group]))
   // V4.63:ChatGPT 与 Claude 同一套台湾出口——筛选、排除项、滤空拒绝与代理集都相同(V4.56~V4.62 两套各改各的,
-  // Matcha 改名后 ChatGPT 只剩台北2)。判据不同:Claude 另有家宽 / 风险判据。
+  // Matcha 改名后 ChatGPT 只剩台北2)。V4.77 起两组都要求低风险家宽、台北2 兜底。
   for (const key of ['filter', 'exclude-filter', 'empty-fallback', 'use']) {
     assert.deepEqual([].concat(byName.ChatGPT[key]), [].concat(byName.Claude[key]), `Lumex_active.js: ChatGPT ${key} must match Claude`)
   }
@@ -167,13 +167,14 @@ function assertAiGroupsAndRules(groups, rules) {
   assert.equal(gate['on-mismatch'], 'reject', 'Lumex_active.js: Gemini gate is strict (V4.38)')
   const gateRe = new RegExp(gate['expected-body'], 'u')
   for (const code of ['TWN', 'JPN', 'KOR', 'SGP', 'USA']) assert(gateRe.test(`x,2,1,200,"${code}"y`), `Lumex_active.js: Gemini gate must accept ${code}`)
-  for (const code of ['CHN', 'HKG', 'MAC']) assert(!gateRe.test(`x,2,1,200,"${code}"y`), `Lumex_active.js: Gemini gate must reject ${code}`)
+  // V4.77:后七个不在 Gemini 官方支持名单里
+  for (const code of ['CHN', 'HKG', 'MAC', 'IRN', 'RUS', 'BLR', 'CUB', 'PRK', 'SYR', 'AFG']) assert(!gateRe.test(`x,2,1,200,"${code}"y`), `Lumex_active.js: Gemini gate must reject ${code}`)
   // V4.39:每个 AI 组按该服务自己的判定。ChatGPT 看 chatgpt.com 前面的 Cloudflare,必须是台湾、严格(同 Claude)
   const strictGateOf = (name) => (byName[name].urls || []).filter((entry, i) => i >= 1 && entry['expected-body'])
   for (const [name, host] of [['ChatGPT', 'chatgpt.com'], ['Claude', 'claude.ai']]) {
     const [g, ...rest] = strictGateOf(name)
-    // V4.56 / V4.57:Claude 另有家宽判据与风险判据,排在地区判据之后(见 assertClaudeResidentialGate)。
-    assert(g && rest.length === (name === 'Claude' ? 2 : 0), `Lumex_active.js: ${name} needs exactly one exit-region gate, first`)
+    // V4.56 / V4.57:Claude 另有家宽判据与风险判据;V4.77:ChatGPT 另有一条低风险家宽判据。都排在地区判据之后(见 assertClaudeResidentialGate)。
+    assert(g && rest.length === (name === 'Claude' ? 2 : 1), `Lumex_active.js: ${name} needs exactly one exit-region gate, first`)
     assert.equal(g.url, `https://${host}/cdn-cgi/trace`, `Lumex_active.js: ${name} gate must use ${host}'s own Cloudflare trace`)
     assert.equal(g['on-mismatch'], 'reject', `Lumex_active.js: ${name} gate must be strict`)
     const traceRe = new RegExp(g['expected-body'].replace(/^\(\?m\)/, ''), 'mu')
@@ -605,6 +606,23 @@ function assertClaudeResidentialGate(groups) {
   for (const score of [10, 11, 12, 14, 15, 40, 57, 99, 100, 150]) assert(!riskRe.test(pure(true, score)), `Lumex_active.js: the risk gate must reject fraudScore ${score}`)
   assert.equal(observed(risk.observe, pure(true, 12)), 'risk=12', 'Lumex_active.js: the risk gate observes the score')
 
+  // V4.77 ChatGPT(RFC-028 §21):低风险家宽优先、台北2 兜底。一条判据、只问 ippure,门槛与兜底节点同 Claude 组。
+  {
+    const [where, low, ...rest] = byName.ChatGPT.urls.filter((entry, i) => i >= 1 && entry['expected-body'])
+    assert(low && !rest.length, 'Lumex_active.js: ChatGPT needs the region gate and one low-risk residential gate')
+    assert.deepEqual({ ...where.observe }, { ...region.observe }, 'Lumex_active.js: ChatGPT region gate observes the same fields as Claude')
+    assert.equal(low.url, risk.url, 'Lumex_active.js: ChatGPT low-risk gate asks ippure, not the shared ipapi.is quota')
+    assert.equal(low.backup, undefined, 'Lumex_active.js: ChatGPT low-risk gate has no backup that would use the ipapi.is quota')
+    assert.equal(low['on-mismatch'], 'reject', 'Lumex_active.js: ChatGPT low-risk gate is strict')
+    assert.equal(low['unavailable-status'], '403/429', 'Lumex_active.js: ChatGPT low-risk gate treats 403/429 as unavailable')
+    assert.equal(low['mismatch-fallback'], risk['mismatch-fallback'], 'Lumex_active.js: ChatGPT falls back to the same nodes as Claude')
+    const lowRe = new RegExp(low['expected-body'], 'u')
+    for (const [isp, score, want] of [[true, 0, true], [true, 9, true], [true, 10, false], [true, 40, false], [false, 3, false], [true, undefined, false]]) {
+      assert.equal(lowRe.test(pure(isp, score)), want, `Lumex_active.js: ChatGPT low-risk gate on isResidential=${isp} fraudScore=${score}`)
+    }
+    assert.equal(observed(low.observe, pure(true, 6)), 'residential=true risk=6', 'Lumex_active.js: ChatGPT low-risk gate observes both fields')
+  }
+
   // V4.76 出口信息(RFC-028 §20):ChatGPT、Gemini、Muse 三组只显示,不进 urls、不带任何判定用的项;Claude 组由判据给出,不另写。
   assert.deepEqual([...groups].filter((group) => group['exit-info']).map((group) => group.name).sort(), ['ChatGPT', 'Gemini', 'Muse'],
     'Lumex_active.js: exactly these groups show exit info')
@@ -626,7 +644,8 @@ function assertClaudeResidentialGate(groups) {
     assert.equal(observed(score.observe, pure(true, 7)), 'risk=7', `Lumex_active.js: ${name} an IPv4 exit has a score`)
     assert.equal(observed(score.observe, '{\n  "ip": "2001:db8::1",\n  "asn": 3462\n}'), 'v6=:', `Lumex_active.js: ${name} an IPv6 exit is marked`)
     assert.equal(observed(score.observe, '{\n  "ip": "192.0.2.1",\n  "asn": 3462\n}'), '', `Lumex_active.js: ${name} an IPv4 exit is not marked IPv6`)
-    assert(!byName[name].urls.some((entry) => /ippure|ipapi/.test(entry.url)), `Lumex_active.js: ${name} must not gate on third-party scores`)
+    const thirdParty = byName[name].urls.filter((entry) => /ippure|ipapi/.test(entry.url)).length
+    assert.equal(thirdParty, name === 'ChatGPT' ? 1 : 0, `Lumex_active.js: ${name} must not gate on third-party scores (V4.77: except ChatGPT)`)
   }
 }
 

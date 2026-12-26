@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.76-AntiCN  | 更新日期: 2026-12-26
+// 版本: V4.77-AntiCN  | 更新日期: 2026-12-26
+// V4.77(用户要求,RFC-028 §21):1. ChatGPT 组优先用低风险的台湾家宽(风险分 < 10),一个合格的都没有时才由台北2 兜底,同 Claude 组。
+//      推翻 V4.63「ChatGPT 不加家宽 / 风险判据」。家宽和风险分用 ippure 一次请求判完,不占 ipapi.is 的每日额度。手机导出跟着变。
+//      2. Gemini 判据另排除 Google 不支持的国家:12-26 「悦·新加坡2」被 Google 判成伊朗却算通过。
 // V4.76(用户要求):ChatGPT、Gemini、Muse 三组也显示出口是机房还是家宽、风险分多少(exit-info,RFC-028 §20)。只显示、不当判据:
 //      12-26 实测风险分低于 10 的 6 个节点全被 Google 要人机验证,而 Google 放行的是 14~88 分;Meta 判美国的 14 个节点没有家宽、最低 31 分,
 //      照 Claude 的标准拦,Gemini、Muse 一个能用的都不剩。选路与各组判据都不变。旧内核不认识 exit-info,忽略。
@@ -317,7 +320,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.76-AntiCN (ChatGPT、Gemini、Muse 显示机房或家宽与风险分)...");
+  console.log("✅ 加载脚本 V4.77-AntiCN (ChatGPT 优先低风险台湾家宽、台北2 兜底)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -838,7 +841,9 @@
           "url": "https://gemini.google.com/",
           "weight": 0.2,
           "expected-status": "200",
-          "expected-body": ",2,1,200,\"(?!CHN|HKG|MAC)[A-Z]{3}\"", // Google 判中国/港澳或要人机验证 → 不符
+          // Google 判中国/港澳、不支持的国家或要人机验证 → 不符。后七个(伊朗、俄罗斯、白俄罗斯、古巴、朝鲜、叙利亚、阿富汗)
+          //   V4.77 加:不在官方支持名单里(support.google.com/gemini/answer/13575153,12-26 核对)。
+          "expected-body": ",2,1,200,\"(?!CHN|HKG|MAC|IRN|RUS|BLR|CUB|PRK|SYR|AFG)[A-Z]{3}\"",
           // RFC-028 严格判据:不符的节点不得承载流量，换到已证明符合的节点，没有就拒绝连接(手动固定的节点放行)。
           "on-mismatch": "reject"
         },
@@ -1010,8 +1015,7 @@
       // V4.35 起与 Claude 组同一组台湾出口(见上方 TW_AI_FILTER)。此前白名单横跨美/日/新/台/英/加/澳，换节点时国家会变，
       //   且 11-09 晚选中的是 Navenix「三网牛逼优化×10」。V4.50 起 Cursor 的流量也走本组(Cursor 组已删除)。
       //   V4.63:Matcha 改名后本组只剩台北2(6 个成员),改用同一套定义后 48 个成员、7 个出口(台北2、Matcha 01~04、多宝住宅1/2)。
-      //   只有地区判据,不加家宽 / 风险判据(用户 12-05 定):OpenAI 对机房 IP 主要是访问上的验证,不像 Claude 有封号风险;
-      //   这些出口的家宽 / 风险分在 Claude 组的徽章上看得到。以后在机房出口上出问题再照 Claude 加严格判据、台北2 兜底。
+      //   V4.77(用户 12-26 定)起也只用低风险家宽,台北2 兜底(见下方第 4 条);12-05 定的「不加」作废。
       "filter": TW_AI_FILTER,
       "exclude-filter": TW_AI_EXCLUDE,
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
@@ -1042,10 +1046,32 @@
           "expected-status": "200",
           "expected-body": "(?m)^loc=TW$", // 出口不在台湾 → 不符
           // RFC-028 严格判据(同 Claude 组):不符的节点不得承载流量，换到已证明符合的节点，没有就拒绝连接(手动固定的节点放行)。
-          "on-mismatch": "reject"
+          "on-mismatch": "reject",
+          // V4.77 取值(同 Claude 组):下一条不符时地区照样接在后面,徽章仍显示地区。
+          "observe": {
+            "colo": "(?m)^colo=([A-Z]+)$",
+            "ip": "(?m)^ip=(\\S+)$",
+            "loc": "(?m)^loc=([A-Z]{2})$"
+          }
+        },
+        {
+          // V4.77 低风险家宽(RFC-028 §21,严格):ippure 判为运营商 IP 且风险分 0~9 才通过,没有分数也算不符;
+          //   没有合格的家宽、或 ippure 查不了时由台北2 兜底,有家宽重新测出通过就换回。门槛改动时与 Claude 组的风险判据一起改。
+          //   不像 Claude 组那样先问 ipapi.is:它每天 1000 次的额度由电脑和路由器共用,再加一组同样频率的就超了。
+          "url": "https://my.ippure.com/v1/info",
+          "weight": 0.2,
+          "expected-status": "200",
+          "unavailable-status": "403/429",
+          "expected-body": "^(?=[\\s\\S]*\"isResidential\":\\s*true)(?=[\\s\\S]*\"fraudScore\":\\s*[0-9](?![0-9]))",
+          "on-mismatch": "reject",
+          "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
+          "observe": {
+            "residential": "\"isResidential\":\\s*(true|false)",
+            "risk": "\"fraudScore\":\\s*(\\d+)"
+          }
         }
       ],
-      "exit-info": exitInfo(), // V4.76:只供界面显示(见 exitInfo 的说明)
+      "exit-info": exitInfo(), // V4.76:只供界面显示;V4.77 起风险分由上面的判据测到,这里只补机房与公司类型
       "interval": 300, // 🎯 AI 核心业务
       "tolerance": 60,
       "adaptive-cooldown-sec": 60, // 🔥 AI 关键组
