@@ -1,7 +1,11 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.74-AntiCN  | 更新日期: 2026-12-25
+// 版本: V4.75-AntiCN  | 更新日期: 2026-12-26
+// V4.75(用户要求):Copilot、GitHub Copilot 两组并入「自动选择」,它们的规则改指过去。三组成员完全相同(231 个)却各测各的,
+//      合并后测速次数约少四分之一。原来不让 GitHub 走自动选择,是因为它测的 gstatic 看不出能不能上 GitHub;
+//      12-26 实测 90 个节点各两轮:两轮都能上 gstatic 的 89 个,github.com、api.githubcopilot.com 全都通,必应只有 2 个通了一轮。
+//      GitHub Copilot 另外封锁的伊朗、叙利亚、白俄罗斯自动选择没有排除,机场目前没有这些地区;以后有了要补进自动选择的 filter。
 // V4.74(用户要求):厚道台湾家宽的中转「经台湾」换成「经日本」。V4.73 选经台湾只看了最近 10 次测速;跳板·台湾只有 3 个成员
 //      (悦通两个、一分一个),当天一直有告警。接入后约 10 分钟电脑与路由器合计:厚道经台湾 5/14、经新加坡 13/15、直连 17/20;
 //      同期 Matcha 台湾经日本 39/40、经新加坡 40/40。跳板·日本有二十多个成员。仍只配两条。
@@ -310,7 +314,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.74-AntiCN (Claude / ChatGPT 的厚道台湾家宽:直连与经日本、经新加坡中转)...");
+  console.log("✅ 加载脚本 V4.75-AntiCN (Copilot、GitHub Copilot 并入自动选择)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -961,60 +965,6 @@
       "lazy": false,
       "empty-fallback": "REJECT"
     },
-    {
-      "name": "Copilot",
-      "type": "url-test",
-      "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Microsoft.png",
-      "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
-      "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(内核默认回落直连，流量会从家里 IP 直接出去)
-      "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z])|中国|China|(?<![A-Za-z])CN(?![A-Za-z0-9]))).*", // 补全：排除 RU/KP/CU/CN
-      "url": "https://www.bing.com", // 标准 Lumex 兼容字段
-      "urls": [
-        {
-          "url": "https://www.bing.com",
-          "weight": 0.7,
-          "expected-status": "200/301/302/307/308"
-        },
-        {
-          "url": "https://copilot.microsoft.com",
-          "weight": 0.3,
-          "expected-status": "200/301/302/307/308"
-        }
-      ],
-      "interval": 300, // 🎯 核心业务 Copilot
-      "tolerance": 60,
-
-      "adaptive-cooldown-sec": 60, // 🔥 AI 关键组
-      "adaptive-stage-cooldown-sec": 300,
-      "lazy": false // 🎯 关键业务：保持即时检测
-    },
-    {
-      "name": "GitHub Copilot",
-      "type": "url-test",
-      "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/github.png",
-      "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
-      "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(内核默认回落直连，流量会从家里 IP 直接出去)
-      "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z])|伊朗|Iran|🇮🇷|(?<![A-Za-z])IR(?![A-Za-z])|叙利亚|Syria|🇸🇾|(?<![A-Za-z])SY(?![A-Za-z])|白俄罗斯|Belarus|🇧🇾|(?<![A-Za-z])BY(?![A-Za-z])|中国|China|(?<![A-Za-z])CN(?![A-Za-z0-9]))).*", // 补全：官方封锁全列表
-      "url": "https://copilot.github.com", // 标准 Lumex 兼容字段
-      "urls": [
-        {
-          "url": "https://copilot.github.com",
-          "weight": 0.7,
-          "expected-status": "200/301/302/307/308"
-        },
-        {
-          "url": "https://api.githubcopilot.com",
-          "weight": 0.3,
-          // 实测 404:该端点无鉴权时必然 404,但 404 证明 TLS+HTTP 已抵达真实服务器,
-          // 正是健康检查要测的东西。不列入则这条检查恒失败(原 copilot-proxy 即如此)。
-          "expected-status": "200/301/302/307/308/404"
-        }
-      ],
-      "interval": 360, // 🎯 开发工具业务：6 分钟周期
-      "tolerance": 60,
-
-      "lazy": true // 🎯 非实时性业务：延迟测速
-    },
     // V4.50:Cursor 组已删除,Cursor 流量走下面的 ChatGPT 组(见文件头)。
     {
       "name": "ChatGPT",
@@ -1439,11 +1389,11 @@
     // AI 服务 - Rule Sets (已废弃，清理残留)
     "GEOSITE,openai,ChatGPT",
 
-    // 修复 Bing 重定向循环：国内版 Bing 强制直连，国际版 Copilot 走代理
+    // 修复 Bing 重定向循环：国内版 Bing 强制直连，国际版走代理
     "DOMAIN,cn.bing.com,DIRECT",
     // Copilot 依赖 Bing/Microsoft，手动保底
-    "DOMAIN-SUFFIX,bing.com,Copilot", 
-    "DOMAIN-SUFFIX,copilot.microsoft.com,Copilot",
+    "DOMAIN-SUFFIX,bing.com,自动选择",
+    "DOMAIN-SUFFIX,copilot.microsoft.com,自动选择",
 
     // Cursor 核心链路前置，避免被泛规则抢占。V4.50 起走 ChatGPT 组(台湾出口):Cursor 按出口 IP 套用模型厂商的
     //   地区限制,不能落到可能选中香港的自动选择。
@@ -1454,13 +1404,12 @@
     "DOMAIN,api2.cursor.sh,ChatGPT",
     "DOMAIN,www.cursor.com,ChatGPT", // 显式命中主页域名，便于日志排查
     
-    // GitHub Copilot 专属 API（必须在 GEOSITE,github 之前，避免被宽泛规则抢占）
-    "DOMAIN-SUFFIX,copilot.github.com,GitHub Copilot",
-    "DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,GitHub Copilot",
-    "DOMAIN-SUFFIX,githubcopilot.com,GitHub Copilot",
-    "DOMAIN,api.githubcopilot.com,GitHub Copilot",
-    // GitHub 通用（clone/pull/push 与 Copilot 共用本组：本组测 copilot.github.com，比自动选择的 gstatic 更贴近 github.com）
-    "GEOSITE,github,GitHub Copilot",
+    // GitHub 与 GitHub Copilot(V4.75 起走自动选择)
+    "DOMAIN-SUFFIX,copilot.github.com,自动选择",
+    "DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,自动选择",
+    "DOMAIN-SUFFIX,githubcopilot.com,自动选择",
+    "DOMAIN,api.githubcopilot.com,自动选择",
+    "GEOSITE,github,自动选择",
     
     // V4.36 起 Google、YouTube 都走 Gemini 组(用户要求合并)。google 分类本来就含 YouTube 域名(V4.34 及以前 YouTube 规则
     //   排在后面从没命中过),这条显式写出来，免得以后有人以为 YouTube 另有去处。

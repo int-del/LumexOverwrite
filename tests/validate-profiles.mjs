@@ -671,7 +671,8 @@ for (const relative of scripts) {
     assertAmazonShoppingDirect(output.rules)
     assertOutlookViaClaude(output.rules)
     assertClaudeByAddressAndUdpBackstop(relative, output.rules)
-    assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,GitHub Copilot', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
+    assert(!output['proxy-groups'].some(({ name }) => /Copilot/.test(name)), 'Lumex_active.js: Copilot groups were merged into 自动选择 (V4.75)')
+    assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,自动选择', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
     assertBoundaryHosts(output.hosts, output.dns, output.rules)
     // main() 里那行日志是确认客户端有没有拉到新版的手段,V4.28~V4.31 都漏改过,一直显示 V4.27。
     const headerVersion = /版本: (V[\d.]+)/.exec(source)?.[1]
