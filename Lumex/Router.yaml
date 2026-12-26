@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.75]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.76]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -635,6 +635,25 @@ proxy-groups:
       - url: "https://gemini.google.com/app"
         weight: 0.3
         expected-status: "200/301/302"
+    exit-info:
+      - url: "https://sg.ipapi.is/?key={secret:ipapi}"
+        expected-status: "200"
+        unavailable-status: "403/429"
+        observe:
+          datacenter: "\"is_datacenter\":\\s*(true|false)"
+          type: "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\""
+        backup:
+          url: "https://my.ippure.com/v1/info"
+          expected-status: "200"
+          unavailable-status: "403/429"
+          observe:
+            residential: "\"isResidential\":\\s*(true|false)"
+      - url: "https://my.ippure.com/v1/info"
+        expected-status: "200"
+        unavailable-status: "403/429"
+        observe:
+          risk: "\"fraudScore\":\\s*(\\d+)"
+          v6: "\"ip\":\\s*\"[^\":]*(:)"
     interval: 300
     tolerance: 60
     adaptive-cooldown-sec: 60
@@ -881,6 +900,25 @@ proxy-groups:
         expected-status: "200"
         expected-body: "(?m)^loc=TW$"
         on-mismatch: "reject"
+    exit-info:
+      - url: "https://sg.ipapi.is/?key={secret:ipapi}"
+        expected-status: "200"
+        unavailable-status: "403/429"
+        observe:
+          datacenter: "\"is_datacenter\":\\s*(true|false)"
+          type: "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\""
+        backup:
+          url: "https://my.ippure.com/v1/info"
+          expected-status: "200"
+          unavailable-status: "403/429"
+          observe:
+            residential: "\"isResidential\":\\s*(true|false)"
+      - url: "https://my.ippure.com/v1/info"
+        expected-status: "200"
+        unavailable-status: "403/429"
+        observe:
+          risk: "\"fraudScore\":\\s*(\\d+)"
+          v6: "\"ip\":\\s*\"[^\":]*(:)"
     interval: 300
     tolerance: 60
     adaptive-cooldown-sec: 60
@@ -938,6 +976,25 @@ proxy-groups:
         expected-status: "200"
         expected-body: "\"PolarisSiteData\",\\[\\],\\{\"country_code\":\"US\""
         on-mismatch: "reject"
+    exit-info:
+      - url: "https://sg.ipapi.is/?key={secret:ipapi}"
+        expected-status: "200"
+        unavailable-status: "403/429"
+        observe:
+          datacenter: "\"is_datacenter\":\\s*(true|false)"
+          type: "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\""
+        backup:
+          url: "https://my.ippure.com/v1/info"
+          expected-status: "200"
+          unavailable-status: "403/429"
+          observe:
+            residential: "\"isResidential\":\\s*(true|false)"
+      - url: "https://my.ippure.com/v1/info"
+        expected-status: "200"
+        unavailable-status: "403/429"
+        observe:
+          risk: "\"fraudScore\":\\s*(\\d+)"
+          v6: "\"ip\":\\s*\"[^\":]*(:)"
     interval: 300
     tolerance: 60
     adaptive-cooldown-sec: 60

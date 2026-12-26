@@ -604,6 +604,30 @@ function assertClaudeResidentialGate(groups) {
   assert(!riskRe.test('<html>busy</html>'), 'Lumex_active.js: a non-JSON answer is a mismatch')
   for (const score of [10, 11, 12, 14, 15, 40, 57, 99, 100, 150]) assert(!riskRe.test(pure(true, score)), `Lumex_active.js: the risk gate must reject fraudScore ${score}`)
   assert.equal(observed(risk.observe, pure(true, 12)), 'risk=12', 'Lumex_active.js: the risk gate observes the score')
+
+  // V4.76 出口信息(RFC-028 §20):ChatGPT、Gemini、Muse 三组只显示,不进 urls、不带任何判定用的项;Claude 组由判据给出,不另写。
+  assert.deepEqual([...groups].filter((group) => group['exit-info']).map((group) => group.name).sort(), ['ChatGPT', 'Gemini', 'Muse'],
+    'Lumex_active.js: exactly these groups show exit info')
+  for (const name of ['ChatGPT', 'Gemini', 'Muse']) {
+    const [kind, score, ...rest] = byName[name]['exit-info']
+    assert.equal(rest.length, 0, `Lumex_active.js: ${name} exit-info has two lookups`)
+    for (const source of [kind, kind.backup, score]) {
+      for (const key of ['expected-body', 'on-mismatch', 'mismatch-fallback', 'weight']) assert.equal(source[key], undefined, `Lumex_active.js: ${name} exit-info must not judge (${key})`)
+      assert.equal(source['unavailable-status'], '403/429', `Lumex_active.js: ${name} exit-info pauses a source that is over quota`)
+    }
+    // 和 Claude 组判据同一个网址、同样的取法,两边显示的才是同一回事;网址相同内核才能共用请求。
+    assert.equal(kind.url, home.url, `Lumex_active.js: ${name} exit-info asks the same source as the residential gate`)
+    assert.deepEqual({ ...kind.observe }, { ...home.observe }, `Lumex_active.js: ${name} exit-info reads the same fields as the residential gate`)
+    assert.equal(kind.backup.url, backup.url, `Lumex_active.js: ${name} exit-info has the same backup`)
+    assert.equal(kind.backup.observe.residential, backup.observe.residential, `Lumex_active.js: ${name} backup reads the same field`)
+    assert.equal(kind.backup.observe.risk, undefined, `Lumex_active.js: ${name} risk belongs to the second lookup`)
+    assert.equal(score.url, risk.url, `Lumex_active.js: ${name} exit-info asks the same source as the risk gate`)
+    assert.equal(score.observe.risk, risk.observe.risk, `Lumex_active.js: ${name} reads the same score`)
+    assert.equal(observed(score.observe, pure(true, 7)), 'risk=7', `Lumex_active.js: ${name} an IPv4 exit has a score`)
+    assert.equal(observed(score.observe, '{\n  "ip": "2001:db8::1",\n  "asn": 3462\n}'), 'v6=:', `Lumex_active.js: ${name} an IPv6 exit is marked`)
+    assert.equal(observed(score.observe, '{\n  "ip": "192.0.2.1",\n  "asn": 3462\n}'), '', `Lumex_active.js: ${name} an IPv4 exit is not marked IPv6`)
+    assert(!byName[name].urls.some((entry) => /ippure|ipapi/.test(entry.url)), `Lumex_active.js: ${name} must not gate on third-party scores`)
+  }
 }
 
 // 中转代理集只读组合机场下载好的文件，不能各自下载:每多一个 HTTP 代理集，Sub-Store 缓存过期时就把所有机场多请求一遍

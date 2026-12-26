@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.75-AntiCN  | 更新日期: 2026-12-26
+// 版本: V4.76-AntiCN  | 更新日期: 2026-12-26
+// V4.76(用户要求):ChatGPT、Gemini、Muse 三组也显示出口是机房还是家宽、风险分多少(exit-info,RFC-028 §20)。只显示、不当判据:
+//      12-26 实测风险分低于 10 的 6 个节点全被 Google 要人机验证,而 Google 放行的是 14~88 分;Meta 判美国的 14 个节点没有家宽、最低 31 分,
+//      照 Claude 的标准拦,Gemini、Muse 一个能用的都不剩。选路与各组判据都不变。旧内核不认识 exit-info,忽略。
 // V4.75(用户要求):Copilot、GitHub Copilot 两组并入「自动选择」,它们的规则改指过去。三组成员完全相同(231 个)却各测各的,
 //      合并后测速次数约少四分之一。原来不让 GitHub 走自动选择,是因为它测的 gstatic 看不出能不能上 GitHub;
 //      12-26 实测 90 个节点各两轮:两轮都能上 gstatic 的 89 个,github.com、api.githubcopilot.com 全都通,必应只有 2 个通了一轮。
@@ -314,7 +317,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.75-AntiCN (Copilot、GitHub Copilot 并入自动选择)...");
+  console.log("✅ 加载脚本 V4.76-AntiCN (ChatGPT、Gemini、Muse 显示机房或家宽与风险分)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -598,6 +601,37 @@
     });
     if (via("台北2")) TW_AI_RELAYS.push([landing[0] + "经台北2", landing[1], "跳板·台北2", "中转·台北2-"]);
   });
+  // 出口信息(V4.76):机房 / 家宽与风险分,给 ChatGPT、Gemini、Muse 三组在界面上显示,不参与选路。每个出口一天查一次,结果各组共用,
+  //   Claude 组的判据测到的也直接用。数据源与 Claude 组的家宽、风险判据相同,取值写法也相同;v6 = 出口是 IPv6,ippure 不给它打分。
+  //   每次返回一份新的:几个组共用同一个对象,导出 YAML 时可能变成锚点 / 别名。
+  const exitInfo = function() {
+    return [
+      {
+        "url": "https://sg.ipapi.is/?key={secret:ipapi}",
+        "expected-status": "200",
+        "unavailable-status": "403/429",
+        "observe": {
+          "datacenter": "\"is_datacenter\":\\s*(true|false)",
+          "type": "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\""
+        },
+        "backup": {
+          "url": "https://my.ippure.com/v1/info",
+          "expected-status": "200",
+          "unavailable-status": "403/429",
+          "observe": { "residential": "\"isResidential\":\\s*(true|false)" }
+        }
+      },
+      {
+        "url": "https://my.ippure.com/v1/info",
+        "expected-status": "200",
+        "unavailable-status": "403/429",
+        "observe": {
+          "risk": "\"fraudScore\":\\s*(\\d+)",
+          "v6": "\"ip\":\\s*\"[^\":]*(:)"
+        }
+      }
+    ];
+  };
   // Claude、ChatGPT 两组的 use:业务组的全部代理集 + AI 组台湾出口专用的中转与直连代理集。
   const TW_AI_USE = RELAY_USE.concat(TW_AI_RELAYS.concat(TW_AI_DIRECTS).map(function(r) { return r[0]; }));
   RELAYS.concat(TW_AI_RELAYS, TW_AI_DIRECTS).forEach(function(r) {
@@ -814,6 +848,7 @@
           "expected-status": "200/301/302"
         }
       ],
+      "exit-info": exitInfo(), // V4.76:只供界面显示(见 exitInfo 的说明)
       "interval": 300, // 🎯 AI 核心业务：5 分钟周期保证即时性
       "tolerance": 60, // 🎯 敏感但稳定：60ms 应对实际网络条件
       "adaptive-cooldown-sec": 60, // 🔥 AI 关键组：加快坏节点恢复，loop 默认 180s 过长
@@ -1010,6 +1045,7 @@
           "on-mismatch": "reject"
         }
       ],
+      "exit-info": exitInfo(), // V4.76:只供界面显示(见 exitInfo 的说明)
       "interval": 300, // 🎯 AI 核心业务
       "tolerance": 60,
       "adaptive-cooldown-sec": 60, // 🔥 AI 关键组
@@ -1061,6 +1097,7 @@
           "on-mismatch": "reject"
         }
       ],
+      "exit-info": exitInfo(), // V4.76:只供界面显示(见 exitInfo 的说明)
       "interval": 300,
       "tolerance": 60,
       "adaptive-cooldown-sec": 60, // 🔥 AI 关键组
