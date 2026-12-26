@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.77]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.78]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -654,6 +654,7 @@ proxy-groups:
         observe:
           risk: "\"fraudScore\":\\s*(\\d+)"
           v6: "\"ip\":\\s*\"[^\":]*(:)"
+    exit-info-risk-weight: 20
     interval: 300
     tolerance: 60
     adaptive-cooldown-sec: 60

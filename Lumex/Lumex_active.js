@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.77-AntiCN  | 更新日期: 2026-12-26
+// 版本: V4.78-AntiCN  | 更新日期: 2026-12-26
+// V4.78(用户要求,RFC-028 §21.3):Gemini 组把出口的风险分算进选路得分(exit-info-risk-weight: 20),低的优先。不拿来拦节点:
+//      12-26 实测分数低不等于 Google 放行(韩国、日本家宽 3~10 分照样要人机验证),放行的里面有三分之一没有分数或分数偏高。
+//      当天的得分模拟:前三名不变(都是台湾、低于 10 分),从第四名起 14、41 分的提前,62、73、88 分的退出前七。
 // V4.77(用户要求,RFC-028 §21):1. ChatGPT 组优先用低风险的台湾家宽(风险分 < 10),一个合格的都没有时才由台北2 兜底,同 Claude 组。
 //      推翻 V4.63「ChatGPT 不加家宽 / 风险判据」。家宽和风险分用 ippure 一次请求判完,不占 ipapi.is 的每日额度。手机导出跟着变。
 //      2. Gemini 判据另排除 Google 不支持的国家:12-26 「悦·新加坡2」被 Google 判成伊朗却算通过。
@@ -320,7 +323,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.77-AntiCN (ChatGPT 优先低风险台湾家宽、台北2 兜底)...");
+  console.log("✅ 加载脚本 V4.78-AntiCN (Gemini 按风险分优先、ChatGPT 优先低风险台湾家宽)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -604,7 +607,7 @@
     });
     if (via("台北2")) TW_AI_RELAYS.push([landing[0] + "经台北2", landing[1], "跳板·台北2", "中转·台北2-"]);
   });
-  // 出口信息(V4.76):机房 / 家宽与风险分,给 ChatGPT、Gemini、Muse 三组在界面上显示,不参与选路。每个出口一天查一次,结果各组共用,
+  // 出口信息(V4.76):机房 / 家宽与风险分,给 ChatGPT、Gemini、Muse 三组在界面上显示;Gemini 的风险分另外算进得分(V4.78),别的组不参与选路。每个出口一天查一次,结果各组共用,
   //   Claude 组的判据测到的也直接用。数据源与 Claude 组的家宽、风险判据相同,取值写法也相同;v6 = 出口是 IPv6,ippure 不给它打分。
   //   每次返回一份新的:几个组共用同一个对象,导出 YAML 时可能变成锚点 / 别名。
   const exitInfo = function() {
@@ -853,7 +856,10 @@
           "expected-status": "200/301/302"
         }
       ],
-      "exit-info": exitInfo(), // V4.76:只供界面显示(见 exitInfo 的说明)
+      "exit-info": exitInfo(), // V4.76:出口是机房还是家宽、风险分多少(见 exitInfo 的说明)
+      // V4.78(用户要求,RFC-028 §21.3):风险分低的优先。从 0~100 的选路得分里扣 20 × 风险分 / 100,没有分数(IPv6 出口等)按 50 分算;
+      //   相差 25 分约抵 5 分得分,相当于延迟差 300 毫秒左右。只影响先用谁:Google 放不放行仍只看上面的判据。旧内核不认识,忽略。
+      "exit-info-risk-weight": 20,
       "interval": 300, // 🎯 AI 核心业务：5 分钟周期保证即时性
       "tolerance": 60, // 🎯 敏感但稳定：60ms 应对实际网络条件
       "adaptive-cooldown-sec": 60, // 🔥 AI 关键组：加快坏节点恢复，loop 默认 180s 过长

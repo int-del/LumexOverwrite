@@ -623,9 +623,12 @@ function assertClaudeResidentialGate(groups) {
     assert.equal(observed(low.observe, pure(true, 6)), 'residential=true risk=6', 'Lumex_active.js: ChatGPT low-risk gate observes both fields')
   }
 
-  // V4.76 出口信息(RFC-028 §20):ChatGPT、Gemini、Muse 三组只显示,不进 urls、不带任何判定用的项;Claude 组由判据给出,不另写。
+  // V4.76 出口信息(RFC-028 §20):ChatGPT、Gemini、Muse 三组单独查,不进 urls、不带任何判定用的项;Claude 组由判据给出,不另写。
   assert.deepEqual([...groups].filter((group) => group['exit-info']).map((group) => group.name).sort(), ['ChatGPT', 'Gemini', 'Muse'],
     'Lumex_active.js: exactly these groups show exit info')
+  // V4.78(RFC-028 §21.3):只有 Gemini 把风险分算进得分;Claude、ChatGPT 靠判据,Muse 只显示。
+  assert.deepEqual([...groups].filter((group) => 'exit-info-risk-weight' in group).map((group) => [group.name, group['exit-info-risk-weight']]), [['Gemini', 20]],
+    'Lumex_active.js: only Gemini scores by exit risk')
   for (const name of ['ChatGPT', 'Gemini', 'Muse']) {
     const [kind, score, ...rest] = byName[name]['exit-info']
     assert.equal(rest.length, 0, `Lumex_active.js: ${name} exit-info has two lookups`)
