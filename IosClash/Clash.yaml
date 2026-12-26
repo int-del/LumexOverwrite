@@ -1,4 +1,6 @@
-# Last Updated: 2026-12-25 [Clash v1.21]
+# Last Updated: 2026-12-26 [Clash v1.22]
+# v1.22: 与电脑覆写 V4.67 同步(用户要求):美国亚马逊购物走「国内」直连。用国内卡买美区礼品卡时,IP、卡、账单都在中国才一致;
+#        原来落到自动选择,出口国家会变。AWS(aws.amazon.com)照旧自动选择。
 # v1.21: 与电脑覆写 V4.72 同步:Claude 语音的媒体服务器在 Google 云美国俄亥俄机房(us-east5),不在 Anthropic 公布的地址段里,
 #        电脑上实测走了自动选择;把 Google 公布的 us-east5 全部 20 个 IPv4 段归 Claude 组。
 # v1.20: 与电脑覆写 V4.71 同步:① Anthropic 公布的接入地址段归 Claude 组(语音通话直接连 IP,域名规则管不到);② 末尾加 MATCH,REJECT,
@@ -651,6 +653,15 @@ rules:
   # FaceTime 连 Apple 的部分已在上方 17.0.0.0/8 直连。手机没有进程规则,国内服务器的非标准端口挡不住。
   - AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309)),自动选择
   - AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309)),REJECT
+
+  # === 美国亚马逊购物(v1.22):页面、图片、支付与人机校验令牌(awswaf.com)必须同一出口 ===
+  - DOMAIN-SUFFIX,aws.amazon.com,自动选择 # 要排在 amazon.com 之前
+  - DOMAIN-SUFFIX,amazon.com,国内
+  - DOMAIN-SUFFIX,media-amazon.com,国内
+  - DOMAIN-SUFFIX,ssl-images-amazon.com,国内
+  - DOMAIN-SUFFIX,images-amazon.com,国内
+  - DOMAIN-SUFFIX,payments-amazon.com,国内
+  - DOMAIN-SUFFIX,awswaf.com,国内
 
   # === 兜底 ===
   - RULE-SET,cn-site,国内

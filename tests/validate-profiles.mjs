@@ -375,18 +375,19 @@ function assertOracleDomesticDns(dns) {
   assert(servers.every((s) => DOMESTIC_DNS.test(s)), 'Lumex_active.js: +.oracle.com must resolve via domestic DoH only')
 }
 
-// V4.67:美国亚马逊购物走国内直连，页面、图片、支付与人机校验令牌(awswaf.com)必须同出口;排在去广告之后、
-// geolocation-!cn 之前。aws.amazon.com 单列走自动选择，且要排在 amazon.com 之前，否则被后缀规则截走。
-function assertAmazonShoppingDirect(rules) {
-  const ads = rules.indexOf('GEOSITE,category-ads-all,REJECT')
-  const foreign = rules.indexOf('GEOSITE,geolocation-!cn,自动选择')
+// V4.67 / Clash v1.22:美国亚马逊购物走国内直连，页面、图片、支付与人机校验令牌(awswaf.com)必须同出口;排在去广告之后、
+// 境外兜底之前。aws.amazon.com 单列走自动选择，且要排在 amazon.com 之前，否则被后缀规则截走。
+function assertAmazonShoppingDirect(relative, rules, adsRule, foreignRule) {
+  const ads = rules.indexOf(adsRule)
+  const foreign = rules.indexOf(foreignRule)
+  assert(ads >= 0 && foreign >= 0, `${relative}: ${adsRule} and ${foreignRule} expected`)
   for (const suffix of ['amazon.com', 'media-amazon.com', 'ssl-images-amazon.com', 'images-amazon.com', 'payments-amazon.com', 'awswaf.com']) {
     const at = rules.indexOf(`DOMAIN-SUFFIX,${suffix},国内`)
-    assert(at > ads && at < foreign, `Lumex_active.js: DOMAIN-SUFFIX,${suffix} must go through 国内 after ad blocking and before geolocation-!cn`)
-    assert(!rules.some((rule) => rule.startsWith(`DOMAIN-SUFFIX,${suffix},`) && !rule.endsWith(',国内')), `Lumex_active.js: ${suffix} must not be routed elsewhere too`)
+    assert(at > ads && at < foreign, `${relative}: DOMAIN-SUFFIX,${suffix} must go through 国内 after ad blocking and before ${foreignRule}`)
+    assert(!rules.some((rule) => rule.startsWith(`DOMAIN-SUFFIX,${suffix},`) && !rule.endsWith(',国内')), `${relative}: ${suffix} must not be routed elsewhere too`)
   }
   const aws = rules.indexOf('DOMAIN-SUFFIX,aws.amazon.com,自动选择')
-  assert(aws >= 0 && aws < rules.indexOf('DOMAIN-SUFFIX,amazon.com,国内'), 'Lumex_active.js: aws.amazon.com must stay on 自动选择 and precede the amazon.com rule')
+  assert(aws >= 0 && aws < rules.indexOf('DOMAIN-SUFFIX,amazon.com,国内'), `${relative}: aws.amazon.com must stay on 自动选择 and precede the amazon.com rule`)
 }
 
 // V4.70 / Clash v1.19:Claude 的附属域名与 claude.ai 同一出口。这些域名也在 geolocation-!cn、ai-chat 等大分类里,
@@ -669,7 +670,7 @@ for (const relative of scripts) {
     }
     assertShoppingRiskControl(output.rules, output.dns)
     assertOracleDomesticDns(output.dns)
-    assertAmazonShoppingDirect(output.rules)
+    assertAmazonShoppingDirect(relative, output.rules, 'GEOSITE,category-ads-all,REJECT', 'GEOSITE,geolocation-!cn,自动选择')
     assertOutlookViaClaude(output.rules)
     assertClaudeByAddressAndUdpBackstop(relative, output.rules)
     assert(!output['proxy-groups'].some(({ name }) => /Copilot/.test(name)), 'Lumex_active.js: Copilot groups were merged into 自动选择 (V4.75)')
@@ -949,6 +950,7 @@ const IOS_EXPECTED_MEMBERS = {
   assert(/^ipv6: true/m.test(body), `${relative}: the tunnel must take over IPv6`)
   assert(/^dns:\n(?: .*\n)*? {2}ipv6: false/m.test(body), `${relative}: dns.ipv6 must stay off`)
   assertClaudeByAddressAndUdpBackstop(relative, rules)
+  assertAmazonShoppingDirect(relative, rules, 'RULE-SET,ads,REJECT', 'MATCH,自动选择')
   assertClaudeCompanions(relative, rules, 'RULE-SET,anthropic,Claude', ['RULE-SET,google,Gemini', 'RULE-SET,ai-chat,Gemini', 'MATCH,自动选择'])
   const youtube = rules.findIndex((rule) => rule.startsWith('RULE-SET,youtube,'))
   assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must come before google`)
