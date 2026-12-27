@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.89-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.90-AntiCN  | 更新日期: 2026-12-27
+// V4.90(用户要求):补全 ChatGPT/OpenAI 分流最后两处缝隙:新增 DOMAIN,o33249.ingest.us.sentry.io,ChatGPT
+//      (修复 VS Code Codex 插件经 Code.exe 漂到「自动选择」);前置 OpenAI/ChatGPT 非 443 UDP 规则至浏览器 WebRTC UDP
+//      与路由器 STUN 之前，防止浏览器 ChatGPT 语音/Realtime UDP 被抢占到「自动选择」。
 // V4.89(用户要求):Muse 组追加 GEOSITE,facebook(397 条)与 GEOSITE,instagram(74 条)及对应非 443 UDP 前置规则，
 //      长效兜底 Meta/Facebook/Instagram 全部官方冷门子域(不含 WhatsApp，独立保留走自动选择)。
 // V4.88(用户要求):补全 Facebook/Meta 生态短域与衍生产品分流至 Muse 组(fb.com、fb.me、fb.gg、facebook.net、
@@ -350,7 +353,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.89-AntiCN (Muse 追加 GEOSITE facebook/instagram 长效兜底)...");
+  console.log("✅ 加载脚本 V4.90-AntiCN (补全 OpenAI Sentry 与 ChatGPT 前置 UDP 规则)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1347,6 +1350,9 @@
     // Google / YouTube 非 443 UDP(V4.87):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
     // 防止浏览器 stun.l.google.com:19302、Google Meet / Gemini Live 语音 UDP 被抢占到「自动选择」。
     "AND,((NETWORK,UDP),(OR,((GEOSITE,google),(GEOSITE,youtube)))),Gemini",
+    // OpenAI / ChatGPT 非 443 UDP(V4.90):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
+    // 防止浏览器 ChatGPT 语音 / Realtime 非 443 UDP 被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
+    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,openai.com),(DOMAIN-SUFFIX,chatgpt.com),(GEOSITE,openai)))),ChatGPT",
 
     // Anthropic 官方接入地址段(V4.71):语音通话直接连 IP,没有域名可认。必须排在下面两条浏览器 UDP 规则之前,否则被带去「自动选择」。
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
@@ -1429,6 +1435,7 @@
     "DOMAIN-SUFFIX,oaistatic.com,ChatGPT",
     "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT",
     "DOMAIN-SUFFIX,sora.com,ChatGPT", // Sora 视频生成，独立域名补充
+    "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT", // V4.90:OpenAI 官方 Sentry(修复 VS Code Codex 插件经 Code.exe 漂到自动选择)
 
     // Anthropic / Claude
     "DOMAIN-SUFFIX,anthropic.com,Claude",
