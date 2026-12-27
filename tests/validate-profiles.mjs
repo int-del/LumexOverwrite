@@ -200,16 +200,16 @@ function assertJumpGroups(groups) {
   const regional = jumps.filter((group) => group.name !== '跳板·台北2')
   // 每个样例只能进它自己的地区。样例取自真实节点名,含改名前后两种格式、旗子不对的(🇨🇳TW)和带「｜HK｜」线路标记的。
   const samples = {
-    // V4.56:悦·台湾2 成了 Claude 的落地,不再当跳板;多宝台湾 01~06 不是落地,照当跳板。
-    台湾: ['微斯·🇨🇳TW-01 · 备用入口', 'Sntp· 🇨🇳 TW02', 'Navenix· 🇹🇼台湾02｜HK｜三网优化', '悦·🇹🇼台湾1', '多宝·🇨🇳台湾01-AnyTLS'],
+    // V4.92:Matcha·台湾TW 01~04 与 悦·台湾2 / 台湾家宽2💎 已不再作中转落地，放回 跳板·台湾(实测 65~87ms 低丢包)。
+    台湾: ['微斯·🇨🇳TW-01 · 备用入口', 'Sntp· 🇨🇳 TW02', 'Navenix· 🇹🇼台湾02｜HK｜三网优化', '悦·🇹🇼台湾1', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2', '多宝·🇨🇳台湾01-AnyTLS'],
     香港: [
       '悦·🇭🇰香港家宽2💎', '悦·🇭🇰香港2', '悦·🇭🇰香港2 · A', '悦·悦 · 🇭🇰 香港家宽2💎', '微斯·🇭🇰HK-01 · 备用入口',
       '微斯·🇭🇰HK-05[Residential] · 备用入口', '一分·🇭🇰香港HKBN', '🇭🇰 HK03', '星链·HK香港02', '星链·HK高速-香港03', 'Navenix· 🇭🇰香港02｜HK｜三网优化×0.5',
-      'Matcha·🇭🇰HK Telecom 01'
+      'Matcha·🇭🇰HK Telecom 01', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'
     ],
-    日本: ['悦·🇯🇵日本AI解锁1💎', '微斯·🇯🇵JP-02 · 备用入口', 'Navenix· 🇯🇵日本01｜HK｜三网优化', '悦·保底 JP', 'Matcha·🇯🇵JP Tokyo 01'],
-    韩国: ['悦·🇰🇷韩国2', '微斯·🇰🇷KR-02 · 备用入口', 'Navenix· 🇰🇷韩国01｜HK｜三网优化'],
-    新加坡: ['悦·🇸🇬新加坡1', '🇸🇬 SG02', '星链·sg新加坡02-中转', '微斯·🇸🇬SG-04[SG.GS] · 备用入口', '悦·保底 SG']
+    日本: ['悦·🇯🇵日本AI解锁1💎', '微斯·🇯🇵JP-02 · 备用入口', 'Navenix· 🇯🇵日本01｜HK｜三网优化', '悦·保底 JP', 'Matcha·🇯🇵JP Tokyo 01', 'toconect·🇯🇵 东京premium2 x2'],
+    韩国: ['悦·🇰🇷韩国2', '微斯·🇰🇷KR-02 · 备用入口', 'Navenix· 🇰🇷韩国01｜HK｜三网优化', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2'],
+    新加坡: ['悦·🇸🇬新加坡1', '🇸🇬 SG02', '星链·sg新加坡02-中转', '微斯·🇸🇬SG-04[SG.GS] · 备用入口', '悦·保底 SG', 'toconect·🇸🇬 新加坡premium4 Hy2 x2']
   }
   for (const [region, nodes] of Object.entries(samples)) {
     for (const node of nodes) {
@@ -217,11 +217,9 @@ function assertJumpGroups(groups) {
       assert.deepEqual(hit, [`跳板·${region}`], `Lumex_active.js: ${node} must only be in 跳板·${region}, got ${hit}`)
     }
   }
-  // 远区、自建、勿跑大流量不当跳板;澳门带「｜HK｜」标记也不算香港。
-  // V4.47:中转落地不当跳板,否则「中转·台湾-<家宽>」会经家宽自己去连家宽(上方 Matcha 香港/日本节点不是落地,照当跳板)。
-  // V4.56:Matcha 改名为「台湾TW 01~04」;Claude 专用落地(多宝住宅、悦台湾2 / 家宽2)同样不当跳板。
+  // 远区、自建、勿跑大流量与仍当落地的节点不当跳板;澳门带「｜HK｜」标记也不算香港。
   for (const node of [
-    'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', '多宝·🇨🇳台湾-住宅1', '多宝·🇨🇳台湾-住宅2', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎',
+    '多宝·🇨🇳台湾-住宅1', '多宝·🇨🇳台湾-住宅2',
     '自建·台北1·Reality', '自建·台北2·Reality', '自建·洛杉矶·Reality', '一分·日本勿跑大流量', '一分·香港勿跑大流量',
     '微斯·🇲🇴MO-01 · 备用入口', 'Navenix· 🇲🇴澳门01｜HK｜三网优化×0.5', 'Navenix· 🇬🇧英国01｜HK｜三网优化×0.5', '星链·SHKG-测试',
     // V4.57:没有美国跳板了,美国节点不进任何跳板组(「｜HK｜」线路标记也不算香港)。
@@ -463,7 +461,10 @@ function assertRelayMatrix(providers) {
     ['ShardX美国经台北2', '台北2']
   ])
   for (const region of JUMP_REGIONS) {
-    for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS', '多宝台湾住宅', 'ShardX美国']) expected.set(`${landing}经${region}`, region)
+    for (const landing of ['Matcha台湾家宽', '自建台北2SS', '自建洛杉矶SS', '多宝台湾住宅', 'ShardX美国']) {
+      if (landing === 'Matcha台湾家宽' && region === '台湾') continue
+      expected.set(`${landing}经${region}`, region)
+    }
   }
   const relays = Object.entries(providers).filter(([, provider]) => provider.override?.['dialer-proxy'])
   assert.deepEqual(relays.map(([name]) => name).sort(), [...expected.keys()].sort(), 'Lumex_active.js: relay providers must be region x landing')
@@ -856,18 +857,25 @@ const IOS_EXPECTED_MEMBERS = {
     navenixHk: 'Navenix· 🇭🇰香港01｜三网优化×0.5',
     navenixHkNoSpace: 'Navenix·🇭🇰香港02｜三网优化×0.5',
     navenixHkt: 'Navenix· 🇭🇰香港03｜HKT｜移联优化',
+    matchaHk1: 'Matcha·🇭🇰香港HK 01',
     matchaJp: 'Matcha·🇯🇵日本JP 01',
-    matchaJp4: 'Matcha·🇯🇵日本JP 04'
+    matchaJp4: 'Matcha·🇯🇵日本JP 04',
+    tocoHk: 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5',
+    tocoTw: 'toconect·🇹🇼 台湾家宽1 x2 · 中转2',
+    tocoJp: 'toconect·🇯🇵 东京premium2 x2',
+    tocoJpCheap: 'toconect·🇯🇵 日本狗屎无优化2',
+    tocoKr: 'toconect·🇰🇷 韩国家宽2 x2 · 中转2'
   }
   const CLASH_HK_ADDED = ['duobaoHk', 'duobaoHk2', 'navenixHk', 'navenixHkNoSpace', 'navenixHkt']
+  const CLASH_TOCO_ADDED = ['matchaHk1', 'tocoHk', 'tocoTw', 'tocoJp', 'tocoJpCheap', 'tocoKr']
   const CLASH_EXPECTED_MEMBERS = {
     ...IOS_EXPECTED_MEMBERS,
-    自动选择: { in: ['hk', 'hkFast', 'jp', 'tw', 'twFast', ...CLASH_HK_ADDED, 'matchaJp', 'matchaJp4'], out: ['us', 'usFast', 'claude', 'oneHk', 'oneJp', 'oneTw'] },
-    EMBY: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'jp', 'jpAi', 'oneHk', 'oneJp', 'oneTw', 'matchaJp', 'claude'] },
-    YouTube: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'twFast', 'usFast', 'oneHk', 'oneTw', 'matchaJp', 'claude'] }
+    自动选择: { in: ['hk', 'hkFast', 'jp', 'tw', 'twFast', ...CLASH_HK_ADDED, ...CLASH_TOCO_ADDED, 'matchaJp', 'matchaJp4'], out: ['us', 'usFast', 'claude', 'oneHk', 'oneJp', 'oneTw'] },
+    EMBY: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'jp', 'jpAi', 'oneHk', 'oneJp', 'oneTw', 'matchaJp', 'claude', ...CLASH_TOCO_ADDED] },
+    YouTube: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'twFast', 'usFast', 'oneHk', 'oneTw', 'matchaJp', 'claude', ...CLASH_TOCO_ADDED] }
   }
-  // 同一出口的其他名字、别的入口、高倍率与没挑中的节点都不进
-  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 01', 'Matcha·🇯🇵日本JP 05', 'Matcha·🇭🇰香港HK 01', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇸🇬新加坡SG 01', '一分·🇭🇰香港家宽专线']
+  // 同一出口的其他名字、别的入口、高倍率/高丢包与没挑中的节点都不进
+  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 01', 'Matcha·🇯🇵日本JP 05', 'Matcha·🇭🇰香港HK 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇸🇬新加坡SG 01', '一分·🇭🇰香港家宽专线', 'toconect·🇭🇰 香港（gomami）3 x2.5', 'toconect·🇭🇰 香港（gomami）4 x2.5', 'toconect·🇯🇵 日本狗屎无优化1', 'toconect·🇸🇬 新加坡premium4 Hy2 x2', 'toconect·🇦🇶 南极洲1 x2 · 中转1']
   const raw = fs.readFileSync(path.join(root, relative), 'utf8')
   assert(!raw.startsWith('\uFEFF'), `${relative}: must not have BOM`)
   assert(!raw.includes('\uFFFD'), `${relative}: contains U+FFFD`)
@@ -971,7 +979,7 @@ const IOS_EXPECTED_MEMBERS = {
     assert(testNone(providerFilter, node),`${relative}: provider filter must exclude ${node}`)
   }
   // v1.12:组合机场只给 自动选择 / EMBY / YouTube 和跳板用;美国与 AI 解锁节点只有改用「已验证」的四组要,不再收
-  for (const key of ['hk', 'hkFast', 'jp', 'tw', 'twFast', 'kr', ...CLASH_HK_ADDED, 'matchaJp', 'claude']) {
+  for (const key of ['hk', 'hkFast', 'jp', 'tw', 'twFast', 'kr', ...CLASH_HK_ADDED, ...CLASH_TOCO_ADDED, 'matchaJp', 'claude']) {
     assert(testAll(providerFilter, CLASH_NODES[key]), `${relative}: provider filter must keep ${CLASH_NODES[key]}`)
   }
   for (const key of ['us', 'usFast', 'jpAi', 'oneHk', 'oneJp', 'oneTw']) assert(testNone(providerFilter, CLASH_NODES[key]), `${relative}: provider filter must drop ${CLASH_NODES[key]}`)
@@ -1026,11 +1034,11 @@ const IOS_EXPECTED_MEMBERS = {
     assert(body.includes('filter: "✓"') && body.some((line) => line.startsWith('exclude-filter: "^ShardX·"')) && !body.some((line) => line.startsWith('override')), `${relative}: 已验证 must take verified non-ShardX nodes only`)
   }
   const JUMPS = {
-    '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1'], out: ['一分·🇭🇰香港HKBN', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2'] },
-    '跳板·台湾': { in: ['微斯·🇨🇳TW-01 · 备用入口', '微斯·🇨🇳TW-02[Residential] · 备用入口', '悦·🇹🇼台湾2'], out: ['一分·🇹🇼台湾', '悦·🇹🇼台湾家宽2💎', '微斯·🇭🇰HK-01 · 备用入口'] },
-    // v1.15:给 Matcha 台湾中转用;日本另收 Matcha 日本(组合机场本来就在测)
-    '跳板·日本': { in: ['悦·🇯🇵日本1', '悦·🇯🇵日本2', 'Matcha·🇯🇵日本JP 01', 'Matcha·🇯🇵日本JP 04'], out: ['一分·🇯🇵AWS日本1号', '悦·🇯🇵日本家宽2💎', '悦·🇯🇵日本AI解锁1💎', '悦·🇰🇷韩国1'] },
-    '跳板·韩国': { in: ['悦·🇰🇷韩国1', '悦·🇰🇷韩国2'], out: ['三毛·韩国', '悦·🇰🇷韩国家宽2💎', '悦·🇯🇵日本1'] }
+    '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1', 'Matcha·🇭🇰香港HK 01', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'], out: ['一分·🇭🇰香港HKBN', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇭🇰 香港（gomami）3 x2.5'] },
+    '跳板·台湾': { in: ['微斯·🇨🇳TW-01 · 备用入口', '微斯·🇨🇳TW-02[Residential] · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2', 'toconect·🇹🇼 台湾家宽2 x2 · 中转1'], out: ['一分·🇹🇼台湾', '悦·🇹🇼台湾家宽2💎', '微斯·🇭🇰HK-01 · 备用入口', 'Matcha·🇹🇼台湾TW 01'] },
+    // v1.15:给 Matcha 台湾中转用;v1.25 补 0% 丢包 toconect 东京/日本
+    '跳板·日本': { in: ['悦·🇯🇵日本1', '悦·🇯🇵日本2', 'Matcha·🇯🇵日本JP 01', 'Matcha·🇯🇵日本JP 04', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇯🇵 东京premium4 Hy2 x2', 'toconect·🇯🇵 日本狗屎无优化2', 'toconect·🇯🇵 日本狗屎无优化3 Hy2'], out: ['一分·🇯🇵AWS日本1号', '悦·🇯🇵日本家宽2💎', '悦·🇯🇵日本AI解锁1💎', '悦·🇰🇷韩国1', 'toconect·🇯🇵 日本狗屎无优化1'] },
+    '跳板·韩国': { in: ['悦·🇰🇷韩国1', '悦·🇰🇷韩国2', 'toconect·🇰🇷 韩国家宽1 x2 · 中转1', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2'], out: ['三毛·韩国', '悦·🇰🇷韩国家宽2💎', '悦·🇯🇵日本1'] }
   }
   for (const [name, expected] of Object.entries(JUMPS)) {
     const jump = groups.find((group) => group.name === name)

@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.91-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.92-AntiCN  | 更新日期: 2026-12-27
+// V4.92(用户要求):5 轮实测优化「跳板·台湾」——去掉冗余的 Matcha台湾家宽经台湾 中转，并解除 Matcha·台湾TW 01~04
+//      (实测 65ms/77ms、20% 丢包，比当前跳板·台湾最优 151ms 快一倍以上)与 悦·台湾2(69~87ms)的跳板排除限制，
+//      大幅增强台湾跳板延迟与冗余度(无自环风险，其余 Matcha 跨区中转仍保留)。
 // V4.91(用户要求):将独立覆写 ShardX.js 直接合入主脚本并删除 Lumex/ShardX.js:Gemini、ChatGPT、Claude、Muse 四组
 //      直接内置六条 ShardX美国经*(台湾/香港/日本/韩国/新加坡/台北2)中转，不做跨国自动回退(fail-closed REJECT)，
 //      防止 Claude/ChatGPT 短暂抖动时美↔台跳 IP；节点凭据/启停由本机私有文件(或机场页)独立管理，电脑端不再叠加第二条覆写。
@@ -356,7 +359,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.91-AntiCN (合并 ShardX 六路中转至主脚本，四 AI 组严格不跨国回退)...");
+  console.log("✅ 加载脚本 V4.92-AntiCN (放行 Matcha 台湾与悦台湾2 进跳板·台湾，优化跳板延迟与丢包)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -599,9 +602,11 @@
     ["自建洛杉矶SS", "^自建·洛杉矶·SS$"]
   ];
   // 每行：[代理集名, 落地节点 filter, 跳板组(dialer-proxy), 节点名前缀]
+  // V4.92:不再生成 Matcha台湾家宽经台湾(避免经台湾转台湾自环)，从而安全放行 Matcha·台湾TW 01~04 进「跳板·台湾」。
   const RELAYS = [];
   JUMP_REGIONS.forEach(function(region) {
     RELAY_LANDINGS.forEach(function(landing) {
+      if (landing[0] === "Matcha台湾家宽" && region[0] === "台湾") return;
       RELAYS.push([landing[0] + "经" + region[0], landing[1], "跳板·" + region[0], "中转·" + region[0] + "-"]);
     });
   });
@@ -633,9 +638,8 @@
   ];
   // 只给 AI 组的直连代理集(V4.73):[代理集名, 节点 filter]。整家被组合机场排除,直连也要单独取。
   const TW_AI_DIRECTS = [["厚道台湾家宽直连", HOUDAO_TW]];
-  // 不当跳板的其他节点:悦「台湾2」「台湾家宽2💎」V4.56~V4.61 是 Claude 的落地、不当跳板;V4.62 不再是落地,仍不当跳板——
-  //   出口 IP 轮换,当跳板会让落地机场看到更多来源地址、多算在线设备。
-  const JUMP_EXTRA_EXCLUDE = ["^悦·.*台湾(?:家宽)?2(?!\\d)"];
+  // V4.92:悦「台湾2」「台湾家宽2💎」不再作任何中转落地，清掉历史排除，放回「跳板·台湾」补强低延迟节点。
+  const JUMP_EXTRA_EXCLUDE = [];
   const TW_AI_RELAYS = [];
   TW_AI_RELAY_LANDINGS.forEach(function(landing) {
     const via = function(jump) { return !landing[2] || landing[2].indexOf(jump) >= 0; };
@@ -775,7 +779,9 @@
   //   前面有 142/268/273ms 的),02 不通,几乎没有损失。
   //   V4.56:Claude 专用的落地(多宝住宅、悦台湾2 / 家宽2)同样不当跳板。V4.62 悦不再是落地,由 JUMP_EXTRA_EXCLUDE 照旧排除。
   //   V4.63 这些落地改叫 AI 组台湾出口的落地(TW_AI_RELAY_LANDINGS),Claude、ChatGPT 共用。
-  const JUMP_EXCLUDE = ["^自建·", "勿跑大流量"].concat(RELAY_LANDINGS.concat(TW_AI_RELAY_LANDINGS).map(function(landing) { return landing[1]; }))
+  // V4.92:Matcha·台湾TW 不再走「经台湾」中转(无自环风险)，从跳板排除表移出，放回「跳板·台湾」提供 65~77ms 低丢包 VLESS 跳板。
+  const JUMP_EXCLUDE = ["^自建·", "勿跑大流量"]
+    .concat(RELAY_LANDINGS.filter(function(landing) { return landing[0] !== "Matcha台湾家宽"; }).concat(TW_AI_RELAY_LANDINGS).map(function(landing) { return landing[1]; }))
     .concat(JUMP_EXTRA_EXCLUDE).join("|");
   const JUMP_GROUPS = JUMP_REGIONS.map(function(region) {
     return {

@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.91]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.92]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -120,23 +120,6 @@ proxy-providers:
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
       hierarchical-fail-streak: 2
-  "Matcha台湾家宽经台湾":
-    type: "file"
-    path: "./proxy_providers/组合机场.yaml"
-    filter: "^Matcha·.*台湾TW"
-    health-check:
-      enable: true
-      url: "https://www.gstatic.com/generate_204"
-      interval: 240
-      expected-status: "204"
-      hierarchical: true
-      hierarchical-timeout: 3000
-      hierarchical-jitter: 80
-      hierarchical-fail-streak: 2
-    override:
-      dialer-proxy: "跳板·台湾"
-      additional-prefix: "中转·台湾-"
-    adaptive-heavy: true
   "自建台北2SS经台湾":
     type: "file"
     path: "./proxy_providers/组合机场.yaml"
@@ -650,7 +633,6 @@ proxy-groups:
     icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Urltest.png"
     use:
       - "组合机场"
-      - "Matcha台湾家宽经台湾"
       - "自建台北2SS经台湾"
       - "自建洛杉矶SS经台湾"
       - "Matcha台湾家宽经香港"
@@ -843,7 +825,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇹🇼|台湾|(?<![A-Za-z])TW(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -857,7 +839,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇭🇰|香港|(?<![A-Za-z｜])HK(?![A-Za-z｜])"
-    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -871,7 +853,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇯🇵|日本|(?<![A-Za-z])JP(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -885,7 +867,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇰🇷|韩国|(?<![A-Za-z])KR(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -899,7 +881,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇸🇬|新加坡|(?<![A-Za-z])SG(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^Matcha·.*台湾TW|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$|^悦·.*台湾(?:家宽)?2(?!\\d)"
+    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -1068,7 +1050,6 @@ proxy-groups:
     icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Telegram.png"
     use:
       - "组合机场"
-      - "Matcha台湾家宽经台湾"
       - "自建台北2SS经台湾"
       - "自建洛杉矶SS经台湾"
       - "Matcha台湾家宽经香港"

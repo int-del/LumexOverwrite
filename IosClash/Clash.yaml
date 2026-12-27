@@ -1,4 +1,11 @@
-# Last Updated: 2026-12-27 [Clash v1.24]
+# Last Updated: 2026-12-27 [Clash v1.25]
+# v1.25: 按 12-27 五轮延迟与丢包压测升级手机四路跳板与自动选择(微斯/多宝/Navenix 当前均 403):
+#        组合机场、自动选择与四个跳板组纳入实测 0%~20% 丢包的最优 toconect 节点及 Matcha 香港 01:
+#        - 跳板·香港:新增 toconect 香港(gomami) 1/2/3 Hy2/4 Hy2 x2.5(17~19ms,0%~20% 丢包)与 Matcha·香港HK 01(45ms,20% 丢包);
+#        - 跳板·台湾:新增 toconect 台湾家宽 1/2 x2 中转 1/2(50~151ms);
+#        - 跳板·日本:新增 toconect 东京premium 1/2/3 Hy2/4 Hy2 x2 与 日本狗屎无优化 2/3 Hy2(全部 0% 丢包,69~91ms);
+#        - 跳板·韩国:新增 toconect 韩国家宽 1/2 x2 中转 1/2(145~180ms,0% 丢包)。
+#        EMBY 与 YouTube 组保持不动,避免高倍率节点消耗手机视频流量。
 # v1.24: 手机 4 个 AI 组(Gemini / ChatGPT / Claude / Muse)接入 ShardX·美国·宾州 经香港/台湾/日本/韩国四路跳板中转:
 #        新增 ShardX美国经香港 / ShardX美国经台湾 / ShardX美国经日本 / ShardX美国经韩国 四个中转代理集(均读 Phone.yaml 里
 #        路由器判据通过的「ShardX·美国·宾州 ✓<组名>」副本,由 override.dialer-proxy 挂跳板中转;Phone.yaml 原节点自带
@@ -141,7 +148,7 @@ proxy-providers:
     # v1.12 起只给 自动选择 / EMBY / YouTube 和两个跳板组用(Gemini、Muse、Claude、ChatGPT 改用下方「已验证」),
     #   去掉了只有那四组用的微斯 / 悦的美国节点与悦的 AI 解锁节点,少测一批。
     # v1.13:写 [.] 与「 ?」而不用反斜杠——双引号里 \. \s 是非法转义,整份配置加载失败;Navenix 的名字在「·」后带空格,写成可有可无
-    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾|🇰🇷韩国)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇯🇵日本JP 0[1-4]$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
+    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾|🇰🇷韩国)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇭🇰香港HK 01$|Matcha·🇯🇵日本JP 0[1-4]$|toconect·(🇭🇰 香港（gomami）([12]|3 Hy2|4 Hy2) x2[.]5|🇹🇼 台湾家宽[12] x2 · 中转[12]|🇯🇵 (东京premium([12]|3 Hy2|4 Hy2) x2|日本狗屎无优化(2|3 Hy2))|🇰🇷 韩国家宽[12] x2 · 中转[12])$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
     exclude-filter: "✓" # v1.14:同一份 Phone.yaml 里还有「<落地> ✓<组名>」副本,只归「已验证」
     # 不按协议排除 Hysteria2:2026-11-02 同机场比较,悦差一些、一分更好,家宽数据也不能代表手机。QUIC 连接在用时每 10 秒发一次心跳(sing-quic DefaultKeepAlivePeriod),耗电差多少没测过。
     health-check:
@@ -464,7 +471,7 @@ proxy-groups:
     icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Urltest.png
     use:
       - 组合机场
-    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇯🇵日本JP 0[1-4]$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
+    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇭🇰香港HK 01$|Matcha·🇯🇵日本JP 0[1-4]$|toconect·(🇭🇰 香港（gomami）([12]|3 Hy2|4 Hy2) x2[.]5|🇹🇼 台湾家宽[12] x2 · 中转[12]|🇯🇵 (东京premium([12]|3 Hy2|4 Hy2) x2|日本狗屎无优化(2|3 Hy2))|🇰🇷 韩国家宽[12] x2 · 中转[12])$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
     tolerance: 100
 
   # 不收日本(与 PC 一致)和台北两台(VPS 流量有限);不收微斯:它延迟最低但流量有限,视频留给不限量的悦、多宝和 Navenix 香港(×0.5 入口半价,HKT 入口按 1 倍)。
@@ -574,7 +581,7 @@ proxy-groups:
     type: url-test
     use:
       - 组合机场
-    filter: "^(微斯·🇭🇰.*备用入口$|悦·🇭🇰)"
+    filter: "^(微斯·🇭🇰.*备用入口$|悦·🇭🇰|Matcha·🇭🇰香港HK 01$|toconect·🇭🇰 香港（gomami）([12]|3 Hy2|4 Hy2) x2[.]5$)"
     tolerance: 100
     empty-fallback: REJECT
 
@@ -582,16 +589,16 @@ proxy-groups:
     type: url-test
     use:
       - 组合机场
-    filter: "^(微斯·🇨🇳TW.*备用入口$|悦·🇹🇼台湾[12]( · |$))"
+    filter: "^(微斯·🇨🇳TW.*备用入口$|悦·🇹🇼台湾[12]( · |$)|toconect·🇹🇼 台湾家宽[12] x2 · 中转[12]$)"
     tolerance: 100
     empty-fallback: REJECT
 
-  # v1.15:给 Matcha TW 01/02 的中转用。日本另收 Matcha 日本 01~04(组合机场本来就在测,不多测)。
+  # v1.15:给 Matcha TW 01/02 的中转用。日本另收 Matcha 日本 01~04;v1.25 补实测 0% 丢包的 toconect 东京/日本节点。
   - name: 跳板·日本
     type: url-test
     use:
       - 组合机场
-    filter: "^(悦·🇯🇵日本[12]( · |$)|Matcha·🇯🇵日本JP 0[1-4]$)"
+    filter: "^(悦·🇯🇵日本[12]( · |$)|Matcha·🇯🇵日本JP 0[1-4]$|toconect·🇯🇵 (东京premium([12]|3 Hy2|4 Hy2) x2|日本狗屎无优化(2|3 Hy2))$)"
     tolerance: 100
     empty-fallback: REJECT
 
@@ -599,7 +606,7 @@ proxy-groups:
     type: url-test
     use:
       - 组合机场
-    filter: "^悦·🇰🇷韩国[12]( · |$)"
+    filter: "^(悦·🇰🇷韩国[12]( · |$)|toconect·🇰🇷 韩国家宽[12] x2 · 中转[12]$)"
     tolerance: 100
     empty-fallback: REJECT
 
