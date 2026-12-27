@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.87]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
+# Lumex 路由器规则 [V4.88]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -1173,7 +1173,7 @@ rules:
   - "DOMAIN-SUFFIX,msftconnecttest.com,DIRECT"
   - "DOMAIN-SUFFIX,msftncsi.com,DIRECT"
   - "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT"
-  - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai)))),Muse"
+  - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,facebook.net),(DOMAIN-SUFFIX,fb.com),(DOMAIN-SUFFIX,fb.me),(DOMAIN-SUFFIX,fb.gg),(DOMAIN-SUFFIX,messenger.com),(DOMAIN-SUFFIX,m.me),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,threads.net),(DOMAIN-SUFFIX,threads.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai)))),Muse"
   - "AND,((NETWORK,UDP),(OR,((GEOSITE,google),(GEOSITE,youtube)))),Gemini"
   - "IP-CIDR,160.79.104.0/23,Claude,no-resolve"
   - "IP-CIDR,153.61.224.0/22,Claude,no-resolve"
@@ -1283,8 +1283,16 @@ rules:
   - "DOMAIN-SUFFIX,fbsbx.com,Muse"
   - "DOMAIN-SUFFIX,fbthirdpartypixel.com,Muse"
   - "DOMAIN-SUFFIX,facebook.com,Muse"
+  - "DOMAIN-SUFFIX,facebook.net,Muse"
+  - "DOMAIN-SUFFIX,fb.com,Muse"
+  - "DOMAIN-SUFFIX,fb.me,Muse"
+  - "DOMAIN-SUFFIX,fb.gg,Muse"
+  - "DOMAIN-SUFFIX,messenger.com,Muse"
+  - "DOMAIN-SUFFIX,m.me,Muse"
   - "DOMAIN-SUFFIX,instagram.com,Muse"
   - "DOMAIN-SUFFIX,cdninstagram.com,Muse"
+  - "DOMAIN-SUFFIX,threads.net,Muse"
+  - "DOMAIN-SUFFIX,threads.com,Muse"
   - "DOMAIN-SUFFIX,oculus.com,Muse"
   - "DOMAIN-SUFFIX,oculuscdn.com,Muse"
   - "DOMAIN-SUFFIX,hatch.club,Muse"

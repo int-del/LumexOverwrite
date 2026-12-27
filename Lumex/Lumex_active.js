@@ -1,7 +1,9 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.87-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.88-AntiCN  | 更新日期: 2026-12-27
+// V4.88(用户要求):补全 Facebook/Meta 生态短域与衍生产品分流至 Muse 组(fb.com、fb.me、fb.gg、facebook.net、
+//      messenger.com、m.me、threads.net、threads.com)，并同步加入 Muse 非 443 UDP 前置规则。
 // V4.87(用户要求):前置 Google/YouTube 非 443 UDP 规则至浏览器全局 WebRTC UDP 与路由器 STUN 之前
 //      (修复浏览器 stun.l.google.com:19302 与 Google Meet/Gemini Live 语音 UDP 被抢占到「自动选择」);
 //      补全 DOMAIN-SUFFIX,gstatic.cn,Gemini 及桌面端 PROCESS-NAME,agy.exe / Gemini.exe -> Gemini 兜底。
@@ -346,7 +348,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.87-AntiCN (Google 非 443 UDP 前置与 agy/Gemini 进程兜底)...");
+  console.log("✅ 加载脚本 V4.88-AntiCN (补全 Facebook/Messenger/Threads 生态分流)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1337,9 +1339,9 @@
     // 强制回退到 TCP，提高代理稳定性
     "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT",
 
-    // Meta Muse / Meta 语音与 WebRTC UDP(V4.86):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
-    // 防止浏览器里 voice.museai.com 等非 443 UDP 流量被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
-    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai)))),Muse",
+    // Meta Muse / Meta 语音与 WebRTC UDP(V4.86/V4.88):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
+    // 防止浏览器里 voice.museai.com、Messenger/Facebook 语音等非 443 UDP 流量被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
+    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,facebook.net),(DOMAIN-SUFFIX,fb.com),(DOMAIN-SUFFIX,fb.me),(DOMAIN-SUFFIX,fb.gg),(DOMAIN-SUFFIX,messenger.com),(DOMAIN-SUFFIX,m.me),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,threads.net),(DOMAIN-SUFFIX,threads.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai)))),Muse",
     // Google / YouTube 非 443 UDP(V4.87):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
     // 防止浏览器 stun.l.google.com:19302、Google Meet / Gemini Live 语音 UDP 被抢占到「自动选择」。
     "AND,((NETWORK,UDP),(OR,((GEOSITE,google),(GEOSITE,youtube)))),Gemini",
@@ -1489,8 +1491,16 @@
     "DOMAIN-SUFFIX,fbsbx.com,Muse", // V4.85:lookaside.fbsbx.com 头像/附件跳转域
     "DOMAIN-SUFFIX,fbthirdpartypixel.com,Muse", // V4.85:Muse 页同期触发的 Meta 像素域
     "DOMAIN-SUFFIX,facebook.com,Muse", // 登录 Muse 时浏览器与 Muse.Root.exe 会连(graph.facebook.com)，地区须一致(V4.25)
+    "DOMAIN-SUFFIX,facebook.net,Muse", // V4.88:Facebook SDK / 静态脚本域
+    "DOMAIN-SUFFIX,fb.com,Muse", // V4.88:Facebook 短域与跳转
+    "DOMAIN-SUFFIX,fb.me,Muse", // V4.88:Facebook 短链
+    "DOMAIN-SUFFIX,fb.gg,Muse", // V4.88:Facebook Gaming / 短域
+    "DOMAIN-SUFFIX,messenger.com,Muse", // V4.88:Messenger 网页与通话
+    "DOMAIN-SUFFIX,m.me,Muse", // V4.88:Messenger 短链
     "DOMAIN-SUFFIX,instagram.com,Muse", // 同上
     "DOMAIN-SUFFIX,cdninstagram.com,Muse", // V4.85:Instagram 静态资源 scontent-*.cdninstagram.com
+    "DOMAIN-SUFFIX,threads.net,Muse", // V4.88:Threads(Meta 账号体系)
+    "DOMAIN-SUFFIX,threads.com,Muse", // V4.88:Threads 新主域
     "DOMAIN-SUFFIX,oculus.com,Muse", // V4.85:Meta 账号体系关联域
     "DOMAIN-SUFFIX,oculuscdn.com,Muse", // V4.85:Meta 账号头像/静态资源 scontent-*.oculuscdn.com
     "DOMAIN-SUFFIX,hatch.club,Muse", // 前端代码里列为生产域名(Muse 内部代号 hatch)
