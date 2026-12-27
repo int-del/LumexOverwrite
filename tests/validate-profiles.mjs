@@ -106,10 +106,19 @@ function assertAiGroupsAndRules(groups, rules) {
   for (const node of ['Navenix· 🇹🇼台湾05｜三网优化', 'Navenix· 🇯🇵日本01｜三网优化', 'Sntp· 🇨🇳 TW01 0.20x', '微斯·🇨🇳TW-01 · 备用入口', '微斯·🇸🇬SG-01 · 备用入口', '悦·🇰🇷韩国1', '悦·🇺🇸美国1', '自建·台北1·Reality', '自建·洛杉矶·Reality']) {
     assert(keeps(byName.Gemini, node), `Lumex_active.js: Gemini must keep ${node}`)
   }
-  // Google 判中国的星链、要人机验证的一分,以及港澳、马来落地
-  for (const node of ['星链·LAX-洛杉矶1-TikTok', '星链·US芝加哥03', '星链·JP日本Read-IPLC', '一分·🇯🇵日本1号-0.1倍率', '一分·🇺🇸美国1号-0.1倍率', 'Navenix· 🇭🇰香港01｜HKT｜三网优化', '微斯·🇭🇰MO-01 · 备用入口', '中转·台湾-一分·🇺🇸美国1号-0.1倍率']) {
+  // Google 判中国的星链、要人机验证的一分,以及港澳、马来落地;V4.80 起另排除对 Google 常年 302 /sorry/ 的 Matcha 台湾与自建台北2
+  for (const node of [
+    '星链·LAX-洛杉矶1-TikTok', '星链·US芝加哥03', '星链·JP日本Read-IPLC', '一分·🇯🇵日本1号-0.1倍率', '一分·🇺🇸美国1号-0.1倍率',
+    'Navenix· 🇭🇰香港01｜HKT｜三网优化', '微斯·🇭🇰MO-01 · 备用入口', '中转·台湾-一分·🇺🇸美国1号-0.1倍率',
+    'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 04', '中转·新加坡-Matcha·🇹🇼台湾TW 01', '自建·台北2·Reality', '中转·日本-自建·台北2·SS'
+  ]) {
     assert(!keeps(byName.Gemini, node), `Lumex_active.js: Gemini must exclude ${node}`)
   }
+  assert.deepEqual(
+    [].concat(byName.Gemini.use).sort(),
+    ['组合机场', ...JUMP_REGIONS.map((region) => `自建洛杉矶SS经${region}`)].sort(),
+    'Lumex_active.js: Gemini must use 组合机场 + 自建洛杉矶SS relays only (V4.80)'
+  )
   // V4.43:AI 组的台湾出口收 Matcha 台湾家宽的中转。V4.46(用户要求):也收它的直连 01/02(实测 01 直连不比中转差)。
   // V4.63:ChatGPT 改用 Claude 那套(上面已断言筛选相同),按 Matcha 改名后的名字收;Matcha 的其他地区节点仍不收。
   for (const node of ['中转·香港-Matcha·🇹🇼台湾TW 01', '中转·台北2-Matcha·🇹🇼台湾TW 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 04', '多宝·🇨🇳台湾-住宅2', '中转·韩国-多宝·🇨🇳台湾-住宅1', '中转·日本-自建·台北2·SS', '自建·台北2·Reality', '厚道·🇹🇼台湾家宽01 · 稳定', '中转·新加坡-厚道·🇹🇼台湾家宽01 · 稳定']) {

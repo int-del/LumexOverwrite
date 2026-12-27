@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.79-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.80-AntiCN  | 更新日期: 2026-12-27
+// V4.80(用户要求):精简 Gemini 组常年 302 /sorry/ 的台湾出口——use 移出 Matcha台湾家宽经* 与 自建台北2SS经*(11 个中转代理集,
+//      仅留 组合机场 + 自建洛杉矶SS经*),exclude-filter 同步排除直连的 Matcha·台湾TW 与 自建·台北2(12-26/27 日志实测冷启动反复触发
+//      secondary-gate-rejected 并空耗轮测);同时将 url-test 回退模式的 adaptive-cooldown-sec 提至 300s、switch-cost-base 提至 8。
 // V4.79(用户要求,RFC-031):从 fake-ip-filter 移除 stun.* / +.stun.* / +.stun.protocol.org。
 //      12-27 实测:Edge 访问 stun.cloudflare.com:3478 命中 fake-ip-filter 拿到真实 IP(162.159.207.0)后绕过分段路由 TUN 直出物理网卡泄漏真实家宽 IP;
 //      而未命中 fake-ip-filter 的 stun.l.google.com 返回 198.18.x.x 假 IP 被迫走 TUN 未漏。移出后所有域名形式 STUN 均走假 IP,路由层彻底无法绕过 TUN。
@@ -326,7 +329,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.79-AntiCN (fake-ip-filter 移出 STUN 防止绕过 TUN、Gemini 按风险分优先)...");
+  console.log("✅ 加载脚本 V4.80-AntiCN (Gemini 剔除常年 302 的 Matcha台湾/台北2、fake-ip-filter 移出 STUN)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -582,6 +585,11 @@
   // 业务组和 Claude 组的 use:组合机场 + 上表全部中转代理集。各组用 .slice() 拿一份拷贝——共用同一个数组，
   //   导出 YAML 时可能变成锚点 / 别名(&ref / *ref)。
   const RELAY_USE = ["组合机场"].concat(RELAYS.map(function(r) { return r[0]; }));
+  // V4.80:Gemini 组专用 use——不引入 Matcha台湾家宽经* 与 自建台北2SS经*(对 Google 判据常年 302 /sorry/),
+  //   仅保留 组合机场 + 自建洛杉矶SS经*(美区中转)。
+  const GEMINI_USE = ["组合机场"].concat(
+    RELAYS.filter(function(r) { return r[0].indexOf("自建洛杉矶SS") === 0; }).map(function(r) { return r[0]; })
+  );
   // V4.56:只给 AI 组台湾出口的落地(HiNet 动态家宽),不进 RELAY_USE——各业务组不需要它们,也不让它们多出几十个成员。
   //   V4.56~V4.62 只有 Claude 组用(当时叫 CLAUDE_*),V4.63 起 ChatGPT 组也用(见下方 TW_AI_FILTER)。
   //   多宝:只取「台湾-住宅1」「台湾-住宅2」(两个出口各一;台湾 01~06 与它们共用出口,不收)。
@@ -812,7 +820,7 @@
       "name": "Gemini",
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png",
-      "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
+      "use": GEMINI_USE.slice(), // V4.80:组合机场 + 自建洛杉矶SS经*(移出常年 302 /sorry/ 的 Matcha台湾/台北2 中转)
       // V4.36 起本组承载 Google、Gemini、YouTube 全部流量(用户要求合并;组名保留 Gemini,GUI 画像选路清单里只有这个名字)。
       //   节点:附近地区(台/日/韩/新)+ 美国。2026-11-09 实测(Tools/Google地区判定实测.cjs):按名字筛的这个池子连通 81 个,
       //   Google 判可用 49、要人机验证 20、返中返港 9;只台湾+美国 47 个里可用 26、人机验证 13、返中 8,坏的比例差不多。
@@ -820,9 +828,9 @@
       //   所以按名字排除星链和一分;其余返中返港要靠 Google 自己判定的国家过滤(下方 urls,依赖 LumexCore 46110ae8+)。
       //   V4.35 曾让本组走 Claude 的台湾出口，合并 YouTube 后不再适合压到自建上。
       "filter": "(?i)(台湾|台北|Taiwan|(?<![A-Za-z])TW(?![A-Za-z])|日本|Japan|(?<![A-Za-z])JP(?![A-Za-z])|韩国|Korea|(?<![A-Za-z])KR(?![A-Za-z])|新加坡|Singapore|(?<![A-Za-z])SG(?![A-Za-z])|美国|洛杉矶|(?<![A-Za-z])US)", // 洛杉矶 = 自建洛杉矶(V4.26)
-      // 剔除一分、三毛、星链，并兜底排除港/马来落地(见文件头 Fix 说明)。只查落地部分：中转节点跳过「中转·<跳板>-」再查，
-      //   否则「中转·香港·…」会因跳板名被误杀(与 Claude 组同一写法，V4.20)
-      "exclude-filter": "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来))",
+      // 剔除一分、三毛、星链，兜底排除港/马来落地，并自 V4.80 起排除对 Google 常年 302 /sorry/ 的 Matcha 台湾与自建台北2。
+      //   只查落地部分：中转节点跳过「中转·<跳板>-」再查，否则「中转·香港·…」会因跳板名被误杀(与 Claude 组同一写法，V4.20)
+      "exclude-filter": "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来|Matcha·.*台湾TW|自建·台北2·))",
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
       "url": "https://gemini.google.com", // 标准 Lumex 兼容字段
       // 🚀 多 URL 健康检查配置(RFC-027 C1,2026-10-16 改)
@@ -864,8 +872,9 @@
       "exit-info-risk-weight": 20,
       "interval": 300, // 🎯 AI 核心业务：5 分钟周期保证即时性
       "tolerance": 60, // 🎯 敏感但稳定：60ms 应对实际网络条件
-      "adaptive-cooldown-sec": 60, // 🔥 AI 关键组：加快坏节点恢复，loop 默认 180s 过长
-      "adaptive-stage-cooldown-sec": 300, // 🔥 缩短阶段冷却至 5 分钟
+      "adaptive-cooldown-sec": 300, // V4.80:提高 url-test 回退模式冷却至 5 分钟，减少跨国切换(协调器路径由内核 10m 驻留控制)
+      "adaptive-stage-cooldown-sec": 600,
+      "switch-cost-base": 8.0, // V4.80:提高 url-test 回退模式基础切换成本，抑制轻微抖动切点
       "lazy": false // 🎯 关键业务：保持即时检测
     },
     {

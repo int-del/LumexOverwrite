@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.79]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.80]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -599,24 +599,13 @@ proxy-groups:
     icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png"
     use:
       - "组合机场"
-      - "Matcha台湾家宽经台湾"
-      - "自建台北2SS经台湾"
       - "自建洛杉矶SS经台湾"
-      - "Matcha台湾家宽经香港"
-      - "自建台北2SS经香港"
       - "自建洛杉矶SS经香港"
-      - "Matcha台湾家宽经日本"
-      - "自建台北2SS经日本"
       - "自建洛杉矶SS经日本"
-      - "Matcha台湾家宽经韩国"
-      - "自建台北2SS经韩国"
       - "自建洛杉矶SS经韩国"
-      - "Matcha台湾家宽经新加坡"
-      - "自建台北2SS经新加坡"
       - "自建洛杉矶SS经新加坡"
-      - "Matcha台湾家宽经台北2"
     filter: "(?i)(台湾|台北|Taiwan|(?<![A-Za-z])TW(?![A-Za-z])|日本|Japan|(?<![A-Za-z])JP(?![A-Za-z])|韩国|Korea|(?<![A-Za-z])KR(?![A-Za-z])|新加坡|Singapore|(?<![A-Za-z])SG(?![A-Za-z])|美国|洛杉矶|(?<![A-Za-z])US)"
-    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来))"
+    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来|Matcha·.*台湾TW|自建·台北2·))"
     empty-fallback: "REJECT"
     url: "https://gemini.google.com"
     urls:
@@ -653,8 +642,9 @@ proxy-groups:
     exit-info-risk-weight: 20
     interval: 300
     tolerance: 60
-    adaptive-cooldown-sec: 60
-    adaptive-stage-cooldown-sec: 300
+    adaptive-cooldown-sec: 300
+    adaptive-stage-cooldown-sec: 600
+    switch-cost-base: 8
     lazy: false
     adaptive-heavy: true
     adaptive-mode: "active"
@@ -664,7 +654,6 @@ proxy-groups:
     adaptive-observe-rounds: 3
     adaptive-success-threshold: 55
     adaptive-failure-threshold: 35
-    switch-cost-base: 3
     switch-cost-delay-factor: 0.003
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
