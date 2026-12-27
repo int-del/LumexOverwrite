@@ -22,7 +22,7 @@ const KEYS = [
 ]
 // 只属于电脑或那台路由器,由路由器本机的 config.yaml 决定
 const LOCAL_KEYS = [
-  'allow-lan', 'bind-address', 'external-controller', 'skip-auth-prefixes', 'geox-url', 'tun', 'listeners'
+  'allow-lan', 'bind-address', 'external-controller', 'skip-auth-prefixes', 'geox-url', 'tun', 'listeners', 'protected-rules'
 ]
 // EMBY 只在电脑上看
 const DROPPED_GROUPS = ['EMBY']

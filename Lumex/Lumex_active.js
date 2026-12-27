@@ -1,7 +1,9 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.80-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.81-AntiCN  | 更新日期: 2026-12-27
+// V4.81(用户要求):新增顶层 protected-rules,将 Claude 核心域名、Anthropic 官方 Inbound IP 段与 claude.exe 进程硬绑定到 Claude 组,
+//      禁止 DIRECT/GLOBAL/空组回退/嵌套直连绕过(需 LumexCore >= 2d7b1481;旧内核忽略)。暂归电脑端独有,不改路由器 follow 白名单。
 // V4.80(用户要求):精简 Gemini 组常年 302 /sorry/ 的台湾出口——use 移出 Matcha台湾家宽经* 与 自建台北2SS经*(11 个中转代理集,
 //      仅留 组合机场 + 自建洛杉矶SS经*),exclude-filter 同步排除直连的 Matcha·台湾TW 与 自建·台北2(12-26/27 日志实测冷启动反复触发
 //      secondary-gate-rejected 并空耗轮测);同时将 url-test 回退模式的 adaptive-cooldown-sec 提至 300s、switch-cost-base 提至 8。
@@ -329,7 +331,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.80-AntiCN (Gemini 剔除常年 302 的 Matcha台湾/台北2、fake-ip-filter 移出 STUN)...");
+  console.log("✅ 加载脚本 V4.81-AntiCN (新增 Claude protected-rules 防意外直连约束)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1622,6 +1624,29 @@
     "MATCH,自动选择",
     // 节点不支持 UDP 时上一条会被跳过,没有这条就落到内核缺省的直连(V4.71)
     "MATCH,REJECT"
+  ];
+
+  // V4.81: 出站防意外直连保护(仅限高确定性 Claude 核心目标,需 LumexCore >= 2d7b1481)
+  config["protected-rules"] = [
+    "DOMAIN-SUFFIX,anthropic.com,Claude",
+    "DOMAIN-SUFFIX,anthropic.dev,Claude",
+    "DOMAIN-SUFFIX,claude.ai,Claude",
+    "DOMAIN-SUFFIX,claude.com,Claude",
+    "DOMAIN-SUFFIX,claudeapi.com,Claude",
+    "DOMAIN-SUFFIX,claudeapp.com,Claude",
+    "DOMAIN-SUFFIX,claudepro.com,Claude",
+    "DOMAIN-SUFFIX,claudeusercontent.com,Claude",
+    "DOMAIN-SUFFIX,claudemcpcontent.com,Claude",
+    "DOMAIN-SUFFIX,claudemcpclient.com,Claude",
+    "DOMAIN-SUFFIX,claude.site,Claude",
+    "DOMAIN-SUFFIX,claude.app,Claude",
+    "DOMAIN-SUFFIX,claude.new,Claude",
+    "DOMAIN-SUFFIX,claude.dev,Claude",
+    "DOMAIN-SUFFIX,clau.de,Claude",
+    "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
+    "IP-CIDR,153.61.224.0/22,Claude,no-resolve",
+    "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve",
+    "PROCESS-NAME,claude.exe,Claude"
   ];
 
   // 全适应 active 全量接管：统一为 url-test / load-balance 注入重型参数
