@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.81]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.82]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -542,6 +542,108 @@ proxy-providers:
       hierarchical-jitter: 80
       hierarchical-fail-streak: 2
     adaptive-heavy: true
+  "ShardX美国经台湾":
+    type: "file"
+    path: "./proxy_providers/shardx-us-pa.yaml"
+    filter: "^ShardX·美国·宾州$"
+    override:
+      dialer-proxy: "跳板·台湾"
+      additional-prefix: "中转·台湾-"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-fail-streak: 2
+      hierarchical-jitter: 80
+    adaptive-heavy: true
+  "ShardX美国经香港":
+    type: "file"
+    path: "./proxy_providers/shardx-us-pa.yaml"
+    filter: "^ShardX·美国·宾州$"
+    override:
+      dialer-proxy: "跳板·香港"
+      additional-prefix: "中转·香港-"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-fail-streak: 2
+      hierarchical-jitter: 80
+    adaptive-heavy: true
+  "ShardX美国经日本":
+    type: "file"
+    path: "./proxy_providers/shardx-us-pa.yaml"
+    filter: "^ShardX·美国·宾州$"
+    override:
+      dialer-proxy: "跳板·日本"
+      additional-prefix: "中转·日本-"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-fail-streak: 2
+      hierarchical-jitter: 80
+    adaptive-heavy: true
+  "ShardX美国经韩国":
+    type: "file"
+    path: "./proxy_providers/shardx-us-pa.yaml"
+    filter: "^ShardX·美国·宾州$"
+    override:
+      dialer-proxy: "跳板·韩国"
+      additional-prefix: "中转·韩国-"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-fail-streak: 2
+      hierarchical-jitter: 80
+    adaptive-heavy: true
+  "ShardX美国经新加坡":
+    type: "file"
+    path: "./proxy_providers/shardx-us-pa.yaml"
+    filter: "^ShardX·美国·宾州$"
+    override:
+      dialer-proxy: "跳板·新加坡"
+      additional-prefix: "中转·新加坡-"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-fail-streak: 2
+      hierarchical-jitter: 80
+    adaptive-heavy: true
+  "ShardX美国经台北2":
+    type: "file"
+    path: "./proxy_providers/shardx-us-pa.yaml"
+    filter: "^ShardX·美国·宾州$"
+    override:
+      dialer-proxy: "跳板·台北2"
+      additional-prefix: "中转·台北2-"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 240
+      expected-status: "204"
+      hierarchical: true
+      hierarchical-timeout: 3000
+      hierarchical-fail-streak: 2
+      hierarchical-jitter: 80
+    adaptive-heavy: true
 proxy-groups:
   - name: "自动选择"
     type: "url-test"
@@ -598,14 +700,13 @@ proxy-groups:
     type: "url-test"
     icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png"
     use:
-      - "组合机场"
-      - "自建洛杉矶SS经台湾"
-      - "自建洛杉矶SS经香港"
-      - "自建洛杉矶SS经日本"
-      - "自建洛杉矶SS经韩国"
-      - "自建洛杉矶SS经新加坡"
-    filter: "(?i)(台湾|台北|Taiwan|(?<![A-Za-z])TW(?![A-Za-z])|日本|Japan|(?<![A-Za-z])JP(?![A-Za-z])|韩国|Korea|(?<![A-Za-z])KR(?![A-Za-z])|新加坡|Singapore|(?<![A-Za-z])SG(?![A-Za-z])|美国|洛杉矶|(?<![A-Za-z])US)"
-    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来|Matcha·.*台湾TW|自建·台北2·))"
+      - "ShardX美国经台湾"
+      - "ShardX美国经香港"
+      - "ShardX美国经日本"
+      - "ShardX美国经韩国"
+      - "ShardX美国经新加坡"
+      - "ShardX美国经台北2"
+    filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
     url: "https://gemini.google.com"
     urls:
@@ -664,34 +765,13 @@ proxy-groups:
     type: "url-test"
     icon: "https://www.google.com/s2/favicons?domain=claude.ai&sz=128"
     use:
-      - "组合机场"
-      - "Matcha台湾家宽经台湾"
-      - "自建台北2SS经台湾"
-      - "自建洛杉矶SS经台湾"
-      - "Matcha台湾家宽经香港"
-      - "自建台北2SS经香港"
-      - "自建洛杉矶SS经香港"
-      - "Matcha台湾家宽经日本"
-      - "自建台北2SS经日本"
-      - "自建洛杉矶SS经日本"
-      - "Matcha台湾家宽经韩国"
-      - "自建台北2SS经韩国"
-      - "自建洛杉矶SS经韩国"
-      - "Matcha台湾家宽经新加坡"
-      - "自建台北2SS经新加坡"
-      - "自建洛杉矶SS经新加坡"
-      - "Matcha台湾家宽经台北2"
-      - "多宝台湾住宅经台湾"
-      - "多宝台湾住宅经香港"
-      - "多宝台湾住宅经日本"
-      - "多宝台湾住宅经韩国"
-      - "多宝台湾住宅经新加坡"
-      - "多宝台湾住宅经台北2"
-      - "厚道台湾家宽经日本"
-      - "厚道台湾家宽经新加坡"
-      - "厚道台湾家宽直连"
-    filter: "^(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$|中转·[^·-]+-(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$))"
-    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来|星链))"
+      - "ShardX美国经台湾"
+      - "ShardX美国经香港"
+      - "ShardX美国经日本"
+      - "ShardX美国经韩国"
+      - "ShardX美国经新加坡"
+      - "ShardX美国经台北2"
+    filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
     url: "https://api.anthropic.com"
     urls:
@@ -704,7 +784,7 @@ proxy-groups:
       - url: "https://claude.ai/cdn-cgi/trace"
         weight: 0.2
         expected-status: "200"
-        expected-body: "(?m)^loc=TW$"
+        expected-body: "(?m)^ip=65[.]86[.]231[.]62\\r?$[\\s\\S]*?^loc=US\\r?$"
         on-mismatch: "reject"
         observe:
           colo: "(?m)^colo=([A-Z]+)$"
@@ -714,9 +794,8 @@ proxy-groups:
         weight: 0.2
         expected-status: "200"
         unavailable-status: "403/429"
-        expected-body: "^(?=[\\s\\S]*\"is_datacenter\":\\s*false)(?=[\\s\\S]*\"is_vpn\":\\s*false)(?=[\\s\\S]*\"is_proxy\":\\s*false)(?=[\\s\\S]*\"is_abuser\":\\s*false)(?=[\\s\\S]*\"company\":\\s*\\{[^{}]*\"type\":\\s*\"isp\")"
+        expected-body: "^(?=[\\s\\S]*\"ip\":\\s*\"65[.]86[.]231[.]62\")(?=[\\s\\S]*\"is_vpn\":\\s*false)(?=[\\s\\S]*\"is_proxy\":\\s*false)(?=[\\s\\S]*\"is_abuser\":\\s*false)(?=[\\s\\S]*\"company\":\\s*\\{[^{}]*\"type\":\\s*\"isp\")"
         on-mismatch: "reject"
-        mismatch-fallback: "^(?:中转·[^·-]+-)?自建·台北2·"
         observe:
           datacenter: "\"is_datacenter\":\\s*(true|false)"
           type: "\"company\":\\s*\\{[^{}]*?\"type\":\\s*\"([a-z]+)\""
@@ -734,7 +813,6 @@ proxy-groups:
         unavailable-status: "403/429"
         expected-body: "\"fraudScore\":\\s*[0-9](?![0-9])"
         on-mismatch: "reject"
-        mismatch-fallback: "^(?:中转·[^·-]+-)?自建·台北2·"
         observe:
           risk: "\"fraudScore\":\\s*(\\d+)"
     interval: 300
@@ -844,34 +922,13 @@ proxy-groups:
     type: "url-test"
     icon: "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/OpenAI.png"
     use:
-      - "组合机场"
-      - "Matcha台湾家宽经台湾"
-      - "自建台北2SS经台湾"
-      - "自建洛杉矶SS经台湾"
-      - "Matcha台湾家宽经香港"
-      - "自建台北2SS经香港"
-      - "自建洛杉矶SS经香港"
-      - "Matcha台湾家宽经日本"
-      - "自建台北2SS经日本"
-      - "自建洛杉矶SS经日本"
-      - "Matcha台湾家宽经韩国"
-      - "自建台北2SS经韩国"
-      - "自建洛杉矶SS经韩国"
-      - "Matcha台湾家宽经新加坡"
-      - "自建台北2SS经新加坡"
-      - "自建洛杉矶SS经新加坡"
-      - "Matcha台湾家宽经台北2"
-      - "多宝台湾住宅经台湾"
-      - "多宝台湾住宅经香港"
-      - "多宝台湾住宅经日本"
-      - "多宝台湾住宅经韩国"
-      - "多宝台湾住宅经新加坡"
-      - "多宝台湾住宅经台北2"
-      - "厚道台湾家宽经日本"
-      - "厚道台湾家宽经新加坡"
-      - "厚道台湾家宽直连"
-    filter: "^(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$|中转·[^·-]+-(自建·台北\\d*·|Matcha·.*台湾TW|多宝·.*台湾-住宅|厚道·.*台湾家宽\\d+ · 稳定$))"
-    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来|星链))"
+      - "ShardX美国经台湾"
+      - "ShardX美国经香港"
+      - "ShardX美国经日本"
+      - "ShardX美国经韩国"
+      - "ShardX美国经新加坡"
+      - "ShardX美国经台北2"
+    filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
     url: "https://chatgpt.com/api/auth/session"
     urls:
@@ -884,7 +941,7 @@ proxy-groups:
       - url: "https://chatgpt.com/cdn-cgi/trace"
         weight: 0.2
         expected-status: "200"
-        expected-body: "(?m)^loc=TW$"
+        expected-body: "(?m)^loc=US$"
         on-mismatch: "reject"
         observe:
           colo: "(?m)^colo=([A-Z]+)$"
@@ -896,7 +953,6 @@ proxy-groups:
         unavailable-status: "403/429"
         expected-body: "^(?=[\\s\\S]*\"isResidential\":\\s*true)(?=[\\s\\S]*\"fraudScore\":\\s*[0-9](?![0-9]))"
         on-mismatch: "reject"
-        mismatch-fallback: "^(?:中转·[^·-]+-)?自建·台北2·"
         observe:
           residential: "\"isResidential\":\\s*(true|false)"
           risk: "\"fraudScore\":\\s*(\\d+)"
@@ -943,25 +999,13 @@ proxy-groups:
     type: "url-test"
     icon: "https://www.google.com/s2/favicons?domain=muse.ai&sz=128"
     use:
-      - "组合机场"
-      - "Matcha台湾家宽经台湾"
-      - "自建台北2SS经台湾"
-      - "自建洛杉矶SS经台湾"
-      - "Matcha台湾家宽经香港"
-      - "自建台北2SS经香港"
-      - "自建洛杉矶SS经香港"
-      - "Matcha台湾家宽经日本"
-      - "自建台北2SS经日本"
-      - "自建洛杉矶SS经日本"
-      - "Matcha台湾家宽经韩国"
-      - "自建台北2SS经韩国"
-      - "自建洛杉矶SS经韩国"
-      - "Matcha台湾家宽经新加坡"
-      - "自建台北2SS经新加坡"
-      - "自建洛杉矶SS经新加坡"
-      - "Matcha台湾家宽经台北2"
-    filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(美国|🇺🇸|(?<![A-Za-z])US|(?<![A-Za-z])LAX(?![A-Za-z])|洛杉矶|圣何塞|硅谷|西雅图|拉斯维加斯|凤凰城|达拉斯|休斯敦|芝加哥|纽约|迈阿密))"
-    exclude-filter: "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来))"
+      - "ShardX美国经台湾"
+      - "ShardX美国经香港"
+      - "ShardX美国经日本"
+      - "ShardX美国经韩国"
+      - "ShardX美国经新加坡"
+      - "ShardX美国经台北2"
+    filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
     url: "https://muse.ai"
     urls:
@@ -1013,6 +1057,7 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
+    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "Telegram"

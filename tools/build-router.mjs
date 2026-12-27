@@ -12,6 +12,7 @@ import vm from 'node:vm'
 
 const root = path.resolve(import.meta.dirname, '..')
 const SOURCE = path.join(root, 'Lumex/Lumex_active.js')
+const SHARDX = path.join(root, 'Lumex/ShardX.js')
 export const ROUTER_FILE = path.join(root, 'Lumex/Router.yaml')
 
 // 与 LumexCore component/follow 的 allowedKeys 一致
@@ -31,11 +32,11 @@ const AIRPORT_PROVIDER = '组合机场'
 // 浏览器的 WebRTC 探测走 UDP,要跟网页同一个出口(RFC-040 A)。电脑上按进程识别浏览器,路由器看不到进程,按端口
 const STUN = 'AND,((NETWORK,UDP),(DST-PORT,3478-3497/19302-19309))'
 
-export function runOverride(source) {
+export function runOverride(source, profile = {}) {
   const context = { console: { log() {}, warn() {}, error() {} } }
   vm.createContext(context)
   vm.runInContext(`${source}\n;globalThis.__main = main`, context, { timeout: 5000 })
-  return JSON.parse(JSON.stringify(context.__main({})))
+  return JSON.parse(JSON.stringify(context.__main(profile)))
 }
 
 function routerGroups(groups) {
@@ -65,7 +66,7 @@ function routerRules(rules, listeners) {
 }
 
 export function routerConfig(source) {
-  const pc = runOverride(source)
+  const pc = runOverride(fs.readFileSync(SHARDX, 'utf8'), runOverride(source))
   const unknown = Object.keys(pc).filter((key) => !KEYS.includes(key) && !LOCAL_KEYS.includes(key))
   if (unknown.length) throw new Error(`覆写里多了新的项,先定它归谁: ${unknown.join(', ')}`)
 
@@ -83,7 +84,7 @@ export function buildRouter(source) {
   const version = /^\/\/ 版本: (V[\d.]+)/m.exec(source)?.[1]
   if (!version) throw new Error('覆写脚本里没有版本号')
   // 内核从第一行方括号里取版本号;只有注释不同时不会重载
-  return `# Lumex 路由器规则 [${version}]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。\n${toYaml(routerConfig(source))}`
+  return `# Lumex 路由器规则 [${version}]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。\n${toYaml(routerConfig(source))}`
 }
 
 const scalar = (value) => JSON.stringify(value)

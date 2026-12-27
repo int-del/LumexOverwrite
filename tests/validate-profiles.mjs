@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
-import { buildRouter, routerConfig, ROUTER_FILE } from '../tools/build-router.mjs'
+import { buildRouter, routerConfig, runOverride, ROUTER_FILE } from '../tools/build-router.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const fixture = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal-profile.json'), 'utf8'))
@@ -1200,6 +1200,56 @@ const IOS_EXPECTED_MEMBERS = {
   console.log(`[profile-test] ${relative}: OK (${groups.length} groups, ${rules.length} rules, ${ruleSets.size} rule-sets)`)
 }
 
+function assertPrivateRelays(profile) {
+  const regions = ['台湾', '香港', '日本', '韩国', '新加坡', '台北2']
+  const providers = regions.map(region => 'ShardX美国经' + region)
+  const targets = ['Claude', 'ChatGPT', 'Gemini', 'Muse']
+  const groups = new Map(profile['proxy-groups'].map(group => [group.name, group]))
+  for (const [i, key] of providers.entries()) {
+    const p = profile['proxy-providers'][key]
+    const jump = '跳板·' + regions[i]
+    assert.equal(p.type, 'file')
+    assert.equal(p.path, './proxy_providers/shardx-us-pa.yaml')
+    assert.equal(p.filter, '^ShardX·美国·宾州$')
+    assert.deepEqual(p.override, { 'dialer-proxy': jump, 'additional-prefix': '中转·' + regions[i] + '-' })
+    assert.equal(groups.get(jump)['empty-fallback'], 'REJECT')
+    assert.deepEqual(groups.get(jump).use, ['组合机场'])
+    for (const field of ['url', 'payload', 'password', 'username', 'server', 'port']) assert(!(field in p))
+  }
+  for (const [name, group] of groups) {
+    if (!targets.includes(name)) {
+      assert(!group.use?.some(key => providers.includes(key)), name)
+      continue
+    }
+    assert.deepEqual(group.use, providers)
+    assert.equal(group['empty-fallback'], 'REJECT')
+    assert(!group.proxies && !group['include-all'] && !group['include-all-providers'] && !group['include-all-proxies'])
+    assert(!group.urls.some(check => 'mismatch-fallback' in check))
+    assert(!group['exclude-filter'] && !group['exclude-type'])
+    const filter = new RegExp(group.filter, 'u')
+    for (const region of regions) assert(filter.test('中转·' + region + '-ShardX·美国·宾州'))
+    for (const node of ['DIRECT', 'ShardX·美国·宾州', '中转·香港-自建·台北2·SS']) assert(!filter.test(node))
+  }
+  assert.equal(groups.get('Muse').timeout, 15000)
+  const claude = groups.get('Claude').urls
+  const trace = claude.find(check => check.url.endsWith('/cdn-cgi/trace'))
+  const isp = claude.find(check => check.url.startsWith('https://sg.ipapi.is/'))
+  const risk = claude.find(check => check.url.includes('ippure.com'))
+  for (const check of [trace, isp, risk]) assert.equal(check['on-mismatch'], 'reject')
+  const matchesTrace = new RegExp(trace['expected-body'].replace('(?m)', ''), 'm')
+  assert(matchesTrace.test('ip=65.86.231.62\ncolo=IAD\nloc=US\n'))
+  assert(!matchesTrace.test('ip=65.86.231.63\nloc=US\n'))
+  assert(!matchesTrace.test('ip=65.86.231.62\nloc=TW\n'))
+  const match = new RegExp(isp['expected-body'])
+  const sample = { ip: '65.86.231.62', is_datacenter: true, is_proxy: false, is_vpn: false, is_abuser: false, company: { type: 'isp' } }
+  assert(match.test(JSON.stringify(sample)))
+  for (const patch of [{ ip: '65.86.231.63' }, { is_proxy: true }, { is_vpn: true }, { is_abuser: true }, { company: { type: 'hosting' } }]) {
+    assert(!match.test(JSON.stringify({ ...sample, ...patch })))
+  }
+  assert(!new RegExp(risk['expected-body']).test('{"fraudScore":10}'))
+  assert.equal(groups.get('ChatGPT').urls.find(check => check.url.endsWith('/cdn-cgi/trace'))['expected-body'], '(?m)^loc=US$')
+}
+
 // 路由器的规则文件(RFC-038 §7):由电脑的覆写生成,路由器的内核自己来取。忘了重新生成,路由器就会停在旧规则上。
 {
   const relative = 'Lumex/Router.yaml'
@@ -1207,6 +1257,16 @@ const IOS_EXPECTED_MEMBERS = {
   assert.equal(fs.readFileSync(ROUTER_FILE, 'utf8').replaceAll('\r\n', '\n'), buildRouter(source), `${relative}: out of date, run npm run build:router`)
 
   const router = routerConfig(source)
+  assertPrivateRelays(router)
+  const overlay = fs.readFileSync(path.join(root, 'Lumex/ShardX.js'), 'utf8')
+  const base = runOverride(source)
+  const pc = runOverride(overlay, structuredClone(base))
+  assertPrivateRelays(pc)
+  assert.deepEqual(runOverride(overlay, structuredClone(pc)), pc)
+  assert.deepEqual(pc.rules, base.rules)
+  assert.deepEqual(pc['protected-rules'], base['protected-rules'])
+  base['proxy-groups'].find(group => group.name === '跳板·日本')['empty-fallback'] = 'DIRECT'
+  assert.throws(() => runOverride(overlay, base), /跳板·日本/)
   const groups = new Map(router['proxy-groups'].map((group) => [group.name, group]))
   const targets = new Set([...groups.keys(), 'DIRECT', 'REJECT', 'REJECT-DROP'])
   for (const rule of router.rules) {

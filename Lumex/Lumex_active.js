@@ -1,7 +1,9 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.81-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.82-AntiCN  | 更新日期: 2026-12-27
+// V4.82:路由器生成规则时追加 ShardX.js，Gemini、ChatGPT、Claude、Muse 只用六条中转。
+//      电脑需在本脚本之后启用同一覆写，未配置私有代理集的电脑保持原规则。
 // V4.81(用户要求):新增顶层 protected-rules,将 Claude 核心域名、Anthropic 官方 Inbound IP 段与 claude.exe 进程硬绑定到 Claude 组,
 //      禁止 DIRECT/GLOBAL/空组回退/嵌套直连绕过(需 LumexCore >= 2d7b1481;旧内核忽略)。暂归电脑端独有,不改路由器 follow 白名单。
 // V4.80(用户要求):精简 Gemini 组常年 302 /sorry/ 的台湾出口——use 移出 Matcha台湾家宽经* 与 自建台北2SS经*(11 个中转代理集,
@@ -331,7 +333,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.81-AntiCN (新增 Claude protected-rules 防意外直连约束)...");
+  console.log("✅ 加载脚本 V4.82-AntiCN (支持追加 ShardX 中转覆写)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
