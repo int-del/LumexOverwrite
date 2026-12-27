@@ -1,4 +1,11 @@
-# Last Updated: 2026-12-26 [Clash v1.22]
+# Last Updated: 2026-12-27 [Clash v1.23]
+# v1.23: 与电脑覆写 V4.79/V4.85/V4.87~V4.90 同步:
+#        ① fake-ip-filter 移除 stun.* / +.stun.*.* / +.stun.*.*.*,防止域名形式 STUN 拿到真实 IP 绕过隧道(V4.79);
+#        ② Muse 组补全 Meta/Facebook/Instagram/Threads/Messenger 生态域名(auth.meta.com 扩为 meta.com,新增 metaaivm/oculus/
+#           oculuscdn/cdninstagram/fbsbx/fbthirdpartypixel/facebook.net/fb.com/fb.me/fb.gg/messenger.com/m.me/threads.net/threads.com)
+#           并新增 facebook.mrs 与 instagram.mrs 规则集长效兜底(不含 WhatsApp);
+#        ③ 补全 DOMAIN-SUFFIX,gstatic.cn,Gemini(防落入 cn-site)与 DOMAIN,o33249.ingest.us.sentry.io,ChatGPT。
+#        注:手机模板 STUN 端口规则本就排在 OpenAI / Claude / Muse / Google 规则之后,这几组域名非 443 UDP 不会被抢占。
 # v1.22: 与电脑覆写 V4.67 同步(用户要求):美国亚马逊购物走「国内」直连。用国内卡买美区礼品卡时,IP、卡、账单都在中国才一致;
 #        原来落到自动选择,出口国家会变。AWS(aws.amazon.com)照旧自动选择。
 # v1.21: 与电脑覆写 V4.72 同步:Claude 语音的媒体服务器在 Google 云美国俄亥俄机房(us-east5),不在 Anthropic 公布的地址段里,
@@ -101,9 +108,6 @@ dns:
     - "*.lan"
     - "+.local"
     - "+.home.arpa"
-    - "stun.*"
-    - "+.stun.*.*"
-    - "+.stun.*.*.*"
     - "+.ntp.org"
     - "time.*.com"
     - "time.*.gov"
@@ -287,7 +291,7 @@ proxy-providers:
 # ==========================================
 # 规则集
 # ==========================================
-# 用 MRS 代替 GEOSITE / GEOIP:10 份合计约 0.6 MB,不必下载 4 MB 的 geosite.dat 和 9 MB 的 geoip.metadb。
+# 用 MRS 代替 GEOSITE / GEOIP:12 份合计约 0.6 MB,不必下载 4 MB 的 geosite.dat 和 9 MB 的 geoip.metadb。
 # 2026-11-01 同配置实测启动后内存 39.9 MB 对 57.6 MB(LumexCore,Windows,未开测速);iOS 隧道内存有上限,这一项很关键。
 # OmniWide 也一样:MRS 是编译好的,不用在隧道里再编译;它的源码记录编译 geosite 峰值 72.7 MiB,隧道预算只有 50 MiB。
 # App 没有副本时由内核下载,也走下方规则:平时经 自动选择,节点还没就绪时组为空会走直连,所以不需要单独放行。
@@ -334,6 +338,20 @@ rule-providers:
     format: mrs
     url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/anthropic.mrs
     path: ./rules/anthropic.mrs
+    interval: 604800
+  facebook:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/facebook.mrs
+    path: ./rules/facebook.mrs
+    interval: 604800
+  instagram:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/instagram.mrs
+    path: ./rules/instagram.mrs
     interval: 604800
   youtube:
     type: http
@@ -595,6 +613,7 @@ rules:
   - DOMAIN-SUFFIX,oaistatic.com,ChatGPT
   - DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT
   - DOMAIN-SUFFIX,sora.com,ChatGPT
+  - DOMAIN,o33249.ingest.us.sentry.io,ChatGPT # v1.23:OpenAI 官方 Sentry
   - RULE-SET,openai,ChatGPT
 
   # === Anthropic(含 Intercom、Statsig,与 PC 一致);grok 也走本组 ===
@@ -628,20 +647,37 @@ rules:
   - RULE-SET,anthropic,Claude # 官方域名分类,兜底
   - DOMAIN-SUFFIX,grok.com,Claude
 
-  # === Meta Muse ===
+  # === Meta Muse / Facebook / Instagram(v1.23 与电脑 V4.85/V4.88/V4.89 同步) ===
   - DOMAIN-SUFFIX,muse.ai,Muse
   - DOMAIN-SUFFIX,museai.com,Muse
   - DOMAIN-SUFFIX,meta.ai,Muse
-  - DOMAIN-SUFFIX,auth.meta.com,Muse
+  - DOMAIN-SUFFIX,meta.com,Muse # 含 auth.meta.com / meta.graph.meta.com / accountscenter.meta.com
+  - DOMAIN-SUFFIX,metaaivm.com,Muse
+  - DOMAIN-SUFFIX,oculus.com,Muse
+  - DOMAIN-SUFFIX,oculuscdn.com,Muse
   - DOMAIN-SUFFIX,fbcdn.net,Muse
+  - DOMAIN-SUFFIX,fbsbx.com,Muse
+  - DOMAIN-SUFFIX,fbthirdpartypixel.com,Muse
   - DOMAIN-SUFFIX,facebook.com,Muse
+  - DOMAIN-SUFFIX,facebook.net,Muse
+  - DOMAIN-SUFFIX,fb.com,Muse
+  - DOMAIN-SUFFIX,fb.me,Muse
+  - DOMAIN-SUFFIX,fb.gg,Muse
+  - DOMAIN-SUFFIX,messenger.com,Muse
+  - DOMAIN-SUFFIX,m.me,Muse
   - DOMAIN-SUFFIX,instagram.com,Muse
+  - DOMAIN-SUFFIX,cdninstagram.com,Muse
+  - DOMAIN-SUFFIX,threads.net,Muse
+  - DOMAIN-SUFFIX,threads.com,Muse
   - DOMAIN-SUFFIX,hatch.club,Muse
   - DOMAIN-SUFFIX,ecto1.ai,Muse
+  - RULE-SET,facebook,Muse # v1.23:兜底 Facebook/Meta 官方冷门子域(不含 WhatsApp)
+  - RULE-SET,instagram,Muse # v1.23:兜底 Instagram/Threads 官方子域
 
   # === Google:YouTube 排在前面,免得被 google 规则集截走 ===
   - RULE-SET,youtube,YouTube
   - DOMAIN-SUFFIX,googleapis.cn,Gemini
+  - DOMAIN-SUFFIX,gstatic.cn,Gemini # v1.23:防止 Google 中国静态资源落入 cn-site
   - DOMAIN-SUFFIX,deepmind.com,Gemini
   - DOMAIN-SUFFIX,deepmind.google,Gemini
   - RULE-SET,google,Gemini
