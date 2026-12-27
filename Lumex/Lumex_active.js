@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.86-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.87-AntiCN  | 更新日期: 2026-12-27
+// V4.87(用户要求):前置 Google/YouTube 非 443 UDP 规则至浏览器全局 WebRTC UDP 与路由器 STUN 之前
+//      (修复浏览器 stun.l.google.com:19302 与 Google Meet/Gemini Live 语音 UDP 被抢占到「自动选择」);
+//      补全 DOMAIN-SUFFIX,gstatic.cn,Gemini 及桌面端 PROCESS-NAME,agy.exe / Gemini.exe -> Gemini 兜底。
 // V4.86(用户要求):将 Muse/Meta 域名非 443 UDP(如浏览器 voice.museai.com WebRTC/TURN 语音)前置到浏览器全局 WebRTC UDP
 //      与路由器 STUN 规则之前，防止浏览器内 Muse 语音 UDP 被抢占到「自动选择」。
 // V4.85(用户要求):补全 Muse / Meta 生态分流遗漏(12-25~27 日志实锤掉进自动选择):auth.meta.com 扩为 meta.com
@@ -343,7 +346,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.86-AntiCN (Muse 域名 UDP 前置防浏览器 WebRTC 抢占)...");
+  console.log("✅ 加载脚本 V4.87-AntiCN (Google 非 443 UDP 前置与 agy/Gemini 进程兜底)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1337,6 +1340,9 @@
     // Meta Muse / Meta 语音与 WebRTC UDP(V4.86):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
     // 防止浏览器里 voice.museai.com 等非 443 UDP 流量被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
     "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai)))),Muse",
+    // Google / YouTube 非 443 UDP(V4.87):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
+    // 防止浏览器 stun.l.google.com:19302、Google Meet / Gemini Live 语音 UDP 被抢占到「自动选择」。
+    "AND,((NETWORK,UDP),(OR,((GEOSITE,google),(GEOSITE,youtube)))),Gemini",
 
     // Anthropic 官方接入地址段(V4.71):语音通话直接连 IP,没有域名可认。必须排在下面两条浏览器 UDP 规则之前,否则被带去「自动选择」。
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
@@ -1409,6 +1415,7 @@
     "DOMAIN-SUFFIX,makersuite.google.com,Gemini",
     "DOMAIN,ohttp-relay-safebrowsing-chrome.google.fastly-edge.com,Gemini", // 新增: Chrome 安全浏览中继也分流至 Gemini
     "DOMAIN-SUFFIX,googleapis.cn,Gemini", // Google 中国 CDN,涵盖全部 Google 服务;V4.35 删除 Google 组后直接走 Gemini(与 Google 账号同一出口)
+    "DOMAIN-SUFFIX,gstatic.cn,Gemini", // V4.87:防止 Google 中国静态资源落入 GEOSITE,cn
     "DOMAIN-SUFFIX,deepmind.com,Gemini", // DeepMind 相关
     "DOMAIN-SUFFIX,deepmind.google,Gemini", // DeepMind 相关
     
@@ -1558,6 +1565,8 @@
     "PROCESS-NAME,Code.exe,自动选择",
     "PROCESS-NAME,Code - Insiders.exe,自动选择",
     "PROCESS-NAME,Antigravity.exe,Gemini",
+    "PROCESS-NAME,agy.exe,Gemini", // V4.87:Antigravity CLI/App 进程兜底走 Gemini 组
+    "PROCESS-NAME,Gemini.exe,Gemini", // V4.87:Gemini 桌面客户端进程兜底走 Gemini 组
     "PROCESS-NAME,cursor.exe,ChatGPT",
     "PROCESS-NAME,Cursor.exe,ChatGPT",
     "PROCESS-NAME,claude.exe,Claude", // Fix: Claude 桌面端进程强制走 Claude 组
