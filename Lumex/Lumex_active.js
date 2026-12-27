@@ -1,7 +1,11 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.83-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.84-AntiCN  | 更新日期: 2026-12-27
+// V4.84(用户要求,RFC-028 §13.2 第 3 项):Gemini 组主测速地址(url 与 urls[0])由 https://gemini.google.com 改为
+//      https://www.gstatic.com/generate_204(期望 204)。此前单出口挂 6 条中转时，全量健康检查每 240s × 6 路 × 2 次统一延迟
+//      向 gemini.google.com 发 ~180 次/小时无 Cookie 整页 GET，导致静态/机房出口接入约 35~60 分钟即被 Google 302 到 /sorry/index；
+//      urls[1](https://gemini.google.com/ + expected-body + on-mismatch: reject)保持不变，按同出口去重每 30 分钟仅测 1 次。
 // V4.83:ShardX 中转的组级检测改为 15 秒。路由器首次接管时 Gemini 读取正文、ChatGPT 核对风险分超过 5 秒。
 // V4.82:路由器生成规则时追加 ShardX.js，Gemini、ChatGPT、Claude、Muse 只用六条中转。
 //      电脑需在本脚本之后启用同一覆写，未配置私有代理集的电脑保持原规则。
@@ -334,7 +338,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.83-AntiCN (支持追加 ShardX 中转覆写)...");
+  console.log("✅ 加载脚本 V4.84-AntiCN (Gemini 主测速改用 gstatic 204 降噪)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -837,23 +841,22 @@
       //   只查落地部分：中转节点跳过「中转·<跳板>-」再查，否则「中转·香港·…」会因跳板名被误杀(与 Claude 组同一写法，V4.20)
       "exclude-filter": "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来|Matcha·.*台湾TW|自建·台北2·))",
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
-      "url": "https://gemini.google.com", // 标准 Lumex 兼容字段
-      // 🚀 多 URL 健康检查配置(RFC-027 C1,2026-10-16 改)
-      //   1. gemini.google.com(主判据,HEAD)— 每轮健康检查都测,只看可达。与 url 保持一致。
+      "url": "https://www.gstatic.com/generate_204", // 标准 Lumex 兼容字段（V4.84：避免 6 路中转高频无 Cookie 整页 GET 把出口刷进 Google /sorry/）
+      // 🚀 多 URL 健康检查配置(RFC-027 C1 / RFC-028 §13.2 第 3 项,V4.84 改)
+      //   1. www.gstatic.com/generate_204(主判据,期望 204)— 每轮健康检查测 Google 前端链路可达与 RTT，零反爬风险。
       //   2. gemini.google.com/(解锁判据,带 expected-body,V4.37)— Google 自己判定的出口国家:首页里的三字母码
       //      `,2,1,200,"TWN"`。中国、香港、澳门不符;被 302 到 www.google.com/sorry(Google 要人机验证)也不符。
+      //      按同出口指纹去重每 30 分钟仅测 1 次(不符时退避 5~60 分钟),不再被 6 路全量健康检查高频叠打。
       //      一次约 140 KB(gzip,解压后约 880 KB,码在 776 KB 处)。依赖 LumexCore 46110ae8+(旧内核只读正文前 4 KB,读不到)。
       //      不用 Cloudflare trace:11-09 实测它抓不到 Google 判中国的星链等节点，还把 Google 判台湾的 Navenix 台湾节点当成香港。
-      //      V4.38 起严格模式(用户要求):评分模式的结论存盘跨重启沿用、不分是哪条判据测的，重启后在位者最多 30 分钟才按新判据重测;
-      //      严格模式状态只在内存，重启后每个节点的首个连接当场测一次，测完才放行;在位者每 5 分钟复查(每天约 40 MB)。
       //      ⚠ 严格模式没有「全部失败就暂停」的保护:Google 改版去掉这个码，本组(Google 搜索、YouTube、Gemini)会全部被拒绝，
       //      日志 [SecondaryGate] 组进入拒绝状态 observed 里没有 google-country=。应急:删掉下一行 on-mismatch 后更新覆写。
       //   3. gemini.google.com/app(只保留地址,url-test 回退模式加权用)。
       "urls": [
         {
-          "url": "https://gemini.google.com",
+          "url": "https://www.gstatic.com/generate_204",
           "weight": 0.5,
-          "expected-status": "200/301/302"
+          "expected-status": "204"
         },
         {
           "url": "https://gemini.google.com/",
