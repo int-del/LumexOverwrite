@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.78-AntiCN  | 更新日期: 2026-12-26
+// 版本: V4.79-AntiCN  | 更新日期: 2026-12-27
+// V4.79(用户要求,RFC-031):从 fake-ip-filter 移除 stun.* / +.stun.* / +.stun.protocol.org。
+//      12-27 实测:Edge 访问 stun.cloudflare.com:3478 命中 fake-ip-filter 拿到真实 IP(162.159.207.0)后绕过分段路由 TUN 直出物理网卡泄漏真实家宽 IP;
+//      而未命中 fake-ip-filter 的 stun.l.google.com 返回 198.18.x.x 假 IP 被迫走 TUN 未漏。移出后所有域名形式 STUN 均走假 IP,路由层彻底无法绕过 TUN。
 // V4.78(用户要求,RFC-028 §21.3):Gemini 组把出口的风险分算进选路得分(exit-info-risk-weight: 20),低的优先。不拿来拦节点:
 //      12-26 实测分数低不等于 Google 放行(韩国、日本家宽 3~10 分照样要人机验证),放行的里面有三分之一没有分数或分数偏高。
 //      当天的得分模拟:前三名不变(都是台湾、低于 10 分),从第四名起 14、41 分的提前,62、73、88 分的退出前七。
@@ -323,7 +326,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.78-AntiCN (Gemini 按风险分优先、ChatGPT 优先低风险台湾家宽)...");
+  console.log("✅ 加载脚本 V4.79-AntiCN (fake-ip-filter 移出 STUN 防止绕过 TUN、Gemini 按风险分优先)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -382,8 +385,7 @@
     "fake-ip-filter": [
       "*.lan", "*.local", // 优化：防止局域网域名被 Fake-IP 劫持，保障本地设备发现
       "+.msftconnecttest.com", "+.msftncsi.com",
-      "+.ntp.org", "+.pool.ntp.org", "+.stun.protocol.org",
-      "stun.*", "+.stun.*.*", "+.stun.*",
+      "+.ntp.org", "+.pool.ntp.org",
       "+.nintendo.net", "+.playstation.net", "+.xboxlive.com",
       "time.*.com", "time.*.gov", "time.*.edu.cn", "time.*.apple.com", "time1.cloud.tencent.com",
       "*.bambulab.com", "*.bambulab.cn"

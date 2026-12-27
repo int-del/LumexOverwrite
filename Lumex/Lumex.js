@@ -62,8 +62,7 @@ function main(config) {
     "fake-ip-filter": [
       "*.lan", "*.local", // 优化：防止局域网域名被 Fake-IP 劫持，保障本地设备发现
       "+.msftconnecttest.com", "+.msftncsi.com",
-      "+.ntp.org", "+.pool.ntp.org", "+.stun.protocol.org",
-      "stun.*", "+.stun.*.*", "+.stun.*",
+      "+.ntp.org", "+.pool.ntp.org",
       "+.nintendo.net", "+.playstation.net", "+.xboxlive.com",
       "time.*.com", "time.*.gov", "time.*.edu.cn", "time.*.apple.com", "time1.cloud.tencent.com",
       "*.bambulab.com", "*.bambulab.cn"

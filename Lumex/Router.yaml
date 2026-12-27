@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.78]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.79]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -33,10 +33,6 @@ dns:
     - "+.msftncsi.com"
     - "+.ntp.org"
     - "+.pool.ntp.org"
-    - "+.stun.protocol.org"
-    - "stun.*"
-    - "+.stun.*.*"
-    - "+.stun.*"
     - "+.nintendo.net"
     - "+.playstation.net"
     - "+.xboxlive.com"

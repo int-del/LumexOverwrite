@@ -47,6 +47,9 @@ function assertDnsLeakGuards(label, dns) {
   for (const server of list(dns['proxy-server-nameserver'] ?? [])) {
     assert(/^(https|tls|quic):\/\//.test(server), `${label}: proxy-server-nameserver must be encrypted: ${server}`)
   }
+  for (const pattern of list(dns['fake-ip-filter'] ?? [])) {
+    assert(!/\bstun\b/i.test(pattern), `${label}: fake-ip-filter must not bypass STUN domains (returns real IPv4 that can escape split-route TUN): ${pattern}`)
+  }
 }
 
 // EMBY 视频流量大,倍率高于 2 的节点按倍数扣套餐流量:V4.34 / Clash v1.10 起排除(用户要求,2 倍本身保留;
