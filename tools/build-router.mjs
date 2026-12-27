@@ -12,7 +12,6 @@ import vm from 'node:vm'
 
 const root = path.resolve(import.meta.dirname, '..')
 const SOURCE = path.join(root, 'Lumex/Lumex_active.js')
-const SHARDX = path.join(root, 'Lumex/ShardX.js')
 export const ROUTER_FILE = path.join(root, 'Lumex/Router.yaml')
 
 // 与 LumexCore component/follow 的 allowedKeys 一致
@@ -66,7 +65,7 @@ function routerRules(rules, listeners) {
 }
 
 export function routerConfig(source) {
-  const pc = runOverride(fs.readFileSync(SHARDX, 'utf8'), runOverride(source))
+  const pc = runOverride(source)
   const unknown = Object.keys(pc).filter((key) => !KEYS.includes(key) && !LOCAL_KEYS.includes(key))
   if (unknown.length) throw new Error(`覆写里多了新的项,先定它归谁: ${unknown.join(', ')}`)
 
@@ -84,7 +83,7 @@ export function buildRouter(source) {
   const version = /^\/\/ 版本: (V[\d.]+)/m.exec(source)?.[1]
   if (!version) throw new Error('覆写脚本里没有版本号')
   // 内核从第一行方括号里取版本号;只有注释不同时不会重载
-  return `# Lumex 路由器规则 [${version}]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。\n${toYaml(routerConfig(source))}`
+  return `# Lumex 路由器规则 [${version}]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。\n${toYaml(routerConfig(source))}`
 }
 
 const scalar = (value) => JSON.stringify(value)

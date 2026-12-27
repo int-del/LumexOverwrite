@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.90-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.91-AntiCN  | 更新日期: 2026-12-27
+// V4.91(用户要求):将独立覆写 ShardX.js 直接合入主脚本并删除 Lumex/ShardX.js:Gemini、ChatGPT、Claude、Muse 四组
+//      直接内置六条 ShardX美国经*(台湾/香港/日本/韩国/新加坡/台北2)中转，不做跨国自动回退(fail-closed REJECT)，
+//      防止 Claude/ChatGPT 短暂抖动时美↔台跳 IP；节点凭据/启停由本机私有文件(或机场页)独立管理，电脑端不再叠加第二条覆写。
 // V4.90(用户要求):补全 ChatGPT/OpenAI 分流最后两处缝隙:新增 DOMAIN,o33249.ingest.us.sentry.io,ChatGPT
 //      (修复 VS Code Codex 插件经 Code.exe 漂到「自动选择」);前置 OpenAI/ChatGPT 非 443 UDP 规则至浏览器 WebRTC UDP
 //      与路由器 STUN 之前，防止浏览器 ChatGPT 语音/Realtime UDP 被抢占到「自动选择」。
@@ -353,7 +356,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.90-AntiCN (补全 OpenAI Sentry 与 ChatGPT 前置 UDP 规则)...");
+  console.log("✅ 加载脚本 V4.91-AntiCN (合并 ShardX 六路中转至主脚本，四 AI 组严格不跨国回退)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -695,6 +698,30 @@
     config["proxy-providers"][r[0]] = provider;
   });
 
+  // V4.91:合并原 ShardX.js——工作目录 proxy_providers/shardx-us-pa.yaml 只放一个名叫 ShardX·美国·宾州 的 SOCKS5 节点
+  //   (文件内设 dialer-proxy: REJECT，由下面六个代理集分别指定跳板；账号/密码/端口只保存在设备本地或机场页管理)。
+  const SHARDX_REGIONS = ["台湾", "香港", "日本", "韩国", "新加坡", "台北2"];
+  const SHARDX_USE = SHARDX_REGIONS.map(function(region) {
+    const key = "ShardX美国经" + region;
+    config["proxy-providers"][key] = {
+      "type": "file",
+      "path": "./proxy_providers/shardx-us-pa.yaml",
+      "filter": "^ShardX·美国·宾州$",
+      "override": {
+        "dialer-proxy": "跳板·" + region,
+        "additional-prefix": "中转·" + region + "-"
+      },
+      "health-check": {
+        "enable": true,
+        "url": "https://www.gstatic.com/generate_204",
+        "interval": 240,
+        "expected-status": "204"
+      }
+    };
+    return key;
+  });
+  const SHARDX_FILTER = "^中转·(" + SHARDX_REGIONS.join("|") + ")-ShardX·美国·宾州$";
+
   // 全适应 active 全量接管：统一为所有 provider 注入可用重型参数
   if (config["proxy-providers"] && typeof config["proxy-providers"] === "object") {
     Object.keys(config["proxy-providers"]).forEach(function(name) {
@@ -844,18 +871,10 @@
       "name": "Gemini",
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png",
-      "use": GEMINI_USE.slice(), // V4.80:组合机场 + 自建洛杉矶SS经*(移出常年 302 /sorry/ 的 Matcha台湾/台北2 中转)
-      // V4.36 起本组承载 Google、Gemini、YouTube 全部流量(用户要求合并;组名保留 Gemini,GUI 画像选路清单里只有这个名字)。
-      //   节点:附近地区(台/日/韩/新)+ 美国。2026-11-09 实测(Tools/Google地区判定实测.cjs):按名字筛的这个池子连通 81 个,
-      //   Google 判可用 49、要人机验证 20、返中返港 9;只台湾+美国 47 个里可用 26、人机验证 13、返中 8,坏的比例差不多。
-      //   名字和 Cloudflare 都不可靠:星链 10 个美/俄/土/日节点 Google 判中国,一分的日本、美国节点大多被 Google 要人机验证,
-      //   所以按名字排除星链和一分;其余返中返港要靠 Google 自己判定的国家过滤(下方 urls,依赖 LumexCore 46110ae8+)。
-      //   V4.35 曾让本组走 Claude 的台湾出口，合并 YouTube 后不再适合压到自建上。
-      "filter": "(?i)(台湾|台北|Taiwan|(?<![A-Za-z])TW(?![A-Za-z])|日本|Japan|(?<![A-Za-z])JP(?![A-Za-z])|韩国|Korea|(?<![A-Za-z])KR(?![A-Za-z])|新加坡|Singapore|(?<![A-Za-z])SG(?![A-Za-z])|美国|洛杉矶|(?<![A-Za-z])US)", // 洛杉矶 = 自建洛杉矶(V4.26)
-      // 剔除一分、三毛、星链，兜底排除港/马来落地，并自 V4.80 起排除对 Google 常年 302 /sorry/ 的 Matcha 台湾与自建台北2。
-      //   只查落地部分：中转节点跳过「中转·<跳板>-」再查，否则「中转·香港·…」会因跳板名被误杀(与 Claude 组同一写法，V4.20)
-      "exclude-filter": "^(?:中转·[^·-]+-|(?!中转·))(?=.*(一分|一毛|三毛|星链|🇭🇰|香港|🇲🇾|马来|Matcha·.*台湾TW|自建·台北2·))",
+      "use": SHARDX_USE.slice(), // V4.91:合并 ShardX.js，仅用六条 ShardX 中转，不跨国回退
+      "filter": SHARDX_FILTER,
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
+      "timeout": 15000, // V4.83:组级时限包含通过跳板建连和读取服务判据正文的时间
       "url": "https://www.gstatic.com/generate_204", // 标准 Lumex 兼容字段（V4.84：避免 6 路中转高频无 Cookie 整页 GET 把出口刷进 Google /sorry/）
       // 🚀 多 URL 健康检查配置(RFC-027 C1 / RFC-028 §13.2 第 3 项,V4.84 改)
       //   1. www.gstatic.com/generate_204(主判据,期望 204)— 每轮健康检查测 Google 前端链路可达与 RTT，零反爬风险。
@@ -904,28 +923,11 @@
       "name": "Claude",
       "type": "url-test",
       "icon": "https://www.google.com/s2/favicons?domain=claude.ai&sz=128",
-      // 自建直连 Reality 在组合机场;中转「中转·<跳板>-<落地>」各在自己的代理集(见 proxy-providers 的中转代理集说明)
-      // V4.56:另加多宝住宅、悦台湾家宽的中转(TW_AI_USE,V4.63 前叫 CLAUDE_USE,V4.63 起 ChatGPT 也用)。出口:Matcha / 多宝的
-      //   HiNet 动态家宽(主力),台北2 机房 IP 只在没有合格的家宽时兜底(见下方家宽判据)。家宽 IP 会随重拨变,
-      //   几个家宽之间切换时 Claude 看到的 IP 也会变。V4.62 起不收悦(出口 IP 轮换)。
-      "use": TW_AI_USE.slice(),
-      // 🚀 2026-10-21 起(用户选「几种出口都放、自动选」):出口有三个 IP,全部在台湾——台北2(直连、经各地区跳板)、
-      //   旧机 85.237.206.158(直连、经各地区跳板、经台北2)、台湾家宽2 的 HiNet 家宽 IP(经各地区跳板、经台北2)。
-      //   按测速自动选;切换时 Claude 看到的 IP 会变。自建 HY2 10-22 起在 Sub-Store 注释掉(晚高峰 QUIC 被切)。
-      //   V4.43 加 Matcha 两个 HiNet 动态家宽(经各地区跳板、经台北2),顶替 11-11 起全不通的台湾家宽2。
-      // 2026-10-20 ~ 10-21 只留自建台湾 3 条(经港 SS / Reality / HY2),出口固定 85.237.206.158,3 条之间切换不改变出口 IP。
-      //   之前(10-18 晚起)还有中转·悦·台湾家宽2 A/B(HiNet 家宽 IP),用户 10-20 要求去掉。
-      //   3 条都挂时 Claude 连接会失败(组里没有别的节点)，不会落到其他地区;订阅改名把 3 条都滤掉时按 empty-fallback 拒绝。
-      // 以下为此前只用台湾家宽中转(2 个)时的记录：
-      //   2026-10-14：原白名单横跨台/日/韩/新/美五地 170 个成员，只能手动锁定防跨国跳 IP，
-      //   锁定的台湾家宽2 A 建连超时时救援被 manual-pin 挡住，claude.exe 连续断流；
-      //   收窄到同一地区后可解除锁定，坏了在台湾家宽之间自动换。
-      //   2026-10-18：直连台湾家宽新建连接只有 45~66% 成功，改用「台湾家宽中转」代理集(经香港中转，93~100%)；
-      //   Hysteria2 的「台湾家宽1」叠不上中转，不再收。
-      // 直连与中转的写法见上方 TW_AI_FILTER / TW_AI_EXCLUDE(V4.63 起与 ChatGPT 组同一套)
-      "filter": TW_AI_FILTER,
-      "exclude-filter": TW_AI_EXCLUDE, // 见文件头 Fix 说明
+      // V4.91:合并 ShardX.js，仅用六条 ShardX 美国宾州中转(65.86.231.62)，不做跨国回退，防止美↔台跳 IP。
+      "use": SHARDX_USE.slice(),
+      "filter": SHARDX_FILTER,
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
+      "timeout": 15000, // V4.83:组级时限包含通过跳板建连和读取服务判据正文的时间
       "url": "https://api.anthropic.com", // 标准 Lumex 兼容字段
       // 第 1 条是主判据(每轮健康检查都测，只看可达)；第 3 条带 expected-body，是解锁判据(RFC-027 R1)，
       //   只在换节点前与在位者复查时测。GUI「解锁判据生效」关闭时只记账，打开后不符的节点不会被换上、在位者明显不符时救援。
@@ -949,7 +951,7 @@
           "url": "https://claude.ai/cdn-cgi/trace",
           "weight": 0.2,
           "expected-status": "200",
-          "expected-body": "(?m)^loc=TW$", // 出口不在台湾 → 不符
+          "expected-body": "(?m)^ip=65[.]86[.]231[.]62\\r?$[\\s\\S]*?^loc=US\\r?$", // V4.91:锁定 ShardX 独享出口 IP 且 loc=US
           // RFC-028 严格判据:不符的节点不得承载流量,换到已证明符合的节点,没有就拒绝连接(手动固定的节点放行)。
           //   GUI「解锁判据生效」关闭时只记账。需要支持 on-mismatch 的 LumexCore;老内核与标准 mihomo 忽略本字段。
           //   必须排在家宽判据前面:都通过时观测值取第一条,界面徽章照旧显示「通过 · 台湾」。
@@ -972,10 +974,9 @@
           "weight": 0.2,
           "expected-status": "200",
           "unavailable-status": "403/429",
-          "expected-body": "^(?=[\\s\\S]*\"is_datacenter\":\\s*false)(?=[\\s\\S]*\"is_vpn\":\\s*false)(?=[\\s\\S]*\"is_proxy\":\\s*false)(?=[\\s\\S]*\"is_abuser\":\\s*false)(?=[\\s\\S]*\"company\":\\s*\\{[^{}]*\"type\":\\s*\"isp\")",
+          // V4.91:出口 65.86.231.62 是 Claude 机房判据的唯一例外；仍要求 ISP、非 VPN、非代理、无滥用及下方个位数风险分。
+          "expected-body": "^(?=[\\s\\S]*\"ip\":\\s*\"65[.]86[.]231[.]62\")(?=[\\s\\S]*\"is_vpn\":\\s*false)(?=[\\s\\S]*\"is_proxy\":\\s*false)(?=[\\s\\S]*\"is_abuser\":\\s*false)(?=[\\s\\S]*\"company\":\\s*\\{[^{}]*\"type\":\\s*\"isp\")",
           "on-mismatch": "reject",
-          // 兜底节点:台北2 的直连与经各跳板的中转。只在这条判据上不符或测不了、Cloudflare 判据仍通过时,作兜底。
-          "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
           // V4.57 取值:公司类型(isp / hosting / business …),徽章显示「家宽 / 机房 / 企业」。
           // V4.59 另取 is_datacenter:台北2、AWS 判机房,公司类型却是 business,徽章以机房标记为准显示「机房」。
           "observe": {
@@ -1009,7 +1010,6 @@
           // 必须有 0~9 的 fraudScore 才通过(两位数及以上、没有分数都不符)。
           "expected-body": "\"fraudScore\":\\s*[0-9](?![0-9])",
           "on-mismatch": "reject",
-          "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
           "observe": { "risk": "\"fraudScore\":\\s*(\\d+)" }
         }
       ],
@@ -1050,15 +1050,11 @@
       "name": "ChatGPT",
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/OpenAI.png",
-      // V4.63:与 Claude 组同一套台湾出口与代理集(TW_AI_USE / TW_AI_FILTER,含多宝住宅的中转)。
-      "use": TW_AI_USE.slice(),
-      // V4.35 起与 Claude 组同一组台湾出口(见上方 TW_AI_FILTER)。此前白名单横跨美/日/新/台/英/加/澳，换节点时国家会变，
-      //   且 11-09 晚选中的是 Navenix「三网牛逼优化×10」。V4.50 起 Cursor 的流量也走本组(Cursor 组已删除)。
-      //   V4.63:Matcha 改名后本组只剩台北2(6 个成员),改用同一套定义后 48 个成员、7 个出口(台北2、Matcha 01~04、多宝住宅1/2)。
-      //   V4.77(用户 12-26 定)起也只用低风险家宽,台北2 兜底(见下方第 4 条);12-05 定的「不加」作废。
-      "filter": TW_AI_FILTER,
-      "exclude-filter": TW_AI_EXCLUDE,
+      // V4.91:合并 ShardX.js，仅用六条 ShardX 美国宾州中转，不做跨国回退。
+      "use": SHARDX_USE.slice(),
+      "filter": SHARDX_FILTER,
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
+      "timeout": 15000, // V4.83:组级时限包含通过跳板建连和读取服务判据正文的时间
       "url": "https://chatgpt.com/api/auth/session", // 标准 Lumex 兼容字段(同下方第 1 条)
       "urls": [
         {
@@ -1084,7 +1080,7 @@
           "url": "https://chatgpt.com/cdn-cgi/trace",
           "weight": 0.2,
           "expected-status": "200",
-          "expected-body": "(?m)^loc=TW$", // 出口不在台湾 → 不符
+          "expected-body": "(?m)^loc=US$", // V4.91:ShardX 美国出口，不在美国 → 不符
           // RFC-028 严格判据(同 Claude 组):不符的节点不得承载流量，换到已证明符合的节点，没有就拒绝连接(手动固定的节点放行)。
           "on-mismatch": "reject",
           // V4.77 取值(同 Claude 组):下一条不符时地区照样接在后面,徽章仍显示地区。
@@ -1104,7 +1100,6 @@
           "unavailable-status": "403/429",
           "expected-body": "^(?=[\\s\\S]*\"isResidential\":\\s*true)(?=[\\s\\S]*\"fraudScore\":\\s*[0-9](?![0-9]))",
           "on-mismatch": "reject",
-          "mismatch-fallback": "^(?:中转·[^·-]+-)?自建·台北2·",
           "observe": {
             "residential": "\"isResidential\":\\s*(true|false)",
             "risk": "\"fraudScore\":\\s*(\\d+)"
@@ -1122,15 +1117,10 @@
       "name": "Muse",
       "type": "url-test",
       "icon": "https://www.google.com/s2/favicons?domain=muse.ai&sz=128",
-      "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
-      // Meta 的个人 AI 代理 Muse 只对美国开放，本组只收美国落地。有些星链美国节点名里只写城市
-      //   (「星链·LAX-洛杉矶1」「星链·vless-core-纽约」),白名单因此带上美国城市名;US 不加后置守卫，原因见文件头。
-      //   2026-11-01 按实时节点缓存模拟：命中 89 个，兜底排除一分 / 三毛后剩 60 个。
-      //   V4.32:中转节点跳过「中转·<跳板>-」再查,否则「中转·美国-自建·台北1·SS」会因跳板名进组,出口却在台湾。
-      "filter": "^(?:中转·[^·-]+-|(?!中转·))(?=.*(美国|🇺🇸|(?<![A-Za-z])US|(?<![A-Za-z])LAX(?![A-Za-z])|洛杉矶|圣何塞|硅谷|西雅图|拉斯维加斯|凤凰城|达拉斯|休斯敦|芝加哥|纽约|迈阿密))",
-      // 兜底排除港/马来落地与一分、三毛(见文件头 Fix 说明);只查落地部分，不误杀「中转·香港·…」
-      "exclude-filter": "^(?:中转·[^·-]+-|(?!中转·))(?=.*(三毛|一毛|一分|🇭🇰|香港|🇲🇾|马来))",
+      "use": SHARDX_USE.slice(), // V4.91:合并 ShardX.js，仅用六条 ShardX 美国宾州中转
+      "filter": SHARDX_FILTER,
       "empty-fallback": "REJECT", // 白名单滤空时显式失败，不回落直连（见文件头 Fix 说明）
+      "timeout": 15000, // V4.83:组级时限包含通过跳板建连和读取服务判据正文的时间
       "url": "https://muse.ai", // 标准 Lumex 兼容字段
       // 第 1 条是主判据(每轮健康检查都测，只看可达)；第 3 条带 expected-body，是解锁判据，只在换节点前与在位者复查时测(同 Claude 组)。
       "urls": [

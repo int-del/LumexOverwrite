@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.90]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
+# Lumex 路由器规则 [V4.91]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -556,8 +556,8 @@ proxy-providers:
       expected-status: "204"
       hierarchical: true
       hierarchical-timeout: 3000
-      hierarchical-fail-streak: 2
       hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
     adaptive-heavy: true
   "ShardX美国经香港":
     type: "file"
@@ -573,8 +573,8 @@ proxy-providers:
       expected-status: "204"
       hierarchical: true
       hierarchical-timeout: 3000
-      hierarchical-fail-streak: 2
       hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
     adaptive-heavy: true
   "ShardX美国经日本":
     type: "file"
@@ -590,8 +590,8 @@ proxy-providers:
       expected-status: "204"
       hierarchical: true
       hierarchical-timeout: 3000
-      hierarchical-fail-streak: 2
       hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
     adaptive-heavy: true
   "ShardX美国经韩国":
     type: "file"
@@ -607,8 +607,8 @@ proxy-providers:
       expected-status: "204"
       hierarchical: true
       hierarchical-timeout: 3000
-      hierarchical-fail-streak: 2
       hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
     adaptive-heavy: true
   "ShardX美国经新加坡":
     type: "file"
@@ -624,8 +624,8 @@ proxy-providers:
       expected-status: "204"
       hierarchical: true
       hierarchical-timeout: 3000
-      hierarchical-fail-streak: 2
       hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
     adaptive-heavy: true
   "ShardX美国经台北2":
     type: "file"
@@ -641,8 +641,8 @@ proxy-providers:
       expected-status: "204"
       hierarchical: true
       hierarchical-timeout: 3000
-      hierarchical-fail-streak: 2
       hierarchical-jitter: 80
+      hierarchical-fail-streak: 2
     adaptive-heavy: true
 proxy-groups:
   - name: "自动选择"
@@ -708,6 +708,7 @@ proxy-groups:
       - "ShardX美国经台北2"
     filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
+    timeout: 15000
     url: "https://www.gstatic.com/generate_204"
     urls:
       - url: "https://www.gstatic.com/generate_204"
@@ -759,7 +760,6 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
-    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "Claude"
@@ -774,6 +774,7 @@ proxy-groups:
       - "ShardX美国经台北2"
     filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
+    timeout: 15000
     url: "https://api.anthropic.com"
     urls:
       - url: "https://api.anthropic.com"
@@ -834,7 +835,6 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
-    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "跳板·台湾"
@@ -932,6 +932,7 @@ proxy-groups:
       - "ShardX美国经台北2"
     filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
+    timeout: 15000
     url: "https://chatgpt.com/api/auth/session"
     urls:
       - url: "https://chatgpt.com/api/auth/session"
@@ -995,7 +996,6 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
-    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "Muse"
@@ -1010,6 +1010,7 @@ proxy-groups:
       - "ShardX美国经台北2"
     filter: "^中转·(台湾|香港|日本|韩国|新加坡|台北2)-ShardX·美国·宾州$"
     empty-fallback: "REJECT"
+    timeout: 15000
     url: "https://muse.ai"
     urls:
       - url: "https://muse.ai"
@@ -1060,7 +1061,6 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
-    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "Telegram"
