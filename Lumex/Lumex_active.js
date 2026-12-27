@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.84-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.85-AntiCN  | 更新日期: 2026-12-27
+// V4.85(用户要求):补全 Muse / Meta 生态分流遗漏(12-25~27 日志实锤掉进自动选择):auth.meta.com 扩为 meta.com
+//      (覆盖 Muse.Root.exe 的 meta.graph.meta.com 及 accountscenter/www.meta.com);补 metaaivm.com(hatch.metaaivm.com)、
+//      oculus.com、oculuscdn.com、cdninstagram.com、fbsbx.com、fbthirdpartypixel.com,并新增桌面端 PROCESS-NAME,Muse.Root.exe,Muse 兜底。
 // V4.84(用户要求,RFC-028 §13.2 第 3 项):Gemini 组主测速地址(url 与 urls[0])由 https://gemini.google.com 改为
 //      https://www.gstatic.com/generate_204(期望 204)。此前单出口挂 6 条中转时，全量健康检查每 240s × 6 路 × 2 次统一延迟
 //      向 gemini.google.com 发 ~180 次/小时无 Cookie 整页 GET，导致静态/机房出口接入约 35~60 分钟即被 Google 302 到 /sorry/index；
@@ -338,7 +341,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.84-AntiCN (Gemini 主测速改用 gstatic 204 降噪)...");
+  console.log("✅ 加载脚本 V4.85-AntiCN (补全 Muse/Meta 域名与客户端进程分流)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1463,14 +1466,20 @@
     "DOMAIN,login.live.com,Claude",
     "DOMAIN,login.microsoftonline.com,Claude",
 
-    // Meta Muse(只对美国开放，走美国出口的 Muse 组;域名取自 muse.ai 前端代码,2026-11-01)
-    "DOMAIN-SUFFIX,muse.ai,Muse", // 含 api.muse.ai
+    // Meta Muse(只对美国开放，走美国出口的 Muse 组;域名取自 muse.ai 前端代码及 12-25~27 实机日志,V4.85 补全)
+    "DOMAIN-SUFFIX,muse.ai,Muse", // 含 api.muse.ai / auth.muse.ai
     "DOMAIN-SUFFIX,museai.com,Muse", // production.museai.com / voice.museai.com
-    "DOMAIN-SUFFIX,meta.ai,Muse", // agent.meta.ai 是登录中转;整个 meta.ai(含 Meta AI 网页版)一起走美国
-    "DOMAIN-SUFFIX,auth.meta.com,Muse", // Meta 账号登录(OIDC,含 <数字>.od.auth.meta.com)
+    "DOMAIN-SUFFIX,meta.ai,Muse", // agent.meta.ai / api.meta.ai / hatch-api.meta.ai
+    "DOMAIN-SUFFIX,meta.com,Muse", // V4.85 扩自 auth.meta.com:覆盖 meta.graph.meta.com(Muse.Root.exe)、accountscenter.meta.com、www.meta.com
+    "DOMAIN-SUFFIX,metaaivm.com,Muse", // V4.85:Muse 沙箱域 hatch.metaaivm.com(日志 18 次落入自动选择)
     "DOMAIN-SUFFIX,fbcdn.net,Muse", // 含网页版静态资源 nest-static.fbcdn.net(/v1/hatch-web/)、头像 scontent-*
-    "DOMAIN-SUFFIX,facebook.com,Muse", // 登录 Muse 时浏览器会连，地区要与 auth.meta.com 一致(V4.25)
+    "DOMAIN-SUFFIX,fbsbx.com,Muse", // V4.85:lookaside.fbsbx.com 头像/附件跳转域
+    "DOMAIN-SUFFIX,fbthirdpartypixel.com,Muse", // V4.85:Muse 页同期触发的 Meta 像素域
+    "DOMAIN-SUFFIX,facebook.com,Muse", // 登录 Muse 时浏览器与 Muse.Root.exe 会连(graph.facebook.com)，地区须一致(V4.25)
     "DOMAIN-SUFFIX,instagram.com,Muse", // 同上
+    "DOMAIN-SUFFIX,cdninstagram.com,Muse", // V4.85:Instagram 静态资源 scontent-*.cdninstagram.com
+    "DOMAIN-SUFFIX,oculus.com,Muse", // V4.85:Meta 账号体系关联域
+    "DOMAIN-SUFFIX,oculuscdn.com,Muse", // V4.85:Meta 账号头像/静态资源 scontent-*.oculuscdn.com
     "DOMAIN-SUFFIX,hatch.club,Muse", // 前端代码里列为生产域名(Muse 内部代号 hatch)
     "DOMAIN-SUFFIX,ecto1.ai,Muse", // 同上(hatch.ecto1.ai)
 
@@ -1548,6 +1557,7 @@
     "PROCESS-NAME,claude.exe,Claude", // Fix: Claude 桌面端进程强制走 Claude 组
     "PROCESS-NAME,ChatGPT.exe,ChatGPT",
     "PROCESS-NAME,codex.exe,ChatGPT",
+    "PROCESS-NAME,Muse.Root.exe,Muse", // V4.85:Meta Muse 桌面端进程兜底走 Muse 组
     "PROCESS-NAME,idea64.exe,自动选择",
     "PROCESS-NAME,pycharm64.exe,自动选择",
     "PROCESS-NAME,Steam.exe,自动选择",
