@@ -952,7 +952,8 @@ const IOS_EXPECTED_MEMBERS = {
   const gstatic = 'http://www.gstatic.com/generate_204'
   // v1.15 加四个「Matcha台湾经*」中转代理集,共八个
   // v1.16 加「地区一致节点」,共九个
-  assert.deepEqual(urls, Array.from({ length: 9 }, () => [placeholder, gstatic]).flat(), `${relative}: subscription urls must stay placeholders`)
+  // v1.24 加四个「ShardX美国经*」中转代理集,共十三个
+  assert.deepEqual(urls, Array.from({ length: 13 }, () => [placeholder, gstatic]).flat(), `${relative}: subscription urls must stay placeholders`)
   // 按两格缩进的名字切开各代理集
   const providers = {}
   for (const line of provider) {
@@ -961,7 +962,8 @@ const IOS_EXPECTED_MEMBERS = {
     else if (Object.keys(providers).length && line.trim() && !line.trim().startsWith('#')) providers[Object.keys(providers).at(-1)].push(line)
   }
   const MATCHA_RELAYS = { Matcha台湾经香港: '香港', Matcha台湾经台湾: '台湾', Matcha台湾经日本: '日本', Matcha台湾经韩国: '韩国' }
-  assert.deepEqual(Object.keys(providers), ['组合机场', '自建经香港', '自建经台湾', ...Object.keys(MATCHA_RELAYS), '地区一致节点', '已验证'], `${relative}: unexpected providers`)
+  const SHARDX_RELAYS = { ShardX美国经香港: '香港', ShardX美国经台湾: '台湾', ShardX美国经日本: '日本', ShardX美国经韩国: '韩国' }
+  assert.deepEqual(Object.keys(providers), ['组合机场', '自建经香港', '自建经台湾', ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS), '地区一致节点', '已验证'], `${relative}: unexpected providers`)
   for (const [name, body] of Object.entries(providers)) {
     assert(body.some((line) => /^ {4}type: http$/.test(line)), `${relative}: ${name} must be http (Clash for iOS loads file providers empty)`)
     assert(body.some((line) => /^ {6}lazy: true/.test(line)), `${relative}: ${name} health-check must be lazy`)
@@ -1058,9 +1060,26 @@ const IOS_EXPECTED_MEMBERS = {
     assert(body.includes(`additional-prefix: "中转·${region}-"`), `${relative}: ${name} prefix must name its jump`)
     matchaRelayNodes.push(`中转·${region}-Matcha·🇹🇼台湾TW 01 ✓Claude`, `中转·${region}-Matcha·🇹🇼台湾TW 02 ✓Claude`)
   }
+  // v1.24:ShardX·美国·宾州 经四个跳板的中转,只收路由器判据通过的 ✓<组名> 副本;已验证代理集显式排除 ^ShardX·
+  const shardxRelayNodes = {}
+  for (const g of ['Gemini', 'ChatGPT', 'Claude', 'Muse']) shardxRelayNodes[g] = []
+  for (const [name, region] of Object.entries(SHARDX_RELAYS)) {
+    const body = providers[name].map((line) => line.trim())
+    const filter = new RegExp(body.find((line) => line.startsWith('filter:')).match(/"(.+)"/)[1], 'u')
+    for (const g of ['Gemini', 'ChatGPT', 'Claude', 'Muse']) {
+      assert(filter.test(`ShardX·美国·宾州 ✓${g}`), `${relative}: ${name} must keep ShardX·美国·宾州 ✓${g}`)
+      shardxRelayNodes[g].push(`中转·${region}-ShardX·美国·宾州 ✓${g}`)
+    }
+    for (const node of ['ShardX·美国·宾州', 'ShardX·美国·宾州 ✓自动选择', 'Matcha·🇹🇼台湾TW 01 ✓Claude', '中转·香港-ShardX·美国·宾州 ✓Claude']) {
+      assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
+    }
+    assert(body.includes(`dialer-proxy: 跳板·${region}`), `${relative}: ${name} must dial through 跳板·${region}`)
+    assert(body.includes(`additional-prefix: "中转·${region}-"`), `${relative}: ${name} prefix must name its jump`)
+  }
+  const allShardxRelayNodes = Object.values(shardxRelayNodes).flat()
   {
     const body = providers['已验证'].map((line) => line.trim())
-    assert(body.includes('filter: "✓"') && !body.some((line) => line.startsWith('override')), `${relative}: 已验证 must take every tagged node as is`)
+    assert(body.includes('filter: "✓"') && body.some((line) => line.startsWith('exclude-filter: "^ShardX·"')) && !body.some((line) => line.startsWith('override')), `${relative}: 已验证 must take verified non-ShardX nodes only`)
   }
   const JUMPS = {
     '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1'], out: ['一分·🇭🇰香港HKBN', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2'] },
@@ -1081,7 +1100,7 @@ const IOS_EXPECTED_MEMBERS = {
       assert(testAll(filter, node), `${relative}: ${name} must keep ${node}`)
       assert(testAll(providerFilter, node), `${relative}: provider filter must keep jump ${node}`)
     }
-    for (const node of [...expected.out, '自建·台北1·Reality', '自建·台北2·SS', ...relayNodes, ...matchaRelayNodes]) assert(testNone(filter, node), `${relative}: ${name} must exclude ${node}`)
+    for (const node of [...expected.out, '自建·台北1·Reality', '自建·台北2·SS', ...relayNodes, ...matchaRelayNodes, ...allShardxRelayNodes, 'ShardX·美国·宾州']) assert(testNone(filter, node), `${relative}: ${name} must exclude ${node}`)
   }
   // v1.12:这四组的机场节点只取「已验证」里本组的 ✓ 节点(PC 判据通过的出口),外加各自的中转:
   // Muse 是到洛杉矶的,Gemini 没有;ChatGPT、Claude 在下方 QUALIFIED 单独核对。没 ✓、或 ✓ 的是别的组,都不能进。
@@ -1097,6 +1116,9 @@ const IOS_EXPECTED_MEMBERS = {
     for (const provider of Object.keys(RELAYS)) {
       assert.equal(group.fields.includes(`- ${provider}`), relays.length > 0, `${relative}: ${name} ${relays.length ? 'must use' : 'must not use'} ${provider}`)
     }
+    for (const provider of Object.keys(SHARDX_RELAYS)) {
+      assert(group.fields.includes(`- ${provider}`), `${relative}: ${name} must use ${provider}`)
+    }
     const filter = filterOf(group.fields)
     for (const node of ['微斯·🇯🇵JP-02 · 备用入口', '自建·台北2·Reality', 'Matcha·🇹🇼TW Chunghwa 01']) {
       assert(filter.test(`${node} ✓${name}`), `${relative}: ${name} must keep ${node} ✓${name}`)
@@ -1105,6 +1127,11 @@ const IOS_EXPECTED_MEMBERS = {
         assert(!filter.test(`${node} ✓${other}`), `${relative}: ${name} must not take ${node} ✓${other}`)
       }
     }
+    for (const node of shardxRelayNodes[name]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
+    for (const other of AI_GROUPS.filter((o) => o !== name)) {
+      for (const node of shardxRelayNodes[other]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
+    }
+    assert(!filter.test('ShardX·美国·宾州'), `${relative}: ${name} must exclude unverified ShardX·美国·宾州`)
     for (const node of relayNodes) assert.equal(filter.test(node), relays.includes(node), `${relative}: ${name} ${relays.includes(node) ? 'must keep' : 'must exclude'} ${node}`)
     for (const node of matchaRelayNodes) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
     for (const node of ['自建·台北1·SS', '自建·台北2·SS', '自建·洛杉矶·SS']) assert(!filter.test(node), `${relative}: ${name} must exclude bare ${node}`)
@@ -1137,10 +1164,10 @@ const IOS_EXPECTED_MEMBERS = {
     assert.equal(groupField(group, 'empty-fallback'), 'REJECT', `${relative}: ${name} must not fall back to direct`)
     assert(!group.fields.some((line) => /^(url|interval|lazy|exclude-filter|proxies):/.test(line)), `${relative}: ${name} must leave testing to the provider and take no fixed members`)
     const used = group.fields.filter((line) => /^- /.test(line)).map((line) => line.slice(2).trim())
-    assert.deepEqual([...used].sort(), ['已验证', ...Object.keys(MATCHA_RELAYS)].sort(), `${relative}: ${name} must use 已验证 and the Matcha relays only`)
+    assert.deepEqual([...used].sort(), ['已验证', ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS)].sort(), `${relative}: ${name} must use 已验证, Matcha relays and ShardX relays only`)
     const filter = filterOf(group.fields)
-    for (const node of [...expected.keep, ...matchaRelayNodes]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
-    for (const node of [...expected.drop, '自建·台北2·Reality', '自建·台北2·SS', '中转·香港-自建·台北2·SS', 'Matcha·🇹🇼台湾TW 01', ...relayNodes]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
+    for (const node of [...expected.keep, ...matchaRelayNodes, ...shardxRelayNodes[name]]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
+    for (const node of [...expected.drop, '自建·台北2·Reality', '自建·台北2·SS', '中转·香港-自建·台北2·SS', 'Matcha·🇹🇼台湾TW 01', 'ShardX·美国·宾州', ...relayNodes, ...AI_GROUPS.filter((o) => o !== name).flatMap((o) => shardxRelayNodes[o])]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
     assert(!groups.some((g) => g.name.startsWith(`${name}·`)), `${relative}: ${name} must have no tier groups`)
   }
   for (const group of groups) {
@@ -1149,10 +1176,10 @@ const IOS_EXPECTED_MEMBERS = {
     if (group.name in JUMPS || group.name in VERIFIED || group.name in QUALIFIED) continue
     // 其余组只从组合机场取:不用中转与已验证代理集,不收中转节点、裸 SS 和 ✓ 节点
     const groupFilter = filterOf(group.fields)
-    for (const name of [...Object.keys(RELAYS), ...Object.keys(MATCHA_RELAYS), '已验证']) {
+    for (const name of [...Object.keys(RELAYS), ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS), '已验证']) {
       assert(!group.fields.includes(`- ${name}`), `${relative}: ${group.name} must not use ${name}`)
     }
-    for (const node of [...relayNodes, ...matchaRelayNodes, '自建·台北1·SS', '自建·台北2·SS', '微斯·🇯🇵JP-02 · 备用入口 ✓Gemini']) {
+    for (const node of [...relayNodes, ...matchaRelayNodes, ...allShardxRelayNodes, 'ShardX·美国·宾州', '自建·台北1·SS', '自建·台北2·SS', '微斯·🇯🇵JP-02 · 备用入口 ✓Gemini']) {
       assert(!groupFilter.test(node), `${relative}: ${group.name} must exclude ${node}`)
     }
     assert.equal(field('type'), 'url-test', `${relative}: ${group.name} unexpected type`)

@@ -1,4 +1,9 @@
-# Last Updated: 2026-12-27 [Clash v1.23]
+# Last Updated: 2026-12-27 [Clash v1.24]
+# v1.24: 手机 4 个 AI 组(Gemini / ChatGPT / Claude / Muse)接入 ShardX·美国·宾州 经香港/台湾/日本/韩国四路跳板中转:
+#        新增 ShardX美国经香港 / ShardX美国经台湾 / ShardX美国经日本 / ShardX美国经韩国 四个中转代理集(均读 Phone.yaml 里
+#        路由器判据通过的「ShardX·美国·宾州 ✓<组名>」副本,由 override.dialer-proxy 挂跳板中转;Phone.yaml 原节点自带
+#        dialer-proxy: REJECT 锁,且「已验证」代理集显式 exclude-filter: "^ShardX·",杜绝裸 SOCKS5 从手机直出过墙)。
+#        保留原有「已验证」/ Matcha台湾经* / 自建经* 代理集,路由器随时切回组合机场出口也能无缝兼容。
 # v1.23: 与电脑覆写 V4.79/V4.85/V4.87~V4.90 同步:
 #        ① fake-ip-filter 移除 stun.* / +.stun.*.* / +.stun.*.*.*,防止域名形式 STUN 拿到真实 IP 绕过隧道(V4.79);
 #        ② Muse 组补全 Meta/Facebook/Instagram/Threads/Messenger 生态域名(auth.meta.com 扩为 meta.com,新增 metaaivm/oculus/
@@ -51,7 +56,7 @@
 # v1.08: 节点域名解析去掉腾讯 DoH、改阿里两个地址,与 PC Lumex_active.js V4.30 同步(腾讯对一分的 cf.yfjc.sbs 等一律回空答案)。
 # mihomo 配置,按 Clash(OmniWide)1.0.13 / 内核 v1.19.33-clash.4 的源码调优,Clash Mi 也能导入,但下面标了 OmniWide 的说法不适用于它。
 # 分流基本同 IosStash/Stash.stoverride v3.00,差别:只认纯 IP 连接的嗅探、Apple 17.0.0.0/8 直连、STUN 走代理、隧道接管 IPv6;除 EMBY、Muse 外,各组都多收自建台北两台;自建洛杉矶进除 Claude 外的各组;除 Muse 外,各组都多收悦的台湾家宽;不收新加坡。
-# ⚠️ 本仓库公开,下方订阅地址是占位符(9 处,九个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
+# ⚠️ 本仓库公开,下方订阅地址是占位符(13 处,十三个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
 
 mode: rule
 log-level: error
@@ -255,6 +260,73 @@ proxy-providers:
       timeout: 3000
       lazy: true
 
+  # v1.24:ShardX·美国·宾州 经香港 / 台湾 / 日本 / 韩国四路跳板的中转。只取 Phone.yaml 里路由器判据通过的「✓<组名>」副本
+  #   (原节点在 Phone.yaml 里自带 dialer-proxy: REJECT 锁,此处由 override.dialer-proxy 指定跳板,杜绝裸 SOCKS5 过墙)。
+  ShardX美国经香港:
+    type: http
+    url: "https://example.invalid/replace-with-phone-yaml-url"
+    path: ./providers/shardx-hk.yaml
+    interval: 3600
+    filter: "^ShardX·美国·宾州 ✓(Gemini|ChatGPT|Claude|Muse)$"
+    override:
+      dialer-proxy: 跳板·香港
+      additional-prefix: "中转·香港-"
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      expected-status: 204
+      interval: 1800
+      timeout: 3000
+      lazy: true
+  ShardX美国经台湾:
+    type: http
+    url: "https://example.invalid/replace-with-phone-yaml-url"
+    path: ./providers/shardx-tw.yaml
+    interval: 3600
+    filter: "^ShardX·美国·宾州 ✓(Gemini|ChatGPT|Claude|Muse)$"
+    override:
+      dialer-proxy: 跳板·台湾
+      additional-prefix: "中转·台湾-"
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      expected-status: 204
+      interval: 1800
+      timeout: 3000
+      lazy: true
+  ShardX美国经日本:
+    type: http
+    url: "https://example.invalid/replace-with-phone-yaml-url"
+    path: ./providers/shardx-jp.yaml
+    interval: 3600
+    filter: "^ShardX·美国·宾州 ✓(Gemini|ChatGPT|Claude|Muse)$"
+    override:
+      dialer-proxy: 跳板·日本
+      additional-prefix: "中转·日本-"
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      expected-status: 204
+      interval: 1800
+      timeout: 3000
+      lazy: true
+  ShardX美国经韩国:
+    type: http
+    url: "https://example.invalid/replace-with-phone-yaml-url"
+    path: ./providers/shardx-kr.yaml
+    interval: 3600
+    filter: "^ShardX·美国·宾州 ✓(Gemini|ChatGPT|Claude|Muse)$"
+    override:
+      dialer-proxy: 跳板·韩国
+      additional-prefix: "中转·韩国-"
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      expected-status: 204
+      interval: 1800
+      timeout: 3000
+      lazy: true
+
   # v1.16:手动选择组「地区一致」的成员,只有全局模式选到它时才用到(懒加载,平时不测)。名单见文件头 v1.16。
   地区一致节点:
     type: http
@@ -280,6 +352,7 @@ proxy-providers:
     path: ./providers/verified.yaml
     interval: 3600
     filter: "✓"
+    exclude-filter: "^ShardX·" # v1.24:ShardX 为裸 SOCKS5(带 dialer-proxy: REJECT 锁),只能经上方四路跳板中转,不进直连已验证
     health-check:
       enable: true
       url: http://www.gstatic.com/generate_204
@@ -423,6 +496,10 @@ proxy-groups:
     icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png
     use:
       - 已验证
+      - ShardX美国经香港
+      - ShardX美国经台湾
+      - ShardX美国经日本
+      - ShardX美国经韩国
     filter: "✓Gemini$"
     tolerance: 100
     empty-fallback: REJECT
@@ -439,6 +516,10 @@ proxy-groups:
       - Matcha台湾经台湾
       - Matcha台湾经日本
       - Matcha台湾经韩国
+      - ShardX美国经香港
+      - ShardX美国经台湾
+      - ShardX美国经日本
+      - ShardX美国经韩国
     filter: "(✓ChatGPT$|^中转·(香港|台湾|日本|韩国)-Matcha·🇹🇼台湾TW 0[12] ✓Claude$)"
     tolerance: 100
     empty-fallback: REJECT
@@ -453,6 +534,10 @@ proxy-groups:
       - Matcha台湾经台湾
       - Matcha台湾经日本
       - Matcha台湾经韩国
+      - ShardX美国经香港
+      - ShardX美国经台湾
+      - ShardX美国经日本
+      - ShardX美国经韩国
     filter: "✓Claude$"
     tolerance: 100
     empty-fallback: REJECT
@@ -466,6 +551,10 @@ proxy-groups:
       - 已验证
       - 自建经香港
       - 自建经台湾
+      - ShardX美国经香港
+      - ShardX美国经台湾
+      - ShardX美国经日本
+      - ShardX美国经韩国
     filter: "(✓Muse$|^中转·(香港|台湾)-自建·洛杉矶·SS$)"
     tolerance: 100
     empty-fallback: REJECT
