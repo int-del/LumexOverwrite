@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.82]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
+# Lumex 路由器规则 [V4.83]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -759,6 +759,7 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
+    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "Claude"
@@ -833,6 +834,7 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
+    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "跳板·台湾"
@@ -993,6 +995,7 @@ proxy-groups:
     hierarchical-timeout: 3000
     hierarchical-jitter: 80
     hierarchical-fail-streak: 2
+    timeout: 15000
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "Muse"

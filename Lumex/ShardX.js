@@ -38,7 +38,8 @@ function main(config) {
     group.use = uses.slice();
     group.filter = "^中转·(" + regions.join("|") + ")-ShardX·美国·宾州$";
     group["empty-fallback"] = "REJECT";
-    if (name === "Muse") group.timeout = 15000;
+    // 组级时限包含通过跳板建连和读取服务判据正文的时间。
+    group.timeout = 15000;
     for (const check of group.urls || []) {
       delete check["mismatch-fallback"];
     }

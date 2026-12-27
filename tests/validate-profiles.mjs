@@ -1222,6 +1222,7 @@ function assertPrivateRelays(profile) {
       continue
     }
     assert.deepEqual(group.use, providers)
+    assert.equal(group.timeout, 15000)
     assert.equal(group['empty-fallback'], 'REJECT')
     assert(!group.proxies && !group['include-all'] && !group['include-all-providers'] && !group['include-all-proxies'])
     assert(!group.urls.some(check => 'mismatch-fallback' in check))
@@ -1230,7 +1231,6 @@ function assertPrivateRelays(profile) {
     for (const region of regions) assert(filter.test('中转·' + region + '-ShardX·美国·宾州'))
     for (const node of ['DIRECT', 'ShardX·美国·宾州', '中转·香港-自建·台北2·SS']) assert(!filter.test(node))
   }
-  assert.equal(groups.get('Muse').timeout, 15000)
   const claude = groups.get('Claude').urls
   const trace = claude.find(check => check.url.endsWith('/cdn-cgi/trace'))
   const isp = claude.find(check => check.url.startsWith('https://sg.ipapi.is/'))
