@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.85]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
+# Lumex 路由器规则 [V4.86]。由 tools/build-router.mjs 从 Lumex_active.js 和 ShardX.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -1173,6 +1173,7 @@ rules:
   - "DOMAIN-SUFFIX,msftconnecttest.com,DIRECT"
   - "DOMAIN-SUFFIX,msftncsi.com,DIRECT"
   - "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT"
+  - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai)))),Muse"
   - "IP-CIDR,160.79.104.0/23,Claude,no-resolve"
   - "IP-CIDR,153.61.224.0/22,Claude,no-resolve"
   - "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve"

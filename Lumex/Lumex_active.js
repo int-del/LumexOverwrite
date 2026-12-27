@@ -1,7 +1,9 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.85-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.86-AntiCN  | 更新日期: 2026-12-27
+// V4.86(用户要求):将 Muse/Meta 域名非 443 UDP(如浏览器 voice.museai.com WebRTC/TURN 语音)前置到浏览器全局 WebRTC UDP
+//      与路由器 STUN 规则之前，防止浏览器内 Muse 语音 UDP 被抢占到「自动选择」。
 // V4.85(用户要求):补全 Muse / Meta 生态分流遗漏(12-25~27 日志实锤掉进自动选择):auth.meta.com 扩为 meta.com
 //      (覆盖 Muse.Root.exe 的 meta.graph.meta.com 及 accountscenter/www.meta.com);补 metaaivm.com(hatch.metaaivm.com)、
 //      oculus.com、oculuscdn.com、cdninstagram.com、fbsbx.com、fbthirdpartypixel.com,并新增桌面端 PROCESS-NAME,Muse.Root.exe,Muse 兜底。
@@ -341,7 +343,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.85-AntiCN (补全 Muse/Meta 域名与客户端进程分流)...");
+  console.log("✅ 加载脚本 V4.86-AntiCN (Muse 域名 UDP 前置防浏览器 WebRTC 抢占)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1331,6 +1333,10 @@
     // 🛡️ 强制阻断 QUIC (UDP 443) 以解决 Google/YouTube 流畅度问题和 1060 错误
     // 强制回退到 TCP，提高代理稳定性
     "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT",
+
+    // Meta Muse / Meta 语音与 WebRTC UDP(V4.86):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
+    // 防止浏览器里 voice.museai.com 等非 443 UDP 流量被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
+    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai)))),Muse",
 
     // Anthropic 官方接入地址段(V4.71):语音通话直接连 IP,没有域名可认。必须排在下面两条浏览器 UDP 规则之前,否则被带去「自动选择」。
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
