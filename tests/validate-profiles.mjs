@@ -478,13 +478,12 @@ function assertOutlookViaClaude(relative, rules, fallbackRule) {
   assert(!rules.some((rule) => /gmail|mail\.google/i.test(rule) && rule.endsWith(',Claude')), `${relative}: Gmail must stay on the Gemini group`)
 }
 
-// V4.95 / Clash v1.27:Apple / App Store 三端对齐分流校验:
+// V4.96 / Clash v1.28:Apple / App Store 三端干净全直连校验:
 // 1. 17.0.0.0/8 必须直连(带 no-resolve)且排在 STUN / 浏览器 UDP 代理规则之前;
-// 2. TestFlight(自动选择)、Apple Intelligence / Apple TV+ / Apple News(Claude 固定美区)必须排在 Apple 直连规则之前,
-//    且各自前面有 UDP 443 QUIC 拦截规则保护代理节点;
-// 3. App Store / Apple Store 基础域(apple.com / icloud.com / mzstatic.com / apple 分类)必须直连且排在通用兜底规则之前;
-// 4. 电脑与路由器 DNS nameserver-policy 中走代理的 Apple 子服务必须走国外 DoH 且排在 geosite:apple / +.apple.com 之前。
-function assertAppleStoreRouting(relative, rules, { hasGeosite, appleFallbackRule, afterDirectRule, dns }) {
+// 2. App Store / Apple Store 基础域(apple.com / icloud.com / mzstatic.com / apple 分类)必须直连且排在兜底规则之前;
+// 3. 不再常驻代理 TestFlight / Apple Intelligence(gspe1-ssl) / Apple TV+ / Apple News，避免国行设备地区割裂与地图偏移;
+// 4. 电脑与路由器 DNS nameserver-policy 中 geosite:apple 与 +.apple.com 走国内 DoH，无多余 Apple 国外 DoH 条目。
+function assertAppleStoreRouting(relative, rules, { appleFallbackRule, afterDirectRule, dns }) {
   const cidr17 = rules.indexOf('IP-CIDR,17.0.0.0/8,DIRECT,no-resolve')
   assert(cidr17 >= 0, `${relative}: IP-CIDR,17.0.0.0/8,DIRECT,no-resolve required`)
   const firstUdpProxy = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.endsWith(',自动选择'))
@@ -496,56 +495,36 @@ function assertAppleStoreRouting(relative, rules, { hasGeosite, appleFallbackRul
     assert(idx >= 0, `${relative}: ${rule} required`)
     return idx
   })
-  const firstDirect = Math.min(...directIndices)
   const lastDirect = Math.max(...directIndices)
   const afterDirect = rules.indexOf(afterDirectRule)
   assert(afterDirect >= 0 && lastDirect < afterDirect, `${relative}: Apple DIRECT rules must precede ${afterDirectRule}`)
 
-  const proxiedRules = [
-    'DOMAIN,testflight.apple.com,自动选择',
-    'DOMAIN,beta.itunes.apple.com,自动选择',
-    'DOMAIN,apple-relay.apple.com,Claude',
-    'DOMAIN,apple-relay.cloudflare.com,Claude',
-    'DOMAIN,apple-relay.fastly-edge.com,Claude',
-    'DOMAIN,apple-relay.mask.apple-dns.net,Claude',
-    'DOMAIN,gspe1-ssl.ls.apple.com,Claude',
-    ...(hasGeosite ? ['GEOSITE,apple-intelligence,Claude'] : []),
-    'DOMAIN-SUFFIX,tv.apple.com,Claude',
-    'DOMAIN,tv.applemusic.com,Claude',
-    'DOMAIN,apple-tv-plus-press.apple.com,Claude',
-    'DOMAIN,hls.itunes.apple.com,Claude',
-    'DOMAIN,hls-amt.itunes.apple.com,Claude',
-    'DOMAIN,np-edge.itunes.apple.com,Claude',
-    'DOMAIN,play-edge.itunes.apple.com,Claude',
-    'DOMAIN,uts-api.itunes.apple.com,Claude',
-    ...(hasGeosite ? ['GEOSITE,apple-tvplus,Claude'] : []),
-    'DOMAIN-SUFFIX,apple.news,Claude',
-    'DOMAIN,news-edge.apple.com,Claude',
-    'DOMAIN,news-client.apple.com,Claude',
-  ]
-  const firstProxied = Math.min(...proxiedRules.map((rule) => {
-    const idx = rules.indexOf(rule)
-    assert(idx >= 0 && idx < firstDirect, `${relative}: ${rule} must precede Apple DIRECT rules`)
-    return idx
-  }))
-  const quicBlock = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),(DST-PORT,443)') && rule.endsWith(',REJECT'))
-  assert(quicBlock >= 0 && quicBlock < firstProxied, `${relative}: UDP 443 QUIC reject must precede proxied Apple rules`)
+  for (const forbidden of [
+    'testflight.apple.com',
+    'beta.itunes.apple.com',
+    'gspe1-ssl.ls.apple.com',
+    'apple-relay.apple.com',
+    'apple-intelligence',
+    'apple-tvplus',
+    'tv.apple.com',
+    'apple.news',
+  ]) {
+    assert(!rules.some((rule) => rule.includes(forbidden)), `${relative}: ${forbidden} must not have a permanent proxy rule (V4.96 clean DIRECT)`)
+  }
 
   if (dns) {
     const table = dns['nameserver-policy'] ?? {}
-    const keys = Object.keys(table)
-    const appleDnsAt = Math.min(keys.indexOf('geosite:apple'), keys.indexOf('+.apple.com'))
-    assert(appleDnsAt >= 0, `${relative}: geosite:apple and +.apple.com DNS policy entries required`)
-    for (const key of [
+    for (const key of ['geosite:apple', '+.apple.com', '+.icloud.com', '+.mzstatic.com']) {
+      assert(table[key], `${relative}: DNS policy ${key} required`)
+      assert([].concat(table[key]).every((s) => DOMESTIC_DNS.test(String(s))), `${relative}: DNS policy ${key} must use domestic DoH`)
+    }
+    for (const removed of [
       'testflight.apple.com,beta.itunes.apple.com',
       'geosite:apple-intelligence',
       'geosite:apple-tvplus',
       '+.apple.news,news-edge.apple.com,news-client.apple.com',
     ]) {
-      const idx = keys.indexOf(key)
-      assert(idx >= 0 && idx < appleDnsAt, `${relative}: DNS policy ${key} must precede domestic Apple DNS entries`)
-      const servers = [].concat(table[key]).map(String)
-      assert(servers.length > 0 && servers.every((s) => FOREIGN_DNS.test(s)), `${relative}: DNS policy ${key} must use foreign DoH`)
+      assert(!(removed in table), `${relative}: DNS policy ${removed} must be removed (V4.96 clean DIRECT)`)
     }
   }
 }
@@ -778,7 +757,7 @@ for (const relative of scripts) {
     assertOracleDomesticDns(output.dns)
     assertAmazonShoppingDirect(relative, output.rules, 'GEOSITE,category-ads-all,REJECT', 'GEOSITE,geolocation-!cn,自动选择')
     assertOutlookViaClaude(relative, output.rules, 'GEOSITE,microsoft,自动选择')
-    assertAppleStoreRouting(relative, output.rules, { hasGeosite: true, appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'PROCESS-NAME,Code.exe,自动选择', dns: output.dns })
+    assertAppleStoreRouting(relative, output.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'PROCESS-NAME,Code.exe,自动选择', dns: output.dns })
     assertClaudeByAddressAndUdpBackstop(relative, output.rules)
     assert(!output['proxy-groups'].some(({ name }) => /Copilot/.test(name)), 'Lumex_active.js: Copilot groups were merged into 自动选择 (V4.75)')
     assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,自动选择', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
@@ -1069,7 +1048,7 @@ const IOS_EXPECTED_MEMBERS = {
   assertAmazonShoppingDirect(relative, rules, 'RULE-SET,ads,REJECT', 'MATCH,自动选择')
   assertClaudeCompanions(relative, rules, 'RULE-SET,anthropic,Claude', ['RULE-SET,google,Gemini', 'RULE-SET,ai-chat,Gemini', 'MATCH,自动选择'])
   assertOutlookViaClaude(relative, rules, 'MATCH,自动选择')
-  assertAppleStoreRouting(relative, rules, { hasGeosite: false, appleFallbackRule: 'RULE-SET,apple,DIRECT', afterDirectRule: 'MATCH,自动选择' })
+  assertAppleStoreRouting(relative, rules, { appleFallbackRule: 'RULE-SET,apple,DIRECT', afterDirectRule: 'MATCH,自动选择' })
   const youtube = rules.findIndex((rule) => rule.startsWith('RULE-SET,youtube,'))
   assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must come before google`)
 
@@ -1355,7 +1334,7 @@ function assertPrivateRelays(profile) {
   }
   assert.deepEqual(ipRulesWithoutNoResolve(router.rules), [], `${relative}: IP rules must be no-resolve`)
   assertDnsLeakGuards(relative, router.dns)
-  assertAppleStoreRouting(relative, router.rules, { hasGeosite: true, appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'GEOSITE,microsoft,自动选择', dns: router.dns })
+  assertAppleStoreRouting(relative, router.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'GEOSITE,microsoft,自动选择', dns: router.dns })
   assert(!('listen' in router.dns), `${relative}: the DNS listen address belongs to the router`)
   for (const group of groups.values()) {
     for (const name of [].concat(group.use ?? [])) {

@@ -1,7 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.95-AntiCN  | 更新日期: 2026-12-28
+// 版本: V4.96-AntiCN  | 更新日期: 2026-12-28
+// V4.96(用户要求):Apple / App Store 收紧为干净全直连(与手机 Clash v1.28 同步):
+//      撤回 V4.95 的 TestFlight / Apple Intelligence / Apple TV+ / Apple News 常驻代理规则及对应国外 DoH，
+//      避免国行设备系统地区(gspe1-ssl.ls.apple.com)与 App Store/Apple ID 直连割裂及苹果地图高德底图偏移;
+//      保留 IP-CIDR,17.0.0.0/8,DIRECT,no-resolve(QUIC/STUN 之前)与 Apple 基础直连提权(PROCESS-NAME 与 GEOSITE,microsoft 之前)。
+//      美区内购订阅或使用 TestFlight 时临时切全局选 Claude 组(ShardX 美国宾州,Apple 与 Claude 均判 US)。
 // V4.95(用户要求):全面优化 Apple / App Store 分流并与手机端对齐:
 //      ① 补齐 IP-CIDR,17.0.0.0/8,DIRECT,no-resolve 至层级 2(QUIC / STUN 规则之前)，防止家里苹果设备走路由器时
 //         APNs 5223 推送、FaceTime STUN 与纯 IP 连接漂去代理;
@@ -379,7 +384,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.95-AntiCN (三端对齐 Apple/App Store 分流:17/8 直连提权 + TestFlight/AI/TV+/News 精准代理)...");
+  console.log("✅ 加载脚本 V4.96-AntiCN (Apple/App Store 三端干净全直连 + 17/8 与基础规则提权)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -468,12 +473,6 @@
       // fake-ip-filter 里走直连的域名按直连口径国内解析：联网检测(规则 DOMAIN-SUFFIX → DIRECT)与 NTP 校时(DST-PORT,123 → DIRECT)。
       "+.msftconnecttest.com,+.msftncsi.com": "https://dns.alidns.com/dns-query",
       "+.ntp.org,time.*.com,time.*.gov,time.*.edu.cn,time1.cloud.tencent.com": "https://dns.alidns.com/dns-query",
-      // V4.95:走代理的 Apple 海外子服务(TestFlight / Apple Intelligence / Apple TV+ / Apple News)使用国外 DoH，
-      // 排在 geosite:apple / +.apple.com 之前，避免非 fake-ip 路径触发国内解析。
-      "testflight.apple.com,beta.itunes.apple.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
-      "geosite:apple-intelligence": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
-      "geosite:apple-tvplus": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
-      "+.apple.news,news-edge.apple.com,news-client.apple.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "geosite:apple": "https://dns.alidns.com/dns-query",
       "+.icloud.com": "https://dns.alidns.com/dns-query",
       "+.icloud-content.com": "https://dns.alidns.com/dns-query",
@@ -1423,35 +1422,11 @@
     "DOMAIN-SUFFIX,tracking.miui.com,REJECT",
 
     // ==========================================
-    // 🍎 层级 4.5：Apple / App Store 精准分流 (V4.95，与手机 Clash v1.27 对齐)
-    // 作用: 95% 基础与大流量(App Store 下载/更新/浏览、Apple Store 官网、iCloud、CDN)直连跑满国内 CDN，
-    //       仅把被墙/锁区/直连残废的极少数子服务(TestFlight / Apple Intelligence / Apple TV+ / Apple News)前置代理;
-    //       排在 QUIC 拦截之后保护代理稳定性，排在 PROCESS-NAME 与 GEOSITE,microsoft 之前防止误抢。
+    // 🍎 层级 4.5：Apple / App Store 干净全直连 (V4.96，与手机 Clash v1.28 对齐)
+    // 作用: App Store 下载/更新/登录、Apple Store 官网、iCloud、mzstatic 全部直连跑满国内 CDN，
+    //       避免国行设备地区割裂与苹果地图高德底图偏移;排在 PROCESS-NAME 与 GEOSITE,microsoft 之前防止误抢。
+    //       美区内购订阅或用 TestFlight 时临时切全局选 Claude 组(ShardX 美国宾州)。
     // ==========================================
-    // TestFlight:国内直连经常转圈超时，走自动选择
-    "DOMAIN,testflight.apple.com,自动选择",
-    "DOMAIN,beta.itunes.apple.com,自动选择",
-    // Apple Intelligence:固定美区出口(Claude 组);含地区判定 gspe1-ssl.ls.apple.com 与 Private Cloud Compute 中继
-    "DOMAIN,apple-relay.apple.com,Claude",
-    "DOMAIN,apple-relay.cloudflare.com,Claude",
-    "DOMAIN,apple-relay.fastly-edge.com,Claude",
-    "DOMAIN,apple-relay.mask.apple-dns.net,Claude",
-    "DOMAIN,gspe1-ssl.ls.apple.com,Claude",
-    "GEOSITE,apple-intelligence,Claude",
-    // Apple TV+ 与 Apple News:美区内容服务走固定美区出口(Claude 组)
-    "DOMAIN-SUFFIX,tv.apple.com,Claude",
-    "DOMAIN,tv.applemusic.com,Claude",
-    "DOMAIN,apple-tv-plus-press.apple.com,Claude",
-    "DOMAIN,hls.itunes.apple.com,Claude",
-    "DOMAIN,hls-amt.itunes.apple.com,Claude",
-    "DOMAIN,np-edge.itunes.apple.com,Claude",
-    "DOMAIN,play-edge.itunes.apple.com,Claude",
-    "DOMAIN,uts-api.itunes.apple.com,Claude",
-    "GEOSITE,apple-tvplus,Claude",
-    "DOMAIN-SUFFIX,apple.news,Claude",
-    "DOMAIN,news-edge.apple.com,Claude",
-    "DOMAIN,news-client.apple.com,Claude",
-    // Apple 基础与大流量直连(App Store 下载/更新/登录、Apple Store 官网、iCloud、mzstatic 静态资源)
     "DOMAIN-SUFFIX,apple.com,DIRECT",
     "DOMAIN-SUFFIX,icloud.com,DIRECT",
     "DOMAIN-SUFFIX,mzstatic.com,DIRECT",
