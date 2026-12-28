@@ -1,7 +1,6 @@
-# Last Updated: 2026-12-28 [Clash v1.28]
-# v1.28: 与电脑/路由器覆写 V4.96 同步收紧 Apple / App Store 为干净全直连:
-#        撤回 v1.27 的 TestFlight / Apple Intelligence / Apple TV+ / Apple News 常驻代理规则,
-#        避免国行设备地区割裂与苹果地图高德底图偏移;美区内购订阅或使用 TestFlight 时临时切全局选 Claude 组。
+# Last Updated: 2026-12-28 [Clash v1.29]
+# v1.29: 与电脑/路由器覆写 V4.99 同步补齐 Stripe 支付与 Radar 反欺诈指纹域名(stripe.com / stripe.network /
+#        stripecdn.com)走 Claude 组,避免打开 claude.ai 时 Stripe Radar 落入「自动选择」导致出口跨国割裂。
 #        (历史版本变更见 git log)
 # mihomo 配置,按 Clash(OmniWide)1.0.13 / 内核 v1.19.33-clash.4 的源码调优,Clash Mi 也能导入,但下面标了 OmniWide 的说法不适用于它。
 # 分流基本同 IosStash/Stash.stoverride v3.00,差别:只认纯 IP 连接的嗅探、Apple 17.0.0.0/8 直连、STUN 走代理、隧道接管 IPv6;除 EMBY、Muse 外,各组都多收自建台北两台;自建洛杉矶进除 Claude 外的各组;除 Muse 外,各组都多收悦的台湾家宽;不收新加坡。
@@ -670,6 +669,9 @@ rules:
   - DOMAIN-SUFFIX,statsigapi.net,Claude
   - DOMAIN-SUFFIX,hcaptcha.com,Claude # 人机验证要与 claude.ai 同一出口
   - DOMAIN-SUFFIX,challenges.cloudflare.com,Claude # 同上(Cloudflare Turnstile)
+  - DOMAIN-SUFFIX,stripe.com,Claude # v1.29: Stripe 支付与 Radar 反欺诈指纹与 claude.ai 同一出口
+  - DOMAIN-SUFFIX,stripe.network,Claude
+  - DOMAIN-SUFFIX,stripecdn.com,Claude
   # v1.19:附属域名与 claude.ai 同一出口;必须排在 ai-chat 规则集之前,它也收了这些域名,会带去 Gemini 组
   - DOMAIN-SUFFIX,claudeusercontent.com,Claude # Artifacts 与用户文件
   - DOMAIN-SUFFIX,claudemcpcontent.com,Claude # 连接器的交互小组件

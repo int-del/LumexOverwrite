@@ -1,9 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.98-AntiCN  | 更新日期: 2026-12-28
-// V4.98(用户要求):Gemini 组解锁判据(gemini.google.com/)新增 recheck-interval: 7200(2 小时)与 mismatch-backoff: 7200(2 小时)，
-//      防止电脑与路由器双机在通过后每 30 分钟、或被 Google 302 /sorry/ 后每 15 分钟持续用无 Cookie 整页 GET 续期风控(旧内核忽略)。
+// 版本: V4.99-AntiCN  | 更新日期: 2026-12-28
+// V4.99(用户要求):按 12-28 实机日志补齐 Stripe 支付与 Radar 反欺诈指纹域名(stripe.com / stripe.network /
+//      stripecdn.com)走 Claude 组(PC / 手机 / 路由器三端同步)，防止打开 claude.ai 时 js.stripe.com /
+//      m.stripe.com / m.stripe.network 落入「自动选择」导致主站美国家宽与 Stripe Radar 出口跨国割裂。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -17,7 +18,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.98-AntiCN (Gemini 地区判定复查与 302 退避拉长至 2 小时，减轻 Google 风控)...");
+  console.log("✅ 加载脚本 V4.99-AntiCN (补齐 Stripe 支付与 Radar 反欺诈指纹走 Claude 组，三端同步)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1132,6 +1133,11 @@
     // 避免验证请求落入「自动选择」导致验证 IP 与登录 IP 跨国不一致而触发门户/风控验证
     "DOMAIN-SUFFIX,hcaptcha.com,Claude",
     "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude",
+    // Fix(V4.99): Claude 网页打开即加载 Stripe Radar 反欺诈指纹(js.stripe.com / m.stripe.com / m.stripe.network)，
+    // 与 claude.ai 绑定同一出口，避免主站美国家宽与 Stripe Radar 出口跨国割裂
+    "DOMAIN-SUFFIX,stripe.com,Claude",
+    "DOMAIN-SUFFIX,stripe.network,Claude",
+    "DOMAIN-SUFFIX,stripecdn.com,Claude",
     // Fix(V4.70): Claude 附属域名与 claude.ai 同一出口,原来都落到「自动选择」
     "DOMAIN-SUFFIX,claudeusercontent.com,Claude", // Artifacts 与用户文件;bridge. 是浏览器扩展 / Office 插件的长连接
     "DOMAIN-SUFFIX,claudemcpcontent.com,Claude", // 连接器的交互小组件,子域名是随机生成的
