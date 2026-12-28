@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V5.00]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V5.01]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -827,7 +827,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇹🇼|台湾|(?<![A-Za-z])TW(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -841,7 +841,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇭🇰|香港|(?<![A-Za-z｜])HK(?![A-Za-z｜])"
-    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -855,7 +855,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇯🇵|日本|(?<![A-Za-z])JP(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -869,7 +869,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇰🇷|韩国|(?<![A-Za-z])KR(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -883,7 +883,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇸🇬|新加坡|(?<![A-Za-z])SG(?![A-Za-z])"
-    exclude-filter: "^自建·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"

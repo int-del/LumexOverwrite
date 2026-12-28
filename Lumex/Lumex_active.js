@@ -1,10 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.00-AntiCN  | 更新日期: 2026-12-28
-// V5.00(用户要求):在 V4.99 Stripe 规则基础上再补齐 Stripe Link(link.com)、注册验证挑战(arkoselabs.com /
-//      funcaptcha.com)与注册漏斗埋点(segment.io / segment.com)走 Claude 组(PC / 手机 / 路由器三端同步)，
-//      杜绝新号注册与绑卡订阅时辅助域名落入「自动选择」香港出口造成跨国割裂。
+// 版本: V5.01-AntiCN  | 更新日期: 2026-12-28
+// V5.01(用户要求):地区跳板组排除「^一分·」(与手机 Clash 对齐)——实机 cooling 证实一分屏蔽非标准高端口出站
+//      (65.86.231.62:43675 / 31625 均静默断流，仅跳板·香港/台湾/日本就触发 164 次 hedge、78 次 silent)，
+//      排除后一分仍完整保留在自动选择 / EMBY 等直连组，地区跳板全部由 Matcha / 悦通 / 星链等稳定节点承接。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -18,7 +18,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.00-AntiCN (补齐 Stripe Link / 验证挑战 / 注册埋点走 Claude 组，三端同步)...");
+  console.log("✅ 加载脚本 V5.01-AntiCN (地区跳板排除屏蔽高端口的一分机场，根治中转静默断流抖动)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -439,7 +439,9 @@
   //   V4.56:Claude 专用的落地(多宝住宅、悦台湾2 / 家宽2)同样不当跳板。V4.62 悦不再是落地,由 JUMP_EXTRA_EXCLUDE 照旧排除。
   //   V4.63 这些落地改叫 AI 组台湾出口的落地(TW_AI_RELAY_LANDINGS),Claude、ChatGPT 共用。
   // V4.92:Matcha·台湾TW 不再走「经台湾」中转(无自环风险)，从跳板排除表移出，放回「跳板·台湾」提供 65~77ms 低丢包 VLESS 跳板。
-  const JUMP_EXCLUDE = ["^自建·", "勿跑大流量"]
+  // V5.01:排除「^一分·」当跳板(与手机 Clash 对齐)——实测一分屏蔽高端口出站(43675/31625 全静默断流)，但 gstatic:443 能过，
+  //   导致跳板组反复选中一分撞死；排除仅限跳板组，自动选择 / EMBY 仍正常保留一分。
+  const JUMP_EXCLUDE = ["^自建·", "^一分·", "勿跑大流量"]
     .concat(RELAY_LANDINGS.filter(function(landing) { return landing[0] !== "Matcha台湾家宽"; }).concat(TW_AI_RELAY_LANDINGS).map(function(landing) { return landing[1]; }))
     .concat(JUMP_EXTRA_EXCLUDE).join("|");
   const JUMP_GROUPS = JUMP_REGIONS.map(function(region) {
