@@ -1,4 +1,6 @@
-# Last Updated: 2026-12-27 [Clash v1.25]
+# Last Updated: 2026-12-28 [Clash v1.26]
+# v1.26: 与电脑/路由器覆写 V4.94 同步:新增 Outlook 邮箱、Outlook Mobile(outlookmobile.com / acompli.net)与微软账号登录/安全验证/MFA/
+#        人机校验全链路 39 条规则走 Claude 组，避免手机端收发信、Authenticator/MSAL 鉴权与电脑/路由器出口割裂;仍不收整个 live.com。
 # v1.25: 按 12-27 五轮延迟与丢包压测升级手机四路跳板与自动选择(微斯/多宝/Navenix 当前均 403):
 #        组合机场、自动选择与四个跳板组纳入实测 0%~20% 丢包的最优 toconect 节点及 Matcha 香港 01:
 #        - 跳板·香港:新增 toconect 香港(gomami) 1/2/3 Hy2/4 Hy2 x2.5(17~19ms,0%~20% 丢包)与 Matcha·香港HK 01(45ms,20% 丢包);
@@ -742,6 +744,48 @@ rules:
   - DOMAIN-SUFFIX,intercom-sheets.com,Claude # 客服窗口的内嵌页
   - RULE-SET,anthropic,Claude # 官方域名分类,兜底
   - DOMAIN-SUFFIX,grok.com,Claude
+
+  # === Outlook 邮箱 / 手机 Outlook / 微软账号登录与 MFA(v1.26 与电脑/路由器 V4.94 同步) ===
+  # 不收 live.com 整个后缀(OneDrive 大文件 storage.live.com 与静态 CDN 留自动选择)。Gmail 仍走 google → Gemini。
+  - DOMAIN-SUFFIX,outlook.com,Claude # 含 smtp-mail / imap-mail / eas / *.protection.outlook.com
+  - DOMAIN-SUFFIX,outlook.office.com,Claude
+  - DOMAIN-SUFFIX,outlook.office365.com,Claude
+  - DOMAIN-SUFFIX,outlook.live.com,Claude
+  - DOMAIN-SUFFIX,outlook.live.net,Claude # 附件 attachment.outlook.live.net
+  - DOMAIN-SUFFIX,outlook.cloud.microsoft,Claude
+  - DOMAIN-SUFFIX,outlookmobile.com,Claude # Outlook iOS/Android 移动同步
+  - DOMAIN-SUFFIX,acompli.net,Claude # Outlook Mobile 后端云服务
+  - DOMAIN-SUFFIX,hotmail.com,Claude
+  - DOMAIN,smtp.office365.com,Claude
+  - DOMAIN,substrate.office.com,Claude
+  - DOMAIN,attachments.office.net,Claude # 附件预览与下载
+  - DOMAIN,notification.m365.svc.cloud.microsoft,Claude # 推送通知
+  - DOMAIN,checkout.office.com,Claude
+  - DOMAIN-SUFFIX,delve.office.com,Claude # 联系人与头像(loki / nam.loki)
+  - DOMAIN,ecs.office.com,Claude # 前端配置开关
+  - DOMAIN,content.lifecycle.office.net,Claude
+  - DOMAIN,titles.prod.mos.microsoft.com,Claude
+  - DOMAIN,cspv2.core.microsoft,Claude
+  - DOMAIN,graph.microsoft.com,Claude # 带账号 Token 的 Graph 元数据 API
+  - DOMAIN,login.live.com,Claude
+  - DOMAIN,login.microsoft.com,Claude
+  - DOMAIN-SUFFIX,microsoftonline.com,Claude # 含 login / ccs.login / device.login / passwordreset
+  - DOMAIN-SUFFIX,microsoftonline-p.com,Claude
+  - DOMAIN-SUFFIX,auth.microsoft.com,Claude
+  - DOMAIN-SUFFIX,msftidentity.com,Claude
+  - DOMAIN,login.windows.net,Claude
+  - DOMAIN,account.live.com,Claude # 微软账号安全与设置页
+  - DOMAIN,account.microsoft.com,Claude
+  - DOMAIN,signup.live.com,Claude
+  - DOMAIN-SUFFIX,hip.live.com,Claude # 登录/改安全信息人机验证码域
+  - DOMAIN,fpt.live.com,Claude # 登录风控/设备指纹校验
+  - DOMAIN,c.live.com,Claude
+  - DOMAIN-SUFFIX,msauth.net,Claude # 鉴权脚本与 iOS Authenticator / MSAL Broker
+  - DOMAIN-SUFFIX,msftauth.net,Claude
+  - DOMAIN-SUFFIX,msauthimages.net,Claude
+  - DOMAIN-SUFFIX,msftauthimages.net,Claude
+  - DOMAIN-SUFFIX,phonefactor.net,Claude # MFA 短信/电话/验证器二次验证
+  - DOMAIN,auth.gfx.ms,Claude
 
   # === Meta Muse / Facebook / Instagram(v1.23 与电脑 V4.85/V4.88/V4.89 同步) ===
   - DOMAIN-SUFFIX,muse.ai,Muse

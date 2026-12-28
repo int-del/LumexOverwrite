@@ -1,7 +1,14 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.93-AntiCN  | 更新日期: 2026-12-28
+// 版本: V4.94-AntiCN  | 更新日期: 2026-12-28
+// V4.94(用户要求):按 12-28 V4.93 实机日志 + Microsoft 365 官方端点清单(id=56/59/95/97/114)深度补全 Outlook 与微软账号认证域:
+//      ① 鉴权/MFA/人机校验:login.microsoftonline.com 扩为 microsoftonline.com,新增 microsoftonline-p.com、auth.microsoft.com、
+//         msftidentity.com、login.windows.net、signup.live.com、hip.live.com(登录人机验证)、msauth.net、msftauth.net、
+//         msauthimages.net、msftauthimages.net、phonefactor.net(MFA)、auth.gfx.ms;
+//      ② 邮箱/移动/附带接口:新增 outlookmobile.com、acompli.net(手机 Outlook)、attachments.office.net、
+//         notification.m365.svc.cloud.microsoft、content.lifecycle.office.net、titles.prod.mos.microsoft.com、
+//         cspv2.core.microsoft、graph.microsoft.com。仍不收整个 live.com(OneDrive 大文件 storage.live.com 与静态 CDN 留自动选择)。
 // V4.93(用户要求):补全 Outlook / 微软账号登录分流遗漏(12-28 日志实锤掉进自动选择/香港,与走 Claude/美国的
 //      login.live.com / outlook.live.com 出口割裂):补 account.live.com、account.microsoft.com、login.microsoft.com、
 //      fpt.live.com、c.live.com、checkout.office.com、delve.office.com、ecs.office.com 走 Claude 组;仍不收整个 live.com。
@@ -362,7 +369,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.93-AntiCN (补全 Outlook/微软账号漏网域名进 Claude 组，避免美港出口割裂)...");
+  console.log("✅ 加载脚本 V4.94-AntiCN (深度补全 Outlook/微软账号/MFA/移动端全链路进 Claude 组)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1475,27 +1482,48 @@
     "DOMAIN,anthropic.gallery.vsassets.io,Claude",
     "DOMAIN,anthropic.gallerycdn.vsassets.io,Claude",
 
-    // Outlook 邮箱 / 微软账号登录(V4.55,V4.93 补全):借 Claude 组固定出口，免得登录地区来回跳;必须排在 GEOSITE,microsoft 之前。
-    // 不收 live.com 整个后缀(OneDrive 文件走 storage.live.com,大流量别压到家宽上)。Gmail 仍走 GEOSITE,google → Gemini。
-    "DOMAIN-SUFFIX,outlook.com,Claude", // 含 smtp-mail / imap-mail
+    // Outlook 邮箱 / 微软账号登录与安全验证(V4.55,V4.93/V4.94 按实机日志与 M365 官方端点清单深度补全):
+    // 借 Claude 组固定出口，免得登录/MFA/收发信地区割裂;必须排在 GEOSITE,microsoft 之前。
+    // 不收 live.com 整个后缀(OneDrive 文件走 storage.live.com,纯静态 CDN res.cdn.office.net 等也留自动选择)。Gmail 仍走 GEOSITE,google → Gemini。
+    "DOMAIN-SUFFIX,outlook.com,Claude", // 含 smtp-mail / imap-mail / eas / *.protection.outlook.com
     "DOMAIN-SUFFIX,outlook.office.com,Claude",
     "DOMAIN-SUFFIX,outlook.office365.com,Claude",
     "DOMAIN-SUFFIX,outlook.live.com,Claude",
     "DOMAIN-SUFFIX,outlook.live.net,Claude", // 附件 attachment.outlook.live.net
     "DOMAIN-SUFFIX,outlook.cloud.microsoft,Claude",
+    "DOMAIN-SUFFIX,outlookmobile.com,Claude", // V4.94:M365 id=95 手机 Outlook 同步
+    "DOMAIN-SUFFIX,acompli.net,Claude", // V4.94:M365 id=95 手机 Outlook 后端云服务
     "DOMAIN-SUFFIX,hotmail.com,Claude",
     "DOMAIN,smtp.office365.com,Claude",
     "DOMAIN,substrate.office.com,Claude", // 新版 Outlook(olk.exe)的同步与搜索
-    "DOMAIN,login.live.com,Claude",
-    "DOMAIN,login.microsoftonline.com,Claude",
-    "DOMAIN,login.microsoft.com,Claude", // V4.93:登录跳转域(12-28 日志 5 次漏入自动选择)
-    "DOMAIN,account.live.com,Claude", // V4.93:微软账号安全/设置页(12-28 日志 11 次漏入自动选择)
-    "DOMAIN,account.microsoft.com,Claude", // V4.93:微软账号管理入口
-    "DOMAIN,fpt.live.com,Claude", // V4.93:登录风控/设备指纹校验(12-28 日志 3 次漏入自动选择)
-    "DOMAIN,c.live.com,Claude", // V4.93:账号会话辅助域(12-28 日志 3 次漏入自动选择)
-    "DOMAIN,checkout.office.com,Claude", // V4.93:Outlook 页内订阅检查(12-28 日志 4 次漏入自动选择)
+    "DOMAIN,attachments.office.net,Claude", // V4.94:Outlook 附件预览与下载
+    "DOMAIN,notification.m365.svc.cloud.microsoft,Claude", // V4.94:12-28 日志 opushutil.exe 推送通知
+    "DOMAIN,checkout.office.com,Claude", // V4.93:Outlook 页内订阅检查(12-28 日志 7 次)
     "DOMAIN-SUFFIX,delve.office.com,Claude", // V4.93:Outlook 联系人/头像服务(loki / nam.loki)
     "DOMAIN,ecs.office.com,Claude", // V4.93:Outlook 前端配置开关下发
+    "DOMAIN,content.lifecycle.office.net,Claude", // V4.94:Outlook 页面提示/生命周期内容
+    "DOMAIN,titles.prod.mos.microsoft.com,Claude", // V4.94:Outlook 链接/应用卡片标题服务
+    "DOMAIN,cspv2.core.microsoft,Claude", // V4.94:Outlook 前端安全策略服务
+    "DOMAIN,graph.microsoft.com,Claude", // V4.94:M365 id=56 带账号 Token 的 Graph 元数据 API
+    "DOMAIN,login.live.com,Claude",
+    "DOMAIN,login.microsoft.com,Claude", // V4.93:登录跳转域(M365 id=56)
+    "DOMAIN-SUFFIX,microsoftonline.com,Claude", // V4.94 扩自 login.microsoftonline.com(M365 id=56/59:含 ccs.login/device.login/passwordreset)
+    "DOMAIN-SUFFIX,microsoftonline-p.com,Claude", // V4.94:M365 id=56/59 认证备用域
+    "DOMAIN-SUFFIX,auth.microsoft.com,Claude", // V4.94:M365 id=56 认证域
+    "DOMAIN-SUFFIX,msftidentity.com,Claude", // V4.94:M365 id=56 身份服务域
+    "DOMAIN,login.windows.net,Claude", // V4.94:M365 id=56 兼容 OAuth 令牌端点
+    "DOMAIN,account.live.com,Claude", // V4.93:微软账号安全/设置页(M365 id=97/116)
+    "DOMAIN,account.microsoft.com,Claude", // V4.93:微软账号管理入口
+    "DOMAIN,signup.live.com,Claude", // V4.94:M365 id=114 注册与安全验证
+    "DOMAIN-SUFFIX,hip.live.com,Claude", // V4.94:M365 id=59 微软登录/改安全信息人机验证码域
+    "DOMAIN,fpt.live.com,Claude", // V4.93:登录风控/设备指纹校验
+    "DOMAIN,c.live.com,Claude", // V4.93:M365 id=114 账号会话辅助域
+    "DOMAIN-SUFFIX,msauth.net,Claude", // V4.94:M365 id=59 鉴权脚本/iOS Authenticator Broker(V4.93 日志实锤仍在漏)
+    "DOMAIN-SUFFIX,msftauth.net,Claude", // V4.94:M365 id=59 同上(acctcdn/aadcdn/amcdn)
+    "DOMAIN-SUFFIX,msauthimages.net,Claude", // V4.94:M365 id=59 登录页品牌资源
+    "DOMAIN-SUFFIX,msftauthimages.net,Claude", // V4.94:M365 id=59 登录页品牌资源
+    "DOMAIN-SUFFIX,phonefactor.net,Claude", // V4.94:M365 id=59 MFA 短信/电话/验证器二次验证
+    "DOMAIN,auth.gfx.ms,Claude", // V4.94:微软登录页静态脚本/MFA 组件
 
     // Meta Muse(只对美国开放，走美国出口的 Muse 组;域名取自 muse.ai 前端代码及 12-25~27 实机日志,V4.85 补全)
     "DOMAIN-SUFFIX,muse.ai,Muse", // 含 api.muse.ai / auth.muse.ai

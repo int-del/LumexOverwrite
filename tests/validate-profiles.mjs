@@ -424,35 +424,58 @@ function assertClaudeCompanions(relative, rules, category, catchAlls) {
   }
 }
 
-// V4.55:Outlook 邮箱与微软账号登录走 Claude 组(出口固定台湾),必须排在 GEOSITE,microsoft 之前;
-// live.com 整个后缀不能进来(OneDrive 文件走 storage.live.com)。Gmail 留在 GEOSITE,google → Gemini。
-function assertOutlookViaClaude(rules) {
-  const microsoft = rules.indexOf('GEOSITE,microsoft,自动选择')
-  assert(microsoft >= 0, 'Lumex_active.js: GEOSITE,microsoft fallback expected')
+// V4.55 / V4.94 / Clash v1.26:Outlook 邮箱、手机 Outlook 与微软账号登录/MFA/人机校验全链路走 Claude 组,
+// 必须排在兜底规则(电脑 GEOSITE,microsoft / 手机 cn-site & MATCH)之前;
+// live.com 整个后缀不能进来(OneDrive 文件走 storage.live.com)。Gmail 留在 google → Gemini。
+function assertOutlookViaClaude(relative, rules, fallbackRule) {
+  const fallback = rules.indexOf(fallbackRule)
+  assert(fallback >= 0, `${relative}: ${fallbackRule} fallback expected`)
   for (const rule of [
     'DOMAIN-SUFFIX,outlook.com,Claude',
     'DOMAIN-SUFFIX,outlook.office.com,Claude',
     'DOMAIN-SUFFIX,outlook.office365.com,Claude',
     'DOMAIN-SUFFIX,outlook.live.com,Claude',
     'DOMAIN-SUFFIX,outlook.live.net,Claude',
+    'DOMAIN-SUFFIX,outlook.cloud.microsoft,Claude',
+    'DOMAIN-SUFFIX,outlookmobile.com,Claude',
+    'DOMAIN-SUFFIX,acompli.net,Claude',
     'DOMAIN-SUFFIX,hotmail.com,Claude',
+    'DOMAIN,smtp.office365.com,Claude',
     'DOMAIN,substrate.office.com,Claude',
-    'DOMAIN,login.live.com,Claude',
-    'DOMAIN,login.microsoftonline.com,Claude',
-    'DOMAIN,login.microsoft.com,Claude',
-    'DOMAIN,account.live.com,Claude',
-    'DOMAIN,account.microsoft.com,Claude',
-    'DOMAIN,fpt.live.com,Claude',
-    'DOMAIN,c.live.com,Claude',
+    'DOMAIN,attachments.office.net,Claude',
+    'DOMAIN,notification.m365.svc.cloud.microsoft,Claude',
     'DOMAIN,checkout.office.com,Claude',
     'DOMAIN-SUFFIX,delve.office.com,Claude',
     'DOMAIN,ecs.office.com,Claude',
+    'DOMAIN,content.lifecycle.office.net,Claude',
+    'DOMAIN,titles.prod.mos.microsoft.com,Claude',
+    'DOMAIN,cspv2.core.microsoft,Claude',
+    'DOMAIN,graph.microsoft.com,Claude',
+    'DOMAIN,login.live.com,Claude',
+    'DOMAIN,login.microsoft.com,Claude',
+    'DOMAIN-SUFFIX,microsoftonline.com,Claude',
+    'DOMAIN-SUFFIX,microsoftonline-p.com,Claude',
+    'DOMAIN-SUFFIX,auth.microsoft.com,Claude',
+    'DOMAIN-SUFFIX,msftidentity.com,Claude',
+    'DOMAIN,login.windows.net,Claude',
+    'DOMAIN,account.live.com,Claude',
+    'DOMAIN,account.microsoft.com,Claude',
+    'DOMAIN,signup.live.com,Claude',
+    'DOMAIN-SUFFIX,hip.live.com,Claude',
+    'DOMAIN,fpt.live.com,Claude',
+    'DOMAIN,c.live.com,Claude',
+    'DOMAIN-SUFFIX,msauth.net,Claude',
+    'DOMAIN-SUFFIX,msftauth.net,Claude',
+    'DOMAIN-SUFFIX,msauthimages.net,Claude',
+    'DOMAIN-SUFFIX,msftauthimages.net,Claude',
+    'DOMAIN-SUFFIX,phonefactor.net,Claude',
+    'DOMAIN,auth.gfx.ms,Claude',
   ]) {
     const at = rules.indexOf(rule)
-    assert(at >= 0 && at < microsoft, `Lumex_active.js: ${rule} must precede GEOSITE,microsoft`)
+    assert(at >= 0 && at < fallback, `${relative}: ${rule} must precede ${fallbackRule}`)
   }
-  assert(!rules.some((rule) => /^DOMAIN-SUFFIX,live\.com,/.test(rule)), 'Lumex_active.js: live.com must not be routed as a whole suffix')
-  assert(!rules.some((rule) => /gmail|mail\.google/i.test(rule) && rule.endsWith(',Claude')), 'Lumex_active.js: Gmail must stay on the Gemini group')
+  assert(!rules.some((rule) => /^DOMAIN-SUFFIX,live\.com,/.test(rule)), `${relative}: live.com must not be routed as a whole suffix`)
+  assert(!rules.some((rule) => /gmail|mail\.google/i.test(rule) && rule.endsWith(',Claude')), `${relative}: Gmail must stay on the Gemini group`)
 }
 
 // 中转 = 每个地区 × 每个落地,加经台北2 的一条(V4.52 删掉台北1 前是两条)。前缀和前置跳板必须对应,否则中转走错跳板或进错组。
@@ -682,7 +705,7 @@ for (const relative of scripts) {
     assertShoppingRiskControl(output.rules, output.dns)
     assertOracleDomesticDns(output.dns)
     assertAmazonShoppingDirect(relative, output.rules, 'GEOSITE,category-ads-all,REJECT', 'GEOSITE,geolocation-!cn,自动选择')
-    assertOutlookViaClaude(output.rules)
+    assertOutlookViaClaude(relative, output.rules, 'GEOSITE,microsoft,自动选择')
     assertClaudeByAddressAndUdpBackstop(relative, output.rules)
     assert(!output['proxy-groups'].some(({ name }) => /Copilot/.test(name)), 'Lumex_active.js: Copilot groups were merged into 自动选择 (V4.75)')
     assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,自动选择', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
@@ -972,6 +995,7 @@ const IOS_EXPECTED_MEMBERS = {
   assertClaudeByAddressAndUdpBackstop(relative, rules)
   assertAmazonShoppingDirect(relative, rules, 'RULE-SET,ads,REJECT', 'MATCH,自动选择')
   assertClaudeCompanions(relative, rules, 'RULE-SET,anthropic,Claude', ['RULE-SET,google,Gemini', 'RULE-SET,ai-chat,Gemini', 'MATCH,自动选择'])
+  assertOutlookViaClaude(relative, rules, 'MATCH,自动选择')
   const youtube = rules.findIndex((rule) => rule.startsWith('RULE-SET,youtube,'))
   assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must come before google`)
 
