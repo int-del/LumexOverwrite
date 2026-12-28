@@ -128,6 +128,8 @@ function assertAiGroupsAndRules(groups, rules) {
   const [gate] = gates
   assert.equal(gate['expected-status'], '200', 'Lumex_active.js: Gemini gate must fail on the captcha redirect (302)')
   assert.equal(gate['on-mismatch'], 'reject', 'Lumex_active.js: Gemini gate is strict (V4.38)')
+  assert.equal(gate['recheck-interval'], 7200, 'Lumex_active.js: Gemini gate recheck-interval must be 2h (V4.98)')
+  assert.equal(gate['mismatch-backoff'], 7200, 'Lumex_active.js: Gemini gate mismatch-backoff must be 2h (V4.98)')
   const gateRe = new RegExp(gate['expected-body'], 'u')
   for (const code of ['TWN', 'JPN', 'KOR', 'SGP', 'USA']) assert(gateRe.test(`x,2,1,200,"${code}"y`), `Lumex_active.js: Gemini gate must accept ${code}`)
   // V4.77:后七个不在 Gemini 官方支持名单里

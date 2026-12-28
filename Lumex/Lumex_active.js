@@ -1,11 +1,9 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.97-AntiCN  | 更新日期: 2026-12-28
-// V4.97(用户要求):深度检查 Claude / Claude Duet 分流并补齐非 443 UDP 域名前置规则(PC 与路由器同步):
-//      在浏览器通用 UDP 与路由器 STUN(3478-3497)之前新增 Claude 域名集 UDP 规则(含 claude.ai / claude.com /
-//      anthropic.com / claudeusercontent.com / claudemcp* / GEOSITE,anthropic)，与 Muse / Gemini / ChatGPT 对齐，
-//      防止 Claude Duet 远程浏览器 / WebRTC TURN / 语音的非 443 UDP 漂移至「自动选择」。
+// 版本: V4.98-AntiCN  | 更新日期: 2026-12-28
+// V4.98(用户要求):Gemini 组解锁判据(gemini.google.com/)新增 recheck-interval: 7200(2 小时)与 mismatch-backoff: 7200(2 小时)，
+//      防止电脑与路由器双机在通过后每 30 分钟、或被 Google 302 /sorry/ 后每 15 分钟持续用无 Cookie 整页 GET 续期风控(旧内核忽略)。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -19,7 +17,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.97-AntiCN (补齐 Claude/Duet 非 443 UDP 域名前置规则，PC/路由器对齐)...");
+  console.log("✅ 加载脚本 V4.98-AntiCN (Gemini 地区判定复查与 302 退避拉长至 2 小时，减轻 Google 风控)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -566,7 +564,10 @@
           //   V4.77 加:不在官方支持名单里(support.google.com/gemini/answer/13575153,12-26 核对)。
           "expected-body": ",2,1,200,\"(?!CHN|HKG|MAC|IRN|RUS|BLR|CUB|PRK|SYR|AFG)[A-Z]{3}\"",
           // RFC-028 严格判据:不符的节点不得承载流量，换到已证明符合的节点，没有就拒绝连接(手动固定的节点放行)。
-          "on-mismatch": "reject"
+          "on-mismatch": "reject",
+          // V4.98:通过后每 2 小时复查一次(有效期 6 小时),被 Google 302 /sorry/ 后退避上限 2 小时(不再按 15 分钟催测续期风控)。
+          "recheck-interval": 7200,
+          "mismatch-backoff": 7200
         },
         {
           "url": "https://gemini.google.com/app",

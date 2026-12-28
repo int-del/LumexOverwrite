@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.97]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.98]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -701,6 +701,8 @@ proxy-groups:
         expected-status: "200"
         expected-body: ",2,1,200,\"(?!CHN|HKG|MAC|IRN|RUS|BLR|CUB|PRK|SYR|AFG)[A-Z]{3}\""
         on-mismatch: "reject"
+        recheck-interval: 7200
+        mismatch-backoff: 7200
       - url: "https://gemini.google.com/app"
         weight: 0.3
         expected-status: "200/301/302"
