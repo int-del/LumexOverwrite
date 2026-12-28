@@ -402,9 +402,16 @@ const CLAUDE_ADDRESS_RULES = [
     '136.83.0.0/18',
   ].map((range) => `IP-CIDR,${range},Claude,no-resolve`),
 ]
-function assertClaudeByAddressAndUdpBackstop(relative, rules) {
+function assertClaudeByAddressAndUdpBackstop(relative, rules, { requireDomainUdp = false } = {}) {
   const udpToProxy = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.endsWith(',自动选择'))
   assert(udpToProxy >= 0, `${relative}: UDP rule to 自动选择 expected`)
+  if (requireDomainUdp) {
+    const claudeDomainUdp = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.endsWith(',Claude'))
+    assert(claudeDomainUdp >= 0 && claudeDomainUdp < udpToProxy, `${relative}: Claude domain UDP rule must precede UDP rules to 自动选择`)
+    for (const token of ['DOMAIN-SUFFIX,claude.ai', 'DOMAIN-SUFFIX,claude.com', 'DOMAIN-SUFFIX,anthropic.com', 'DOMAIN-SUFFIX,claudeusercontent.com', 'GEOSITE,anthropic']) {
+      assert(rules[claudeDomainUdp].includes(token), `${relative}: Claude domain UDP rule must include ${token}`)
+    }
+  }
   for (const rule of CLAUDE_ADDRESS_RULES) {
     const at = rules.indexOf(rule)
     assert(at >= 0 && at < udpToProxy, `${relative}: ${rule} must precede the UDP rules to 自动选择`)
@@ -758,7 +765,7 @@ for (const relative of scripts) {
     assertAmazonShoppingDirect(relative, output.rules, 'GEOSITE,category-ads-all,REJECT', 'GEOSITE,geolocation-!cn,自动选择')
     assertOutlookViaClaude(relative, output.rules, 'GEOSITE,microsoft,自动选择')
     assertAppleStoreRouting(relative, output.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'PROCESS-NAME,Code.exe,自动选择', dns: output.dns })
-    assertClaudeByAddressAndUdpBackstop(relative, output.rules)
+    assertClaudeByAddressAndUdpBackstop(relative, output.rules, { requireDomainUdp: true })
     assert(!output['proxy-groups'].some(({ name }) => /Copilot/.test(name)), 'Lumex_active.js: Copilot groups were merged into 自动选择 (V4.75)')
     assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,自动选择', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
     assertBoundaryHosts(output.hosts, output.dns, output.rules)
@@ -1335,6 +1342,7 @@ function assertPrivateRelays(profile) {
   assert.deepEqual(ipRulesWithoutNoResolve(router.rules), [], `${relative}: IP rules must be no-resolve`)
   assertDnsLeakGuards(relative, router.dns)
   assertAppleStoreRouting(relative, router.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'GEOSITE,microsoft,自动选择', dns: router.dns })
+  assertClaudeByAddressAndUdpBackstop(relative, router.rules, { requireDomainUdp: true })
   assert(!('listen' in router.dns), `${relative}: the DNS listen address belongs to the router`)
   for (const group of groups.values()) {
     for (const name of [].concat(group.use ?? [])) {

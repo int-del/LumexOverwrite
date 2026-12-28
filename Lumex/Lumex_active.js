@@ -1,12 +1,11 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.96-AntiCN  | 更新日期: 2026-12-28
-// V4.96(用户要求):Apple / App Store 收紧为干净全直连(与手机 Clash v1.28 同步):
-//      撤回 V4.95 的 TestFlight / Apple Intelligence / Apple TV+ / Apple News 常驻代理规则及对应国外 DoH，
-//      避免国行设备系统地区(gspe1-ssl.ls.apple.com)与 App Store/Apple ID 直连割裂及苹果地图高德底图偏移;
-//      保留 IP-CIDR,17.0.0.0/8,DIRECT,no-resolve(QUIC/STUN 之前)与 Apple 基础直连提权(PROCESS-NAME 与 GEOSITE,microsoft 之前)。
-//      美区内购订阅或使用 TestFlight 时临时切全局选 Claude 组(ShardX 美国宾州,Apple 与 Claude 均判 US)。
+// 版本: V4.97-AntiCN  | 更新日期: 2026-12-28
+// V4.97(用户要求):深度检查 Claude / Claude Duet 分流并补齐非 443 UDP 域名前置规则(PC 与路由器同步):
+//      在浏览器通用 UDP 与路由器 STUN(3478-3497)之前新增 Claude 域名集 UDP 规则(含 claude.ai / claude.com /
+//      anthropic.com / claudeusercontent.com / claudemcp* / GEOSITE,anthropic)，与 Muse / Gemini / ChatGPT 对齐，
+//      防止 Claude Duet 远程浏览器 / WebRTC TURN / 语音的非 443 UDP 漂移至「自动选择」。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -20,7 +19,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.96-AntiCN (Apple/App Store 三端干净全直连 + 17/8 与基础规则提权)...");
+  console.log("✅ 加载脚本 V4.97-AntiCN (补齐 Claude/Duet 非 443 UDP 域名前置规则，PC/路由器对齐)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1014,6 +1013,9 @@
     // OpenAI / ChatGPT 非 443 UDP(V4.90):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
     // 防止浏览器 ChatGPT 语音 / Realtime 非 443 UDP 被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
     "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,openai.com),(DOMAIN-SUFFIX,chatgpt.com),(GEOSITE,openai)))),ChatGPT",
+    // V4.97: 防止浏览器 / 路由器下 Claude / Claude Duet 远程浏览器 / 语音的非 443 UDP(如 WebRTC TURN)
+    //   被下方通用浏览器 UDP 或路由器 STUN 规则抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
+    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(GEOSITE,anthropic)))),Claude",
 
     // Anthropic 官方接入地址段(V4.71):语音通话直接连 IP,没有域名可认。必须排在下面两条浏览器 UDP 规则之前,否则被带去「自动选择」。
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
