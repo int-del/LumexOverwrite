@@ -439,6 +439,14 @@ function assertOutlookViaClaude(rules) {
     'DOMAIN,substrate.office.com,Claude',
     'DOMAIN,login.live.com,Claude',
     'DOMAIN,login.microsoftonline.com,Claude',
+    'DOMAIN,login.microsoft.com,Claude',
+    'DOMAIN,account.live.com,Claude',
+    'DOMAIN,account.microsoft.com,Claude',
+    'DOMAIN,fpt.live.com,Claude',
+    'DOMAIN,c.live.com,Claude',
+    'DOMAIN,checkout.office.com,Claude',
+    'DOMAIN-SUFFIX,delve.office.com,Claude',
+    'DOMAIN,ecs.office.com,Claude',
   ]) {
     const at = rules.indexOf(rule)
     assert(at >= 0 && at < microsoft, `Lumex_active.js: ${rule} must precede GEOSITE,microsoft`)

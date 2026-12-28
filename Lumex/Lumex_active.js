@@ -1,7 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.92-AntiCN  | 更新日期: 2026-12-27
+// 版本: V4.93-AntiCN  | 更新日期: 2026-12-28
+// V4.93(用户要求):补全 Outlook / 微软账号登录分流遗漏(12-28 日志实锤掉进自动选择/香港,与走 Claude/美国的
+//      login.live.com / outlook.live.com 出口割裂):补 account.live.com、account.microsoft.com、login.microsoft.com、
+//      fpt.live.com、c.live.com、checkout.office.com、delve.office.com、ecs.office.com 走 Claude 组;仍不收整个 live.com。
 // V4.92(用户要求):5 轮实测优化「跳板·台湾」——去掉冗余的 Matcha台湾家宽经台湾 中转，并解除 Matcha·台湾TW 01~04
 //      (实测 65ms/77ms、20% 丢包，比当前跳板·台湾最优 151ms 快一倍以上)与 悦·台湾2(69~87ms)的跳板排除限制，
 //      大幅增强台湾跳板延迟与冗余度(无自环风险，其余 Matcha 跨区中转仍保留)。
@@ -359,7 +362,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.92-AntiCN (放行 Matcha 台湾与悦台湾2 进跳板·台湾，优化跳板延迟与丢包)...");
+  console.log("✅ 加载脚本 V4.93-AntiCN (补全 Outlook/微软账号漏网域名进 Claude 组，避免美港出口割裂)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1472,7 +1475,7 @@
     "DOMAIN,anthropic.gallery.vsassets.io,Claude",
     "DOMAIN,anthropic.gallerycdn.vsassets.io,Claude",
 
-    // Outlook 邮箱 / 微软账号登录(V4.55):借 Claude 组固定台湾出口，免得登录地区来回跳;必须排在 GEOSITE,microsoft 之前。
+    // Outlook 邮箱 / 微软账号登录(V4.55,V4.93 补全):借 Claude 组固定出口，免得登录地区来回跳;必须排在 GEOSITE,microsoft 之前。
     // 不收 live.com 整个后缀(OneDrive 文件走 storage.live.com,大流量别压到家宽上)。Gmail 仍走 GEOSITE,google → Gemini。
     "DOMAIN-SUFFIX,outlook.com,Claude", // 含 smtp-mail / imap-mail
     "DOMAIN-SUFFIX,outlook.office.com,Claude",
@@ -1485,6 +1488,14 @@
     "DOMAIN,substrate.office.com,Claude", // 新版 Outlook(olk.exe)的同步与搜索
     "DOMAIN,login.live.com,Claude",
     "DOMAIN,login.microsoftonline.com,Claude",
+    "DOMAIN,login.microsoft.com,Claude", // V4.93:登录跳转域(12-28 日志 5 次漏入自动选择)
+    "DOMAIN,account.live.com,Claude", // V4.93:微软账号安全/设置页(12-28 日志 11 次漏入自动选择)
+    "DOMAIN,account.microsoft.com,Claude", // V4.93:微软账号管理入口
+    "DOMAIN,fpt.live.com,Claude", // V4.93:登录风控/设备指纹校验(12-28 日志 3 次漏入自动选择)
+    "DOMAIN,c.live.com,Claude", // V4.93:账号会话辅助域(12-28 日志 3 次漏入自动选择)
+    "DOMAIN,checkout.office.com,Claude", // V4.93:Outlook 页内订阅检查(12-28 日志 4 次漏入自动选择)
+    "DOMAIN-SUFFIX,delve.office.com,Claude", // V4.93:Outlook 联系人/头像服务(loki / nam.loki)
+    "DOMAIN,ecs.office.com,Claude", // V4.93:Outlook 前端配置开关下发
 
     // Meta Muse(只对美国开放，走美国出口的 Muse 组;域名取自 muse.ai 前端代码及 12-25~27 实机日志,V4.85 补全)
     "DOMAIN-SUFFIX,muse.ai,Muse", // 含 api.muse.ai / auth.muse.ai

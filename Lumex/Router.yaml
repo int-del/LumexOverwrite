@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.92]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V4.93]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -1257,6 +1257,14 @@ rules:
   - "DOMAIN,substrate.office.com,Claude"
   - "DOMAIN,login.live.com,Claude"
   - "DOMAIN,login.microsoftonline.com,Claude"
+  - "DOMAIN,login.microsoft.com,Claude"
+  - "DOMAIN,account.live.com,Claude"
+  - "DOMAIN,account.microsoft.com,Claude"
+  - "DOMAIN,fpt.live.com,Claude"
+  - "DOMAIN,c.live.com,Claude"
+  - "DOMAIN,checkout.office.com,Claude"
+  - "DOMAIN-SUFFIX,delve.office.com,Claude"
+  - "DOMAIN,ecs.office.com,Claude"
   - "DOMAIN-SUFFIX,muse.ai,Muse"
   - "DOMAIN-SUFFIX,museai.com,Muse"
   - "DOMAIN-SUFFIX,meta.ai,Muse"
