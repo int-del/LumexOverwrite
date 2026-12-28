@@ -1197,11 +1197,19 @@ const IOS_EXPECTED_MEMBERS = {
     assert.deepEqual(group.fields.filter((line) => /^- /.test(line)), ['- 地区一致节点'], `${relative}: 地区一致 must only use its provider`)
     assert(!rules.some((rule) => rule.split(',').map((part) => part.trim()).includes('地区一致')), `${relative}: no rule may point at 地区一致 (global mode only)`)
   }
-  // v1.18:ChatGPT、Claude 一层,台北2 只当备用、由路由器发布时决定放不放(别的一个通过的都没有才有它的 ✓ 副本)。
-  // 组里不能另外收台北2(别组的 ✓ 副本、SS 中转、没标记的),否则有通过的出口时台北2 也在组里。
+  // v1.18:ChatGPT 仍收判据通过的出口与 Matcha/ShardX 中转;
+  // v1.30:Claude 与 PC / 路由器 V4.91 对齐,硬锁仅用四条 ShardX·美国·宾州中转,彻底杜绝美↔台跨国跳 IP。
   const QUALIFIED = {
-    ChatGPT: { keep: ['Matcha·🇹🇼台湾TW 01 ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', '自建·台北2·Reality ✓ChatGPT'], drop: ['自建·台北2·Reality ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Gemini'] },
-    Claude: { keep: ['Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 02 ✓Claude', '自建·台北2·Reality ✓Claude'], drop: ['自建·台北2·Reality ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT'] }
+    ChatGPT: {
+      uses: ['已验证', ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS)],
+      keep: ['Matcha·🇹🇼台湾TW 01 ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', '自建·台北2·Reality ✓ChatGPT', ...matchaRelayNodes],
+      drop: ['自建·台北2·Reality ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Gemini']
+    },
+    Claude: {
+      uses: Object.keys(SHARDX_RELAYS),
+      keep: [],
+      drop: ['Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 02 ✓Claude', '自建·台北2·Reality ✓Claude', '自建·台北2·Reality ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', ...matchaRelayNodes]
+    }
   }
   for (const [name, expected] of Object.entries(QUALIFIED)) {
     const group = groups.find((g) => g.name === name)
@@ -1210,9 +1218,9 @@ const IOS_EXPECTED_MEMBERS = {
     assert.equal(groupField(group, 'empty-fallback'), 'REJECT', `${relative}: ${name} must not fall back to direct`)
     assert(!group.fields.some((line) => /^(url|interval|lazy|exclude-filter|proxies):/.test(line)), `${relative}: ${name} must leave testing to the provider and take no fixed members`)
     const used = group.fields.filter((line) => /^- /.test(line)).map((line) => line.slice(2).trim())
-    assert.deepEqual([...used].sort(), ['已验证', ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS)].sort(), `${relative}: ${name} must use 已验证, Matcha relays and ShardX relays only`)
+    assert.deepEqual([...used].sort(), [...expected.uses].sort(), `${relative}: ${name} uses mismatch`)
     const filter = filterOf(group.fields)
-    for (const node of [...expected.keep, ...matchaRelayNodes, ...shardxRelayNodes[name]]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
+    for (const node of [...expected.keep, ...shardxRelayNodes[name]]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
     for (const node of [...expected.drop, '自建·台北2·Reality', '自建·台北2·SS', '中转·香港-自建·台北2·SS', 'Matcha·🇹🇼台湾TW 01', 'ShardX·美国·宾州', ...relayNodes, ...AI_GROUPS.filter((o) => o !== name).flatMap((o) => shardxRelayNodes[o])]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
     assert(!groups.some((g) => g.name.startsWith(`${name}·`)), `${relative}: ${name} must have no tier groups`)
   }

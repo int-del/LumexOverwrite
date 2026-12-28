@@ -1,6 +1,6 @@
-# Last Updated: 2026-12-28 [Clash v1.29]
-# v1.29: 与电脑/路由器覆写 V4.99 同步补齐 Stripe 支付与 Radar 反欺诈指纹域名(stripe.com / stripe.network /
-#        stripecdn.com)走 Claude 组,避免打开 claude.ai 时 Stripe Radar 落入「自动选择」导致出口跨国割裂。
+# Last Updated: 2026-12-28 [Clash v1.30]
+# v1.30: 手机端 Claude 组与 PC / 路由器对齐,硬锁仅用四条 ShardX·美国·宾州中转(65.86.231.62),
+#        移除「已验证」与四条 Matcha 台湾家宽中转,彻底杜绝手机 5G 与电脑/路由器间美↔台跨国跳 IP。
 #        (历史版本变更见 git log)
 # mihomo 配置,按 Clash(OmniWide)1.0.13 / 内核 v1.19.33-clash.4 的源码调优,Clash Mi 也能导入,但下面标了 OmniWide 的说法不适用于它。
 # 分流基本同 IosStash/Stash.stoverride v3.00,差别:只认纯 IP 连接的嗅探、Apple 17.0.0.0/8 直连、STUN 走代理、隧道接管 IPv6;除 EMBY、Muse 外,各组都多收自建台北两台;自建洛杉矶进除 Claude 外的各组;除 Muse 外,各组都多收悦的台湾家宽;不收新加坡。
@@ -472,21 +472,17 @@ proxy-groups:
     tolerance: 100
     empty-fallback: REJECT
 
-  # 判据:claude.ai 前面 Cloudflare 的 loc=TW,另要家宽、风险分 < 10。
+  # v1.30:与 PC / 路由器 V4.91 对齐,仅用四条 ShardX·美国·宾州中转(固定出口 65.86.231.62),
+  #   不再引用「已验证」与 Matcha 台湾中转,杜绝手机与电脑/路由器之间美↔台跨国跳 IP。
   - name: Claude
     type: url-test
     icon: https://www.google.com/s2/favicons?domain=claude.ai&sz=128
     use:
-      - 已验证
-      - Matcha台湾经香港
-      - Matcha台湾经台湾
-      - Matcha台湾经日本
-      - Matcha台湾经韩国
       - ShardX美国经香港
       - ShardX美国经台湾
       - ShardX美国经日本
       - ShardX美国经韩国
-    filter: "✓Claude$"
+    filter: "^中转·(香港|台湾|日本|韩国)-ShardX·美国·宾州 ✓Claude$"
     tolerance: 100
     empty-fallback: REJECT
 
