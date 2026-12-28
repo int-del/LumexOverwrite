@@ -1,10 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V4.99-AntiCN  | 更新日期: 2026-12-28
-// V4.99(用户要求):按 12-28 实机日志补齐 Stripe 支付与 Radar 反欺诈指纹域名(stripe.com / stripe.network /
-//      stripecdn.com)走 Claude 组(PC / 手机 / 路由器三端同步)，防止打开 claude.ai 时 js.stripe.com /
-//      m.stripe.com / m.stripe.network 落入「自动选择」导致主站美国家宽与 Stripe Radar 出口跨国割裂。
+// 版本: V5.00-AntiCN  | 更新日期: 2026-12-28
+// V5.00(用户要求):在 V4.99 Stripe 规则基础上再补齐 Stripe Link(link.com)、注册验证挑战(arkoselabs.com /
+//      funcaptcha.com)与注册漏斗埋点(segment.io / segment.com)走 Claude 组(PC / 手机 / 路由器三端同步)，
+//      杜绝新号注册与绑卡订阅时辅助域名落入「自动选择」香港出口造成跨国割裂。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -18,7 +18,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V4.99-AntiCN (补齐 Stripe 支付与 Radar 反欺诈指纹走 Claude 组，三端同步)...");
+  console.log("✅ 加载脚本 V5.00-AntiCN (补齐 Stripe Link / 验证挑战 / 注册埋点走 Claude 组，三端同步)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -1138,6 +1138,12 @@
     "DOMAIN-SUFFIX,stripe.com,Claude",
     "DOMAIN-SUFFIX,stripe.network,Claude",
     "DOMAIN-SUFFIX,stripecdn.com,Claude",
+    // Fix(V5.00): Stripe Link 结账组件、注册人机验证挑战与注册漏斗埋点同走 Claude 组，避免落入「自动选择」香港出口
+    "DOMAIN-SUFFIX,link.com,Claude",
+    "DOMAIN-SUFFIX,arkoselabs.com,Claude",
+    "DOMAIN-SUFFIX,funcaptcha.com,Claude",
+    "DOMAIN-SUFFIX,segment.io,Claude",
+    "DOMAIN-SUFFIX,segment.com,Claude",
     // Fix(V4.70): Claude 附属域名与 claude.ai 同一出口,原来都落到「自动选择」
     "DOMAIN-SUFFIX,claudeusercontent.com,Claude", // Artifacts 与用户文件;bridge. 是浏览器扩展 / Office 插件的长连接
     "DOMAIN-SUFFIX,claudemcpcontent.com,Claude", // 连接器的交互小组件,子域名是随机生成的

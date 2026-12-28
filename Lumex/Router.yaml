@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V4.99]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V5.00]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -1242,6 +1242,11 @@ rules:
   - "DOMAIN-SUFFIX,stripe.com,Claude"
   - "DOMAIN-SUFFIX,stripe.network,Claude"
   - "DOMAIN-SUFFIX,stripecdn.com,Claude"
+  - "DOMAIN-SUFFIX,link.com,Claude"
+  - "DOMAIN-SUFFIX,arkoselabs.com,Claude"
+  - "DOMAIN-SUFFIX,funcaptcha.com,Claude"
+  - "DOMAIN-SUFFIX,segment.io,Claude"
+  - "DOMAIN-SUFFIX,segment.com,Claude"
   - "DOMAIN-SUFFIX,claudeusercontent.com,Claude"
   - "DOMAIN-SUFFIX,claudemcpcontent.com,Claude"
   - "DOMAIN-SUFFIX,claudemcpclient.com,Claude"
