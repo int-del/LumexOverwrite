@@ -12,6 +12,7 @@ const files = [
   'FlLumex_Override.js',
   'Lumex/Lumex.js',
   'Lumex/Lumex_active.js',
+  'Lumex/Router.yaml',
   'Stash_Override.js',
   'Stash.stoverride',
   'IosStash/Stash.stoverride',

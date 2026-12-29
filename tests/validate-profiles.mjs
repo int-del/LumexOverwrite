@@ -30,7 +30,7 @@ function ipRulesWithoutNoResolve(rules) {
   })
 }
 
-function assertDnsLeakGuards(label, dns) {
+function assertDnsLeakGuards(label, dns, { requireIpDoh = false } = {}) {
   const list = (value) => (Array.isArray(value) ? value : [value]).map(String)
   assert(dns && typeof dns === 'object', `${label}: dns required`)
   assert(!dns.fallback?.length, `${label}: dns.fallback must stay removed (main nameserver is queried first)`)
@@ -43,6 +43,13 @@ function assertDnsLeakGuards(label, dns) {
       !(servers.some((s) => FOREIGN_DNS.test(s)) && servers.some((s) => DOMESTIC_DNS.test(s))),
       `${label}: nameserver-policy ${key} mixes foreign and domestic DoH (queried concurrently)`
     )
+    if (requireIpDoh) {
+      for (const s of servers) {
+        if (s.startsWith('https://')) {
+          assert(/^https:\/\/\d+\.\d+\.\d+\.\d+\//.test(s), `${label}: nameserver-policy ${key} must use IP-based DoH (no hostname bootstrap): ${s}`)
+        }
+      }
+    }
   }
   for (const server of list(dns['proxy-server-nameserver'] ?? [])) {
     assert(/^(https|tls|quic):\/\//.test(server), `${label}: proxy-server-nameserver must be encrypted: ${server}`)
@@ -344,7 +351,7 @@ function assertOracleDomesticDns(dns) {
   assert(at < policy.indexOf('geosite:cn'), 'Lumex_active.js: +.oracle.com DNS must precede geosite:cn (first match wins)')
   assert(at > policy.indexOf('geosite:category-ads-all'), 'Lumex_active.js: ad rcode entry must stay ahead of +.oracle.com')
   const servers = (Array.isArray(table['+.oracle.com']) ? table['+.oracle.com'] : [table['+.oracle.com']]).map(String)
-  assert(servers.some((s) => /doh\.pub/.test(s)) && servers.some((s) => /alidns/.test(s)), 'Lumex_active.js: +.oracle.com must ask both doh.pub and alidns')
+  assert(servers.some((s) => /1\.12\.12\.12/.test(s)) && servers.some((s) => /223\.5\.5\.5/.test(s)), 'Lumex_active.js: +.oracle.com must ask both Tencent IP-DoH (1.12.12.12) and Ali IP-DoH (223.5.5.5)')
   assert(servers.every((s) => DOMESTIC_DNS.test(s)), 'Lumex_active.js: +.oracle.com must resolve via domestic DoH only')
 }
 
@@ -559,11 +566,9 @@ function assertAppleStoreRouting(relative, rules, { appleFallbackRule, afterDire
     assert(idx >= 0, `${relative}: ${rule} required`)
     return idx
   })
-  // V5.04(P0-03):Sign in with Apple OAuth 认证域必须排在 DOMAIN-SUFFIX,apple.com,DIRECT 之前走 Claude(美区)
-  const appleDirectIdx = rules.indexOf('DOMAIN-SUFFIX,apple.com,DIRECT')
+  // V5.05:appleid.apple.com / idmsa.apple.com 为 iCloud/App Store 主认证域，禁止拆走代理以免国区 Apple ID 跨洲分裂
   for (const authHost of ['appleid.apple.com', 'idmsa.apple.com', 'appleid.cdn-apple.com']) {
-    const idx = rules.indexOf(`DOMAIN,${authHost},Claude`)
-    assert(idx >= 0 && idx < appleDirectIdx, `${relative}: DOMAIN,${authHost},Claude must precede DOMAIN-SUFFIX,apple.com,DIRECT`)
+    assert(!rules.some((rule) => rule.includes(authHost)), `${relative}: ${authHost} must stay clean DIRECT via apple.com (V5.05 revert)`)
   }
   const lastDirect = Math.max(...directIndices)
   const afterDirect = rules.indexOf(afterDirectRule)
@@ -866,10 +871,29 @@ for (const relative of scripts) {
     }
     const bingIdx = output.rules.indexOf('DOMAIN-SUFFIX,bing.com,自动选择')
     const ghIdx = output.rules.indexOf('GEOSITE,github,自动选择')
-    for (const procToken of ['PROCESS-NAME,claude.exe', 'PROCESS-NAME,codex.exe', 'PROCESS-NAME,agy.exe', 'PROCESS-NAME,Muse.Root.exe']) {
+    const scholarGoogleIdx = output.rules.indexOf('DOMAIN-SUFFIX,scholar.google.com,Gemini')
+    assert(scholarGoogleIdx >= 0, 'Lumex_active.js: scholar.google.com must route to Gemini before protected-process scholar rules')
+    for (const procToken of ['PROCESS-NAME,claude.exe', 'PROCESS-NAME,codex.exe', 'PROCESS-NAME,agy.exe', 'PROCESS-NAME,language_server_windows_x64.exe', 'PROCESS-NAME,Muse.Root.exe']) {
       const guardIdx = output.rules.findIndex((r) => r.startsWith('AND,') && r.includes(procToken) && r.includes('GEOSITE,github'))
       assert(guardIdx >= 0 && guardIdx < bingIdx && guardIdx < ghIdx, `Lumex_active.js: ${procToken} GitHub/Bing/Scholar rule must precede bing.com and github 自动选择`)
+      assert(scholarGoogleIdx < guardIdx, `Lumex_active.js: scholar.google.com must precede ${procToken} category-scholar-!cn rule to prevent ErrPolicyReject`)
     }
+    for (const vsasset of ['DOMAIN,anthropic.gallery.vsassets.io,Claude', 'DOMAIN,anthropic.gallerycdn.vsassets.io,Claude']) {
+      assert(output.rules.includes(vsasset) && output['protected-rules'].includes(vsasset), `Lumex_active.js: ${vsasset} must appear in both rules and protected-rules`)
+    }
+    assert(output.rules.includes('AND,((DOMAIN-SUFFIX,webpubsub.azure.com),(DOMAIN-KEYWORD,chatgpt-async-webps)),ChatGPT'), 'Lumex_active.js: ChatGPT webpubsub async WS rule required')
+    for (const lk of ['chatgpt.livekit.cloud', 'host.livekit.cloud', 'turn.livekit.cloud']) {
+      assert(output.rules.includes(`DOMAIN-SUFFIX,${lk},ChatGPT`) && output['protected-rules'].includes(`DOMAIN-SUFFIX,${lk},ChatGPT`), `Lumex_active.js: ${lk} must be protected in ChatGPT`)
+    }
+    assert(output.dns['fake-ip-filter'].includes('+.lan') && output.dns['fake-ip-filter'].includes('+.local'), 'Lumex_active.js: fake-ip-filter must use +.lan / +.local')
+    assert(output.sniffer['skip-domain'].includes('+.lan') && output.sniffer['skip-domain'].includes('+.local'), 'Lumex_active.js: sniffer skip-domain must use +.lan / +.local')
+    const policyKeys = Object.keys(output.dns['nameserver-policy'])
+    const googleCnKeyIdx = policyKeys.findIndex((k) => k.includes('googleapis.cn') && k.includes('gstatic.cn'))
+    assert(googleCnKeyIdx >= 0 && googleCnKeyIdx < policyKeys.indexOf('geosite:cn'), 'Lumex_active.js: googleapis.cn/gstatic.cn DNS policy must precede geosite:cn')
+    for (const procRule of ['PROCESS-NAME,Weixin.exe,DIRECT', 'PROCESS-NAME,git-remote-https.exe,自动选择', 'PROCESS-NAME,language_server_windows_x64.exe,Gemini']) {
+      assert(output.rules.includes(procRule), `Lumex_active.js: ${procRule} required`)
+    }
+    assert(output['protected-rules'].includes('PROCESS-NAME,language_server_windows_x64.exe,Gemini'), 'Lumex_active.js: language_server_windows_x64.exe must be in protected-rules')
     for (const domain of ['x.ai', 'x.com', 'twitter.com', 'twimg.com', 'cardinalcommerce.com', 'paypal.com', 'braintree-api.com', 'auth0.com', 'okta.com', 'workos.com', 'clerk.com', 'featuregates.org', 'launchdarkly.com']) {
       assert(output.rules.includes(`DOMAIN-SUFFIX,${domain},Claude`), `Lumex_active.js: ${domain} must route to Claude`)
     }
@@ -888,7 +912,7 @@ for (const relative of scripts) {
   }
   if (LEAK_GUARDED.has(relative)) {
     assert.deepEqual(ipRulesWithoutNoResolve(output.rules), [], `${relative}: IP rules must carry no-resolve`)
-    assertDnsLeakGuards(relative, output.dns)
+    assertDnsLeakGuards(relative, output.dns, { requireIpDoh: relative === 'Lumex/Lumex_active.js' })
   }
   console.log(`[profile-test] ${relative}: OK (${output['proxy-groups'].length} groups)`)
 }
@@ -1164,7 +1188,7 @@ const IOS_EXPECTED_MEMBERS = {
   assert(/^dns:\n(?: .*\n)*? {2}ipv6: false/m.test(body), `${relative}: dns.ipv6 must stay off`)
   assert(/^ {2}respect-rules: true/m.test(body), `${relative}: dns.respect-rules must be enabled (v1.32)`)
   assert(/^ {2}direct-nameserver:/m.test(body), `${relative}: dns.direct-nameserver required (v1.32)`)
-  assert(/^ {4}"\*\.lan,\+\.local,\+\.home\.arpa": system$/m.test(body), `${relative}: .lan/.local/.home.arpa must resolve via system`)
+  assert(/^ {4}"\+\.lan,\+\.local,\+\.home\.arpa": system$/m.test(body), `${relative}: .lan/.local/.home.arpa must resolve via system`)
   assertClaudeByAddressAndUdpBackstop(relative, rules, { requireDomainUdp: true, udpDomainTag: 'RULE-SET,anthropic' })
   assertAdsBypassBeforeBlock(relative, rules, 'RULE-SET,ads,REJECT')
   assertAmazonAndAwsWafProxy(relative, rules, 'RULE-SET,ads,REJECT', 'MATCH,自动选择')
@@ -1174,6 +1198,14 @@ const IOS_EXPECTED_MEMBERS = {
   assert(!groupNames.has('YouTube'), `${relative}: YouTube group merged into Gemini (v1.32)`)
   const youtube = rules.indexOf('RULE-SET,youtube,Gemini')
   assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must target Gemini and come before google`)
+  const aiChatIdx = rules.indexOf('RULE-SET,ai-chat,Gemini')
+  for (const copilot of ['DOMAIN-SUFFIX,githubcopilot.com,自动选择', 'DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,自动选择', 'DOMAIN-SUFFIX,copilot.microsoft.com,自动选择']) {
+    const idx = rules.indexOf(copilot)
+    assert(idx >= 0 && idx < aiChatIdx, `${relative}: ${copilot} must precede RULE-SET,ai-chat,Gemini`)
+  }
+  assert(rules.includes('AND,((DOMAIN-SUFFIX,webpubsub.azure.com),(DOMAIN-KEYWORD,chatgpt-async-webps)),ChatGPT'), `${relative}: ChatGPT webpubsub async WS rule required`)
+  assert(rules.includes('DOMAIN,ohttp-relay-safebrowsing-chrome.google.fastly-edge.com,Gemini'), `${relative}: Chrome ohttp-relay rule required`)
+  assert(!/https:\/\/(dns\.alidns\.com|doh\.pub)/.test(body), `${relative}: must use IP-based DoH (no hostname DoH)`)
   assert(rules.includes('RULE-SET,alibaba,国内') && rules.includes('RULE-SET,jd,国内'), `${relative}: alibaba and jd rule-sets required`)
   for (const host of ['"+.boundaryai.cn": 192.168.1.200', 'gms.boundaryai.cn: 120.79.148.9', 'software.boundaryai.cn: 192.168.1.67']) {
     assert(body.includes(host), `${relative}: hosts must include ${host}`)
@@ -1401,7 +1433,7 @@ function assertPrivateRelays(profile) {
     assert(!/PROCESS-|IN-NAME|EMBY/.test(rule), `${relative}: PC-only rule leaked: ${rule}`)
   }
   assert.deepEqual(ipRulesWithoutNoResolve(router.rules), [], `${relative}: IP rules must be no-resolve`)
-  assertDnsLeakGuards(relative, router.dns)
+  assertDnsLeakGuards(relative, router.dns, { requireIpDoh: true })
   assertAppleStoreRouting(relative, router.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'GEOSITE,microsoft,自动选择', dns: router.dns })
   assertClaudeByAddressAndUdpBackstop(relative, router.rules, { requireDomainUdp: true })
   assert(!('listen' in router.dns), `${relative}: the DNS listen address belongs to the router`)

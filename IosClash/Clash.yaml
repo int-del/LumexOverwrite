@@ -1,9 +1,7 @@
-# Last Updated: 2026-12-29 [Clash v1.33]
-# v1.33(二轮紧急止血同步):
-#   1. 阻断 DoT/DoQ(DST-PORT,853)与非国内 QUIC UDP/8443；Sign in with Apple(appleid/idmsa) 走 Claude + 海外 DoH；
-#   2. 广告前补放行 browser-intake-datadoghq.com / graph.instagram.com / graph-fallback.instagram.com；
-#   3. direct-nameserver 切 IP-DoH，收窄 fake-ip-filter 的 time.* 防止外网 NTP 泄 AliDNS，STUN 补 5349 并前置国内 NTP 白名单；
-#   4. 补齐 t.co / braintree-api.com / anysphere.* 与 X 语音 UDP；跳板·韩国补入微斯备用入口消除单机场单点故障。
+# Last Updated: 2026-12-29 [Clash v1.34]
+# v1.34(对齐 PC/路由器 V5.05):
+#   1. 三端 nameserver-policy 全部改用 IP-DoH(223.5.5.5 / 1.12.12.12)，撤回 Apple 认证域拆分保持干净全直连；
+#   2. 补齐 ChatGPT webpubsub 异步 WS / LiveKit、Google safebrowsing 中继与 +.lan，Copilot 前置归自动选择避免被 ai-chat 劈去 Gemini。
 #        (历史版本变更见 git log)
 # mihomo 配置,按 Clash(OmniWide)1.0.13 / 内核 v1.19.33-clash.4 的源码调优,Clash Mi 也能导入,但下面标了 OmniWide 的说法不适用于它。
 # ⚠️ 本仓库公开,下方订阅地址是占位符(6 处,六个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
@@ -65,8 +63,8 @@ dns:
     - https://223.5.5.5/dns-query
     - https://223.6.6.6/dns-query
   nameserver-policy:
-    "*.lan,+.local,+.home.arpa": system
-    "gia.jd.com": https://dns.alidns.com/dns-query
+    "+.lan,+.local,+.home.arpa": system
+    "gia.jd.com": https://223.5.5.5/dns-query
     "+.segment.io,+.segment.com":
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
@@ -76,13 +74,13 @@ dns:
     "graph.instagram.com,graph-fallback.instagram.com":
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
-    "appleid.apple.com,idmsa.apple.com,appleid.cdn-apple.com,auth.gfx.ms":
+    "auth.gfx.ms":
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
-    "+.bambulab.cn,+.bambulab.com,+.bambulab.co,+.bilibili.com,+.qq.com": https://doh.pub/dns-query
-    "+.taobao.com,+.aliyun.com,+.apple.com,+.icloud.com,+.icloud-content.com,+.mzstatic.com,+.ntp.org,ntp.aliyun.com,ntp.tencent.com,cn.pool.ntp.org,ntp.ntsc.ac.cn,time.*.edu.cn,time.apple.com,time.*.apple.com,time1.cloud.tencent.com": https://dns.alidns.com/dns-query
+    "+.bambulab.cn,+.bambulab.com,+.bambulab.co,+.bilibili.com,+.qq.com": https://1.12.12.12/dns-query
+    "+.taobao.com,+.aliyun.com,+.apple.com,+.icloud.com,+.icloud-content.com,+.mzstatic.com,+.ntp.org,ntp.aliyun.com,ntp.tencent.com,cn.pool.ntp.org,ntp.ntsc.ac.cn,time.*.edu.cn,time.apple.com,time.*.apple.com,time1.cloud.tencent.com": https://223.5.5.5/dns-query
   fake-ip-filter:
-    - "*.lan"
+    - "+.lan"
     - "+.local"
     - "+.home.arpa"
     - "+.alidns.com"
@@ -470,10 +468,6 @@ rules:
   - DOMAIN-SUFFIX,boundaryai.cn,DIRECT
 
   # === 苹果全直连(v1.28 与电脑/路由器 V4.96 同步):App Store 下载/更新/登录、Apple Store 官网、iCloud、CDN ===
-  # v1.33(P0-03):Sign in with Apple OAuth 认证域前置走 Claude(美区)，避免 AI 站“通过 Apple 登录”泄露中国家宽 IP。
-  - DOMAIN,appleid.apple.com,Claude
-  - DOMAIN,idmsa.apple.com,Claude
-  - DOMAIN,appleid.cdn-apple.com,Claude
   - DOMAIN-SUFFIX,apple.com,DIRECT
   - DOMAIN-SUFFIX,icloud.com,DIRECT
   - DOMAIN-SUFFIX,mzstatic.com,DIRECT
@@ -561,6 +555,10 @@ rules:
   - DOMAIN-SUFFIX,oaistatic.com,ChatGPT
   - DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT
   - DOMAIN-SUFFIX,sora.com,ChatGPT
+  - AND,((DOMAIN-SUFFIX,webpubsub.azure.com),(DOMAIN-KEYWORD,chatgpt-async-webps)),ChatGPT
+  - DOMAIN-SUFFIX,chatgpt.livekit.cloud,ChatGPT
+  - DOMAIN-SUFFIX,host.livekit.cloud,ChatGPT
+  - DOMAIN-SUFFIX,turn.livekit.cloud,ChatGPT
   - DOMAIN-SUFFIX,cursor.com,ChatGPT
   - DOMAIN-SUFFIX,withcursor.com,ChatGPT
   - DOMAIN-SUFFIX,cursor.sh,ChatGPT
@@ -706,11 +704,16 @@ rules:
 
   # === Google / YouTube(v1.32:YouTube 合并回 Gemini，与 PC/路由器保持同账号同一出口) ===
   - RULE-SET,youtube,Gemini
+  - DOMAIN,ohttp-relay-safebrowsing-chrome.google.fastly-edge.com,Gemini
   - DOMAIN-SUFFIX,googleapis.cn,Gemini
   - DOMAIN-SUFFIX,gstatic.cn,Gemini # v1.23:防止 Google 中国静态资源落入 cn-site
   - DOMAIN-SUFFIX,deepmind.com,Gemini
   - DOMAIN-SUFFIX,deepmind.google,Gemini
   - RULE-SET,google,Gemini
+  # v1.34:Copilot 与 GitHub/Bing 对齐走自动选择，排在 ai-chat(Gemini) 之前防止被劈去美区
+  - DOMAIN-SUFFIX,githubcopilot.com,自动选择
+  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,自动选择
+  - DOMAIN-SUFFIX,copilot.microsoft.com,自动选择
   - RULE-SET,ai-chat,Gemini
   - RULE-SET,tiktok,Gemini
 
