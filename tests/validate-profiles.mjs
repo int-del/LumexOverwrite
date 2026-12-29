@@ -374,7 +374,10 @@ function assertAdsBypassBeforeBlock(relative, rules, adsRule, dns) {
     'DOMAIN-SUFFIX,segment.io,Claude',
     'DOMAIN-SUFFIX,segment.com,Claude',
     'DOMAIN,o33249.ingest.us.sentry.io,ChatGPT',
-    'DOMAIN,o33249.ingest.sentry.io,ChatGPT'
+    'DOMAIN,o33249.ingest.sentry.io,ChatGPT',
+    'DOMAIN,browser-intake-datadoghq.com,ChatGPT',
+    'DOMAIN,graph.instagram.com,Muse',
+    'DOMAIN,graph-fallback.instagram.com,Muse'
   ]) {
     const at = rules.indexOf(rule)
     assert(at >= 0 && at < ads, `${relative}: ${rule} must precede ${adsRule} to avoid category-ads-all shadowing`)
@@ -384,7 +387,11 @@ function assertAdsBypassBeforeBlock(relative, rules, adsRule, dns) {
     const keys = Object.keys(table)
     const adIdx = keys.indexOf('geosite:category-ads-all')
     if (adIdx >= 0) {
-      for (const key of ['+.segment.io,+.segment.com', 'o33249.ingest.us.sentry.io,o33249.ingest.sentry.io']) {
+      for (const key of [
+        '+.segment.io,+.segment.com',
+        'o33249.ingest.us.sentry.io,o33249.ingest.sentry.io,browser-intake-datadoghq.com',
+        'graph.instagram.com,graph-fallback.instagram.com'
+      ]) {
         const at = keys.indexOf(key)
         assert(at >= 0 && at < adIdx, `${relative}: DNS policy ${key} must precede geosite:category-ads-all`)
         const servers = [].concat(table[key]).map(String)
@@ -393,7 +400,7 @@ function assertAdsBypassBeforeBlock(relative, rules, adsRule, dns) {
     }
     const cnIdx = keys.indexOf('geosite:cn')
     if (cnIdx >= 0) {
-      for (const key of ['+.bambulab.cn', '+.bambulab.com', '+.bilibili.com', '+.qq.com']) {
+      for (const key of ['auth.gfx.ms', '+.bambulab.cn', '+.bambulab.com', '+.bambulab.co', '+.bilibili.com', '+.qq.com']) {
         const at = keys.indexOf(key)
         assert(at >= 0 && at < cnIdx, `${relative}: DNS policy ${key} must precede geosite:cn (first match wins)`)
       }
@@ -552,6 +559,12 @@ function assertAppleStoreRouting(relative, rules, { appleFallbackRule, afterDire
     assert(idx >= 0, `${relative}: ${rule} required`)
     return idx
   })
+  // V5.04(P0-03):Sign in with Apple OAuth 认证域必须排在 DOMAIN-SUFFIX,apple.com,DIRECT 之前走 Claude(美区)
+  const appleDirectIdx = rules.indexOf('DOMAIN-SUFFIX,apple.com,DIRECT')
+  for (const authHost of ['appleid.apple.com', 'idmsa.apple.com', 'appleid.cdn-apple.com']) {
+    const idx = rules.indexOf(`DOMAIN,${authHost},Claude`)
+    assert(idx >= 0 && idx < appleDirectIdx, `${relative}: DOMAIN,${authHost},Claude must precede DOMAIN-SUFFIX,apple.com,DIRECT`)
+  }
   const lastDirect = Math.max(...directIndices)
   const afterDirect = rules.indexOf(afterDirectRule)
   assert(afterDirect >= 0 && lastDirect < afterDirect, `${relative}: Apple DIRECT rules must precede ${afterDirectRule}`)
@@ -817,31 +830,51 @@ for (const relative of scripts) {
     assertOutlookViaClaude(relative, output.rules, 'GEOSITE,microsoft,自动选择')
     assertAppleStoreRouting(relative, output.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'PROCESS-NAME,Code.exe,自动选择', dns: output.dns })
     assertClaudeByAddressAndUdpBackstop(relative, output.rules, { requireDomainUdp: true })
-    // V5.02(RFC-041):顶层 ipv6: false、Steam/Epic CDN 先于进程规则、闲置代理集 lazy: true、protected-rules 覆盖四大 AI 组
+    // V5.02/V5.04:顶层 ipv6: false、Steam/Epic 下载 CDN 先于进程规则、DoT/DoQ 853 拦截、闲置代理集 lazy: true、protected-rules 排序与一致校验
     assert.equal(output.ipv6, false, 'Lumex_active.js: top-level ipv6 must be explicitly false (RFC-041 P1-06)')
+    assert(output.rules.includes('DST-PORT,853,REJECT'), 'Lumex_active.js: DST-PORT,853,REJECT required to block DoT/DoQ bypass (V5.04 P0-06)')
+    assert(output.rules.includes('AND,((NETWORK,UDP),(DST-PORT,8443)),REJECT'), 'Lumex_active.js: UDP/8443 QUIC REJECT required (V5.04)')
+    assert(output.dns['fake-ip-filter'].includes('+.alidns.com') && output.dns['fake-ip-filter'].includes('doh.pub'), 'Lumex_active.js: fake-ip-filter must exempt alidns/doh.pub to prevent dual-core FakeIP loop')
+    assert(!output.dns['fake-ip-filter'].includes('time.*.com') && !output.dns['fake-ip-filter'].includes('time.*.gov'), 'Lumex_active.js: fake-ip-filter must not wildcard time.*.com / time.*.gov')
+    assert(output.dns['direct-nameserver'].every((s) => /^https:\/\/\d+\.\d+\.\d+\.\d+\//.test(s)), 'Lumex_active.js: direct-nameserver must use IP-based DoH to avoid UDP/53 bootstrap loop')
     const steamProc = output.rules.indexOf('PROCESS-NAME,Steam.exe,自动选择')
-    for (const cdn of ['steamserver.net', 'steamcontent.com', 'steamstatic.com', 'epicgames.com']) {
-      const idx = output.rules.indexOf(`DOMAIN-SUFFIX,${cdn},DIRECT`)
-      assert(idx >= 0 && idx < steamProc, `Lumex_active.js: ${cdn} DIRECT must precede Steam.exe`)
+    for (const cdn of ['DOMAIN-SUFFIX,steamserver.net,DIRECT', 'DOMAIN-SUFFIX,steamcontent.com,DIRECT', 'DOMAIN-SUFFIX,steamstatic.com,DIRECT', 'DOMAIN,fastly-download.epicgames.com,DIRECT']) {
+      const idx = output.rules.indexOf(cdn)
+      assert(idx >= 0 && idx < steamProc, `Lumex_active.js: ${cdn} must precede Steam.exe`)
     }
+    assert(!output.rules.includes('DOMAIN-SUFFIX,epicgames.com,DIRECT'), 'Lumex_active.js: broad DOMAIN-SUFFIX,epicgames.com,DIRECT must be narrowed to download CDNs (V5.04 P1-3)')
     for (const unused of Object.keys(output['proxy-providers']).filter((n) => n.startsWith('多宝台湾住宅') || n.startsWith('厚道台湾家宽'))) {
       assert.equal(output['proxy-providers'][unused]['health-check']?.lazy, true, `Lumex_active.js: unused provider ${unused} must set health-check.lazy: true`)
     }
     const autoGroup = output['proxy-groups'].find((g) => g.name === '自动选择')
     assert(new RegExp(autoGroup['exclude-filter'], 'u').test('toconect·🇭🇰 香港（gomami）2 x2.5'), 'Lumex_active.js: 自动选择 must temporarily exclude toconect')
-    assert(Array.isArray(output['protected-rules']) && output['protected-rules'].length >= 50, 'Lumex_active.js: protected-rules must cover all four AI groups')
+    assert(Array.isArray(output['protected-rules']) && output['protected-rules'].length >= 100, 'Lumex_active.js: protected-rules must cover all four AI groups and shared domains')
     const groupSet = new Set(names)
     for (const target of ['Claude', 'ChatGPT', 'Gemini', 'Muse']) {
       assert(output['protected-rules'].some((r) => r.endsWith(`,${target}`)), `Lumex_active.js: protected-rules must protect ${target}`)
     }
+    // V5.04(P0-01):所有 PROCESS-NAME 保护规则必须排在所有域名/IP 规则之后，且受保护进程对 GitHub/Bing/学术的规则必须排在自动选择规则之前
+    let seenProtectedProcess = false
     for (const r of output['protected-rules']) {
       const target = r.split(',').filter((p) => p !== 'no-resolve').at(-1)
       assert(groupSet.has(target), `Lumex_active.js: protected-rules target not defined: ${r}`)
+      if (r.startsWith('PROCESS-NAME,')) {
+        seenProtectedProcess = true
+      } else {
+        assert(!seenProtectedProcess, `Lumex_active.js: protected-rules domain/IP rule must precede all PROCESS-NAME rules: ${r}`)
+      }
     }
-    for (const domain of ['x.ai', 'x.com', 'twitter.com', 'twimg.com', 'cardinalcommerce.com', 'paypal.com', 'auth0.com', 'okta.com', 'workos.com', 'clerk.com', 'featuregates.org', 'launchdarkly.com']) {
+    const bingIdx = output.rules.indexOf('DOMAIN-SUFFIX,bing.com,自动选择')
+    const ghIdx = output.rules.indexOf('GEOSITE,github,自动选择')
+    for (const procToken of ['PROCESS-NAME,claude.exe', 'PROCESS-NAME,codex.exe', 'PROCESS-NAME,agy.exe', 'PROCESS-NAME,Muse.Root.exe']) {
+      const guardIdx = output.rules.findIndex((r) => r.startsWith('AND,') && r.includes(procToken) && r.includes('GEOSITE,github'))
+      assert(guardIdx >= 0 && guardIdx < bingIdx && guardIdx < ghIdx, `Lumex_active.js: ${procToken} GitHub/Bing/Scholar rule must precede bing.com and github 自动选择`)
+    }
+    for (const domain of ['x.ai', 'x.com', 'twitter.com', 'twimg.com', 'cardinalcommerce.com', 'paypal.com', 'braintree-api.com', 'auth0.com', 'okta.com', 'workos.com', 'clerk.com', 'featuregates.org', 'launchdarkly.com']) {
       assert(output.rules.includes(`DOMAIN-SUFFIX,${domain},Claude`), `Lumex_active.js: ${domain} must route to Claude`)
     }
-    for (const domain of ['cursorapi.com', 'cursor-cdn.com']) {
+    assert(output.rules.includes('DOMAIN,t.co,Claude'), 'Lumex_active.js: t.co must route to Claude')
+    for (const domain of ['cursorapi.com', 'cursor-cdn.com', 'anysphere.co', 'anysphere.inc']) {
       assert(output.rules.includes(`DOMAIN-SUFFIX,${domain},ChatGPT`), `Lumex_active.js: ${domain} must route to ChatGPT`)
     }
     assert(!output['proxy-groups'].some(({ name }) => /Copilot/.test(name)), 'Lumex_active.js: Copilot groups were merged into 自动选择 (V4.75)')
@@ -1117,12 +1150,15 @@ const IOS_EXPECTED_MEMBERS = {
   }
   assert(rules.at(-1).startsWith('MATCH,'), `${relative}: last rule must be MATCH`)
   // 网页不需要权限就能让 WebRTC 打 STUN：这些端口不能直连，国内 STUN 也一样，所以要排在国内规则前面;节点不支持 UDP 时内核跳过代理规则，靠下一条拒绝
-  const stunPorts = 'DST-PORT,123/3478-3497/19302-19309'
+  assert(rules.includes('DST-PORT,853,REJECT'), `${relative}: DST-PORT,853,REJECT required to block DoT/DoQ bypass`)
+  const stunPorts = 'DST-PORT,123/3478-3497/5349/19302-19309'
   const stun = rules.indexOf(`AND,((NETWORK,UDP),(${stunPorts})),自动选择`)
   assert(stun >= 0, `${relative}: STUN ports must go through a proxy`)
   assert.equal(rules[stun + 1], `AND,((NETWORK,UDP),(${stunPorts})),REJECT`, `${relative}: STUN must be rejected when the proxy has no UDP`)
   assert(stun < rules.findIndex((rule) => rule.startsWith('RULE-SET,cn-site,')), `${relative}: STUN rule must come before the domestic rules`)
-  assert(!rules.some((rule) => /DST-PORT,[^)]*\b(123|3478|19302)\b/.test(rule) && rule.endsWith(',DIRECT')), `${relative}: STUN ports must not go direct`)
+  const domesticNtp = rules.findIndex((rule) => rule.includes('ntp.aliyun.com') && rule.endsWith(',DIRECT'))
+  assert(domesticNtp >= 0 && domesticNtp < stun, `${relative}: explicit domestic NTP allowlist must precede UDP/123 STUN`)
+  assert(!rules.some((rule) => rule === 'DST-PORT,123,DIRECT' || (/DST-PORT,[^)]*\b(3478|5349|19302)\b/.test(rule) && rule.endsWith(',DIRECT'))), `${relative}: blanket STUN ports must not go direct`)
   // ipv6: false 时内核清掉隧道的 IPv6 地址，隧道不接管 IPv6;App 只拿 IPv4 解析结果靠 dns.ipv6
   assert(/^ipv6: true/m.test(body), `${relative}: the tunnel must take over IPv6`)
   assert(/^dns:\n(?: .*\n)*? {2}ipv6: false/m.test(body), `${relative}: dns.ipv6 must stay off`)
@@ -1183,7 +1219,7 @@ const IOS_EXPECTED_MEMBERS = {
     '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1', 'Matcha·🇭🇰香港HK 01'], out: ['一分·🇭🇰香港HKBN', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'] },
     '跳板·台湾': { in: ['微斯·🇨🇳TW-01 · 备用入口', '微斯·🇨🇳TW-02[Residential] · 备用入口', '悦·🇹🇼台湾2'], out: ['一分·🇹🇼台湾', '悦·🇹🇼台湾家宽2💎', '微斯·🇭🇰HK-01 · 备用入口', 'Matcha·🇹🇼台湾TW 01', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2'] },
     '跳板·日本': { in: ['悦·🇯🇵日本1', '悦·🇯🇵日本2', 'Matcha·🇯🇵日本JP 01', 'Matcha·🇯🇵日本JP 04'], out: ['一分·🇯🇵AWS日本1号', '悦·🇯🇵日本家宽2💎', '悦·🇯🇵日本AI解锁1💎', '悦·🇰🇷韩国1', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇯🇵 日本狗屎无优化2'] },
-    '跳板·韩国': { in: ['悦·🇰🇷韩国1', '悦·🇰🇷韩国2'], out: ['三毛·韩国', '悦·🇰🇷韩国家宽2💎', '悦·🇯🇵日本1', 'toconect·🇰🇷 韩国家宽1 x2 · 中转1'] }
+    '跳板·韩国': { in: ['微斯·🇰🇷KR-01 · 备用入口', '悦·🇰🇷韩国1', '悦·🇰🇷韩国2'], out: ['三毛·韩国', '悦·🇰🇷韩国家宽2💎', '悦·🇯🇵日本1', 'toconect·🇰🇷 韩国家宽1 x2 · 中转1'] }
   }
   for (const [name, expected] of Object.entries(JUMPS)) {
     const jump = groups.find((group) => group.name === name)
@@ -1392,7 +1428,9 @@ function assertPrivateRelays(profile) {
   }
   const at = (text) => router.rules.findIndex((rule) => rule.includes(text))
   assert.equal(at('NODE-SERVER,self,DIRECT'), 0, `${relative}: own nodes must be matched first`)
-  assert(at('123/3478-3497') > at('IP-CIDR,136.83.0.0/18,no-resolve)),Claude') && at('123/3478-3497') < at('DOMAIN,gia.jd.com,国内'), `${relative}: STUN rule position`)
+  assert(at('bambulab.com') >= 0 && at('bambulab.com') < at('123/3478-3497/5349'), `${relative}: bambulab UDP DIRECT must precede STUN (V5.04 P1-1)`)
+  assert(at('ntp.aliyun.com') > at('bambulab.com') && at('ntp.aliyun.com') < at('123/3478-3497/5349'), `${relative}: domestic NTP DIRECT allowlist must precede STUN`)
+  assert(at('123/3478-3497/5349') > at('IP-CIDR,136.83.0.0/18,no-resolve)),Claude') && at('123/3478-3497/5349') < at('DOMAIN,gia.jd.com,国内'), `${relative}: STUN rule position`)
   assert(!router.rules.includes('DST-PORT,123,DIRECT'), `${relative}: router must not keep DST-PORT,123,DIRECT after adding UDP/123 STUN`)
   console.log(`[profile-test] ${relative}: OK (${groups.size} groups, ${router.rules.length} rules)`)
 }

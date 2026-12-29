@@ -28,8 +28,10 @@ const LOCAL_KEYS = [
 const DROPPED_GROUPS = ['EMBY']
 // 机场由路由器自己逐家拉取,合并写进这个文件(RFC-038 §3.6)
 const AIRPORT_PROVIDER = '组合机场'
-// 浏览器的 WebRTC 探测走 UDP,要跟网页同一个出口(RFC-040 A / RFC-041 P1-04:补齐 UDP/123 防止网页借 NTP 端口打 STUN)。电脑上按进程识别浏览器,路由器看不到进程,按端口
-const STUN = 'AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309))'
+// 浏览器的 WebRTC 探测走 UDP,要跟网页同一个出口(RFC-040 A / RFC-041 / V5.04:补齐 UDP/123 与 5349 STUNS)。电脑上按进程识别浏览器,路由器看不到进程,按端口
+const STUN = 'AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/5349/19302-19309))'
+// V5.04(P1-1):保留明确国内 NTP 校时 UDP/123 直连白名单，排在 STUN 之前避免路由器与内网设备校时走海外代理
+const DOMESTIC_NTP = 'AND,((NETWORK,UDP),(DST-PORT,123),(OR,((DOMAIN,ntp.aliyun.com),(DOMAIN,ntp.tencent.com),(DOMAIN,time1.cloud.tencent.com),(DOMAIN,cn.pool.ntp.org),(DOMAIN,ntp.ntsc.ac.cn),(DOMAIN-SUFFIX,edu.cn))))'
 // 路由器使用独立 FakeIP 网段(RFC-041 P0-05)，与 PC 端 198.18.0.1/16 错开，避免 SMHNR 并发抢答导致双端 FakeIP 冲突
 const ROUTER_FAKE_IP_RANGE = '198.19.0.1/16'
 
@@ -65,12 +67,15 @@ function routerRules(rules, listeners) {
   )
   if (lastClaude < 0) throw new Error('找不到 Claude 的地址段规则,不知道 STUN 规则该放哪')
   // 家里别的设备上的代理软件连自家节点,不能再走一遍代理(RFC-040 D)
-  // 路由器 STUN 已覆盖 UDP/123，不再保留尾部 DST-PORT,123,DIRECT，避免语义歧义
+  // 路由器 STUN 已覆盖 UDP/123，不再保留尾部 DST-PORT,123,DIRECT，避免语义歧义；
+  // V5.04(P1-1):将国内 NTP 白名单与 STUN 插在 bambulab UDP DIRECT 之后(若存在)，防止劫持拓竹相机 WebRTC/TURN
   const withoutDirect123 = kept.filter((rule) => rule !== 'DST-PORT,123,DIRECT')
-  const insertAt = withoutDirect123.findLastIndex(
+  const bambuUdp = withoutDirect123.findLastIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.includes('bambulab.com') && rule.endsWith(',DIRECT'))
+  const lastClaudeAfter = withoutDirect123.findLastIndex(
     (rule) => /^IP-CIDR6?,.*,Claude,no-resolve$/.test(rule) || /^AND,\(\(NETWORK,UDP\),\(IP-CIDR6?,.*,no-resolve\)\),Claude$/.test(rule)
   )
-  return ['NODE-SERVER,self,DIRECT', ...withoutDirect123.toSpliced(insertAt + 1, 0, `${STUN},自动选择`, `${STUN},REJECT`)]
+  const insertAt = bambuUdp > lastClaudeAfter ? bambuUdp : lastClaudeAfter
+  return ['NODE-SERVER,self,DIRECT', ...withoutDirect123.toSpliced(insertAt + 1, 0, `${DOMESTIC_NTP},DIRECT`, `${STUN},自动选择`, `${STUN},REJECT`)]
 }
 
 export function routerConfig(source) {

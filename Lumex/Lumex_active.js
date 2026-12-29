@@ -1,9 +1,12 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.03-AntiCN  | 更新日期: 2026-12-29
-// V5.03(RFC-041 B1):路由器已升级至 LumexCore d69cd65a，build-router.mjs 开放 protected-rules 下发(自动剔除 PROCESS-NAME)，
-//   使路由器侧同步具备四大 AI 组核心域名与 IP 段的出站防直连保护。
+// 版本: V5.04-AntiCN  | 更新日期: 2026-12-29
+// V5.04(二轮紧急止血):
+//   1. 修复 V5.02 protected-rules PROCESS-NAME 排序与跨组自阻断(PROCESS-NAME 全部后置，补齐共享域与桌面 AI 进程 GitHub/学术一致规则)；
+//   2. direct-nameserver 切 IP-DoH + fake-ip-filter 补 +.alidns.com/doh.pub/dot.pub，彻底消除 PC-路由器 198.19.0.12 双端 FakeIP 环路；
+//   3. 广告前放行 browser-intake-datadoghq.com / graph.instagram.com；Apple Sign-In(appleid/idmsa) 走 Claude + 海外 DoH；新增 DST-PORT,853(DoT/DoQ) 与 UDP/8443 拦截；
+//   4. 缩窄 epicgames.com 为下载 CDN、收窄 time.* 防外网 NTP 泄阿里 DNS、补 msedgewebview2.exe WebRTC 与 t.co/braintree-api.com/anysphere.*。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -17,7 +20,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.03-AntiCN (RFC-041 B1：路由器同步开启 protected-rules 出站防直连保护)...");
+  console.log("✅ 加载脚本 V5.04-AntiCN (二轮紧急止血：消除 protected-rules 自阻断/双端 FakeIP 环路/DoT 853/Apple Sign-In/广告截杀)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -75,12 +78,14 @@
     // 只用阿里两个地址：腾讯 DoH 会对部分机场域名回空答案，而内核取最先回来的那份(空的也算),见 V4.30。
     "proxy-server-nameserver": ["https://223.5.5.5/dns-query", "https://223.6.6.6/dns-query"],
     "fake-ip-filter": [
-      "*.lan", "*.local", // 优化：防止局域网域名被 Fake-IP 劫持，保障本地设备发现
+      "*.lan", "*.local", "+.home.arpa", // 优化：防止局域网域名被 Fake-IP 劫持，保障本地设备发现
+      "+.alidns.com", "doh.pub", "dot.pub", "dns.pub", // V5.04:防止双内核场景下路由器劫持 PC default-nameserver 返回 198.19.x.x FakeIP
       "+.msftconnecttest.com", "+.msftncsi.com",
       "+.ntp.org", "+.pool.ntp.org",
       "+.nintendo.net", "+.playstation.net", "+.xboxlive.com",
-      "time.*.com", "time.*.gov", "time.*.edu.cn", "time.*.apple.com", "time1.cloud.tencent.com",
-      "*.bambulab.com", "*.bambulab.cn"
+      "ntp.aliyun.com", "ntp.tencent.com", "cn.pool.ntp.org", "ntp.ntsc.ac.cn",
+      "time.*.edu.cn", "time.apple.com", "time.*.apple.com", "time1.cloud.tencent.com",
+      "+.bambulab.com", "+.bambulab.cn", "+.bambulab.co"
     ],
     // 默认上游：国外 DoH,respect-rules 下按规则走代理。没被下方 policy 认领的域名只有它们看得到。
     // fake-ip 下内核很少需要自己解析：只有直连出站(走 direct-nameserver)、fake-ip-filter 里的域名、
@@ -89,32 +94,39 @@
       "https://1.1.1.1/dns-query", // Cloudflare DoH
       "https://8.8.8.8/dns-query"  // Google DoH
     ],
-    // 直连出站的解析走国内，保证国内 CDN 就近;follow-policy 让直连域名先按下方 policy(如 B 站走腾讯)。
-    "direct-nameserver": ["https://dns.alidns.com/dns-query", "https://doh.pub/dns-query"],
+    // 直连出站的解析走国内 IP-DoH(V5.04:免 UDP/53 域名自举，彻底消除双核下被路由器劫持回 198.19.x.x 环路)，
+    // follow-policy 让直连域名先按下方 policy(如 B 站走腾讯)。
+    "direct-nameserver": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"],
     "direct-nameserver-follow-policy": true,
     // ⚠️ 同一条里列多个上游是并发查询、取最先返回的(LumexCore dns/util.go batchExchange),不是主备:
     // 国外域名的条目里混进国内 DoH,每次都会被国内看到(V4.11 及以前的 geolocation-!cn 就是这样)。
     "nameserver-policy": {
       // V4.54:京东设备指纹，规则里在去广告之前放行;直连解析按本表取第一条命中，必须排在广告那条前面，否则解析成空。
       "gia.jd.com": "https://dns.alidns.com/dns-query",
-      // V5.02(RFC-041 P0-01):segment.io / segment.com / OpenAI Sentry 在 category-ads-all 中，必须排在广告 rcode 之前走海外 DoH。
+      // V5.02/V5.04:segment / OpenAI Sentry / OpenAI Datadog / Instagram Graph 在 category-ads-all 中，必须排在广告 rcode 之前走海外 DoH。
       "+.segment.io,+.segment.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
-      "o33249.ingest.us.sentry.io,o33249.ingest.sentry.io": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
+      "o33249.ingest.us.sentry.io,o33249.ingest.sentry.io,browser-intake-datadoghq.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
+      "graph.instagram.com,graph-fallback.instagram.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "geosite:category-ads-all": "rcode://success", // 🚀 极限优化：DNS 级别直接屏蔽广告，节省 CPU 和内存
       // 局域网名(.lan / home.arpa / 局域网反向解析 / 路由器管理域名)交给网卡 DNS,即路由器。内核会排除 TUN 自己的 DNS 地址。
       "geosite:private": "system",
       // V4.65:oracle.com 在 geosite 的 cn 分类里，走直连，原来只由阿里解析;阿里一阵一阵回 SERVFAIL(12-06 23:06 cloud /
       // download / container-registry 连续失败,Oracle 控制台打不开),同时问腾讯，任一家失败另一家顶上。必须排在 geosite:cn 之前。
       "+.oracle.com": ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
-      // V5.02(RFC-041 P1-06):bambulab / bilibili / qq 命中 geosite:cn，必须排在 geosite:cn 之前才能真正走腾讯 DoH。
+      // V5.04:.ms TLD 在 geosite:cn 中，微软登录静态/MFA 域 auth.gfx.ms 必须排在 geosite:cn 之前走海外 DoH。
+      "auth.gfx.ms": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
+      // V5.02/V5.04:bambulab / bilibili / qq 命中 geosite:cn，必须排在 geosite:cn 之前才能真正走腾讯 DoH。
       "+.bambulab.cn": "https://doh.pub/dns-query",
       "+.bambulab.com": "https://doh.pub/dns-query",
+      "+.bambulab.co": "https://doh.pub/dns-query",
       "+.bilibili.com": "https://doh.pub/dns-query", // 优化：B站走腾讯 DNS 解析更准
       "+.qq.com": "https://doh.pub/dns-query", // 优化：腾讯系走腾讯 DNS
       "geosite:cn": "https://dns.alidns.com/dns-query",
-      // fake-ip-filter 里走直连的域名按直连口径国内解析：联网检测(规则 DOMAIN-SUFFIX → DIRECT)与 NTP 校时(DST-PORT,123 → DIRECT)。
+      // fake-ip-filter 里走直连的域名按直连口径国内解析：联网检测(规则 DOMAIN-SUFFIX → DIRECT)与国内/苹果 NTP 校时。
       "+.msftconnecttest.com,+.msftncsi.com": "https://dns.alidns.com/dns-query",
-      "+.ntp.org,time.*.com,time.*.gov,time.*.edu.cn,time1.cloud.tencent.com": "https://dns.alidns.com/dns-query",
+      "+.ntp.org,ntp.aliyun.com,ntp.tencent.com,cn.pool.ntp.org,ntp.ntsc.ac.cn,time.*.edu.cn,time.apple.com,time.*.apple.com,time1.cloud.tencent.com": "https://dns.alidns.com/dns-query",
+      // V5.04(P0-03):Sign in with Apple OAuth 认证域走海外 DoH，避免与美区 AI 组登录会话分裂并泄露 AliDNS。
+      "appleid.apple.com,idmsa.apple.com,appleid.cdn-apple.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "geosite:apple": "https://dns.alidns.com/dns-query",
       "+.icloud.com": "https://dns.alidns.com/dns-query",
       "+.icloud-content.com": "https://dns.alidns.com/dns-query",
@@ -1015,9 +1027,12 @@
     "DOMAIN-SUFFIX,msftconnecttest.com,DIRECT",
     "DOMAIN-SUFFIX,msftncsi.com,DIRECT",
 
-    // 🛡️ 强制阻断 QUIC (UDP 443) 以解决 Google/YouTube 流畅度问题和 1060 错误
-    // 强制回退到 TCP，提高代理稳定性
+    // 🛡️ 强制阻断 QUIC (UDP 443 / 8443) 与 DoT/DoQ (TCP/UDP 853)
+    // 1. QUIC 回退 TCP 提升代理稳定性;
+    // 2. V5.04(P0-06):阻断 853 端口防止系统私人 DNS / 应用直连 DoT/DoQ 绕过 FakeIP、域名分流与 protected-rules。
     "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT",
+    "AND,((NETWORK,UDP),(DST-PORT,8443)),REJECT",
+    "DST-PORT,853,REJECT",
 
     // Meta Muse / Meta 语音与 WebRTC UDP(V4.86/V4.88/V4.89):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
     // 防止浏览器里 voice.museai.com、Messenger/Facebook 语音等非 443 UDP 流量被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
@@ -1028,9 +1043,9 @@
     // OpenAI / ChatGPT 非 443 UDP(V4.90):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
     // 防止浏览器 ChatGPT 语音 / Realtime 非 443 UDP 被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
     "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,openai.com),(DOMAIN-SUFFIX,chatgpt.com),(GEOSITE,openai)))),ChatGPT",
-    // V4.97 / V5.02: 防止浏览器 / 路由器下 Claude / Grok 远程浏览器 / 语音的非 443 UDP(如 WebRTC TURN)
+    // V4.97 / V5.02 / V5.04: 防止浏览器 / 路由器下 Claude / Grok / X 远程浏览器与语音的非 443 UDP(如 WebRTC TURN)
     //   被下方通用浏览器 UDP 或路由器 STUN 规则抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
-    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(DOMAIN-SUFFIX,grok.com),(DOMAIN-SUFFIX,x.ai),(GEOSITE,anthropic)))),Claude",
+    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(DOMAIN-SUFFIX,grok.com),(DOMAIN-SUFFIX,x.ai),(DOMAIN-SUFFIX,x.com),(DOMAIN-SUFFIX,twitter.com),(DOMAIN-SUFFIX,twimg.com),(GEOSITE,anthropic)))),Claude",
 
     // Anthropic 官方接入地址段(V4.71):语音通话直接连 IP,没有域名可认。必须排在下面两条浏览器 UDP 规则之前,否则被带去「自动选择」。
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
@@ -1061,11 +1076,11 @@
     // V5.02(RFC-041 P1-04):浏览器访问 Bambu 打印机 WebRTC/云端直连，避免被下方浏览器国内 UDP REJECT 拦截。
     "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,bambulab.com),(DOMAIN-SUFFIX,bambulab.cn),(DOMAIN-SUFFIX,bambulab.co)))),DIRECT",
 
-    // 🛡️ 浏览器 WebRTC 不直连(V4.22):网页可用国内 STUN 探出家宽真实出口，见文件头 V4.22。
-    // 局域网规则在上方，投屏 / 局域网 P2P 不受影响;msedgewebview2.exe 等内嵌浏览器不在名单里。
+    // 🛡️ 浏览器 WebRTC 不直连(V4.22 / V5.04 补入 msedgewebview2.exe):网页与内嵌 WebView2 可用国内 STUN 探出家宽真实出口。
+    // 局域网规则在上方，投屏 / 局域网 P2P 不受影响。
     // alibaba / jd(V4.54,V4.53 只有 aliapp.org):阿里风控的 STUN(ph5.ynuf.aliapp.org)不在 GEOSITE,cn 里;按国内处理，不让它从代理节点探出境外 IP。
-    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe))),(OR,((GEOSITE,cn),(GEOIP,cn,no-resolve),(GEOSITE,alibaba),(GEOSITE,jd)))),REJECT",
-    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe)))),自动选择",
+    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,msedgewebview2.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe))),(OR,((GEOSITE,cn),(GEOIP,cn,no-resolve),(GEOSITE,alibaba),(GEOSITE,jd)))),REJECT",
+    "AND,((NETWORK,UDP),(OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,msedge.exe),(PROCESS-NAME,msedgewebview2.exe),(PROCESS-NAME,brave.exe),(PROCESS-NAME,firefox.exe)))),自动选择",
 
     // ==========================================
     // 🟢 层级 4：非刚需请求拦截 (去广告)
@@ -1074,11 +1089,14 @@
     // 广告与隐私拦截 (Geosite 替代 Rule-Set)
     // V4.54:京东设备指纹(登录 / 下单风控用)在广告列表里，先放行;DNS 那边 nameserver-policy 同样排在广告之前。
     "DOMAIN,gia.jd.com,国内",
-    // V5.02(RFC-041 P0-01):segment.io / segment.com 与 OpenAI 官方 Sentry 均在 category-ads-all 内，必须排在去广告之前放行。
+    // V5.02/V5.04:segment / OpenAI Sentry / OpenAI Datadog / Instagram Graph 均在 category-ads-all 内，必须排在去广告之前放行。
     "DOMAIN-SUFFIX,segment.io,Claude",
     "DOMAIN-SUFFIX,segment.com,Claude",
     "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT",
     "DOMAIN,o33249.ingest.sentry.io,ChatGPT",
+    "DOMAIN,browser-intake-datadoghq.com,ChatGPT",
+    "DOMAIN,graph.instagram.com,Muse",
+    "DOMAIN,graph-fallback.instagram.com,Muse",
     "GEOSITE,category-ads-all,REJECT",
     "DOMAIN-SUFFIX,tracking.miui.com,REJECT",
 
@@ -1086,8 +1104,11 @@
     // 🍎 层级 4.5：Apple / App Store 干净全直连 (V4.96，与手机 Clash v1.28 对齐)
     // 作用: App Store 下载/更新/登录、Apple Store 官网、iCloud、mzstatic 全部直连跑满国内 CDN，
     //       避免国行设备地区割裂与苹果地图高德底图偏移;排在 PROCESS-NAME 与 GEOSITE,microsoft 之前防止误抢。
-    //       美区内购订阅或用 TestFlight 时临时切全局选 Claude 组(ShardX 美国宾州)。
+    //       V5.04(P0-03):Sign in with Apple OAuth 认证域前置走 Claude(美区)，避免 AI 站“通过 Apple 登录”泄露中国家宽 IP。
     // ==========================================
+    "DOMAIN,appleid.apple.com,Claude",
+    "DOMAIN,idmsa.apple.com,Claude",
+    "DOMAIN,appleid.cdn-apple.com,Claude",
     "DOMAIN-SUFFIX,apple.com,DIRECT",
     "DOMAIN-SUFFIX,icloud.com,DIRECT",
     "DOMAIN-SUFFIX,mzstatic.com,DIRECT",
@@ -1097,12 +1118,13 @@
     // 🔵 层级 5：核心 AI 服务精确保护
     // 作用: 防止被 `GEOSITE,google` 这类大包大揽的后缀接管，造成 AI 无法进入你指定的测速组
     // ==========================================
-    // Grok / X(V5.02 RFC-041 P0-03:统一归 Claude 美区，与 Arkose/Turnstile/Stripe 同出口)
+    // Grok / X(V5.02/V5.04:统一归 Claude 美区，含 t.co 短链，与 Arkose/Turnstile/Stripe 同出口)
     "DOMAIN-SUFFIX,grok.com,Claude",
     "DOMAIN-SUFFIX,x.ai,Claude",
     "DOMAIN-SUFFIX,x.com,Claude",
     "DOMAIN-SUFFIX,twitter.com,Claude",
     "DOMAIN-SUFFIX,twimg.com,Claude",
+    "DOMAIN,t.co,Claude",
 
     // Google AI / Gemini (关键: opa-pa/proactivebackend)
     "DOMAIN-SUFFIX,gemini.google.com,Gemini",
@@ -1173,6 +1195,7 @@
     "DOMAIN-SUFFIX,arcot.com,Claude",
     "DOMAIN-SUFFIX,adyen.com,Claude",
     "DOMAIN-SUFFIX,braintreegateway.com,Claude",
+    "DOMAIN-SUFFIX,braintree-api.com,Claude",
     "DOMAIN-SUFFIX,paypal.com,Claude",
     "DOMAIN-SUFFIX,paypalobjects.com,Claude",
     "DOMAIN-SUFFIX,auth0.com,Claude",
@@ -1280,11 +1303,8 @@
     // AI 服务 - Rule Sets (已废弃，清理残留)
     "GEOSITE,openai,ChatGPT",
 
-    // 修复 Bing 重定向循环：国内版 Bing 强制直连，国际版走代理
+    // 修复 Bing 重定向循环：国内版 Bing 强制直连
     "DOMAIN,cn.bing.com,DIRECT",
-    // Copilot 依赖 Bing/Microsoft，手动保底
-    "DOMAIN-SUFFIX,bing.com,自动选择",
-    "DOMAIN-SUFFIX,copilot.microsoft.com,自动选择",
 
     // Cursor 核心链路前置，避免被泛规则抢占。V4.50 起走 ChatGPT 组(台湾出口):Cursor 按出口 IP 套用模型厂商的
     //   地区限制,不能落到可能选中香港的自动选择。
@@ -1293,15 +1313,22 @@
     "DOMAIN-SUFFIX,cursor.sh,ChatGPT",
     "DOMAIN-SUFFIX,cursorapi.com,ChatGPT", // V5.02(RFC-041 P1-03):Cursor API 域名补齐
     "DOMAIN-SUFFIX,cursor-cdn.com,ChatGPT", // V5.02:Cursor 静态资源 CDN 补齐
+    "DOMAIN-SUFFIX,anysphere.co,ChatGPT", // V5.04:Cursor 母公司伴随域
+    "DOMAIN-SUFFIX,anysphere.inc,ChatGPT",
     "DOMAIN,api.cursor.sh,ChatGPT",
     "DOMAIN,api2.cursor.sh,ChatGPT",
     "DOMAIN,www.cursor.com,ChatGPT", // 显式命中主页域名，便于日志排查
     
-    // V5.02(RFC-041 P1-03):防止 Claude / Cursor 桌面端 GitHub OAuth 被下方 GEOSITE,github 截走导致跨区漂移
-    "AND,((PROCESS-NAME,claude.exe),(GEOSITE,github)),Claude",
-    "AND,((OR,((PROCESS-NAME,Cursor.exe),(PROCESS-NAME,cursor.exe))),(GEOSITE,github)),ChatGPT",
+    // V5.02/V5.04(P0-01):受保护桌面 AI 进程访问 GitHub / Copilot / 学术站 / Bing 时，必须归入各自受保护组，
+    // 否则在 rules 命中 自动选择 而在 protected-rules 要求 AI 组，触发 ErrPolicyReject 自阻断！
+    "AND,((PROCESS-NAME,claude.exe),(OR,((GEOSITE,github),(GEOSITE,category-scholar-!cn),(DOMAIN-SUFFIX,githubcopilot.com),(DOMAIN-SUFFIX,copilot.github.com),(DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com),(DOMAIN-SUFFIX,bing.com),(DOMAIN-SUFFIX,copilot.microsoft.com)))),Claude",
+    "AND,((OR,((PROCESS-NAME,ChatGPT.exe),(PROCESS-NAME,codex.exe),(PROCESS-NAME,Cursor.exe),(PROCESS-NAME,cursor.exe))),(OR,((GEOSITE,github),(GEOSITE,category-scholar-!cn),(DOMAIN-SUFFIX,githubcopilot.com),(DOMAIN-SUFFIX,copilot.github.com),(DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com),(DOMAIN-SUFFIX,bing.com),(DOMAIN-SUFFIX,copilot.microsoft.com)))),ChatGPT",
+    "AND,((OR,((PROCESS-NAME,Antigravity.exe),(PROCESS-NAME,agy.exe),(PROCESS-NAME,Gemini.exe))),(OR,((GEOSITE,github),(GEOSITE,category-scholar-!cn),(DOMAIN-SUFFIX,githubcopilot.com),(DOMAIN-SUFFIX,copilot.github.com),(DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com),(DOMAIN-SUFFIX,bing.com),(DOMAIN-SUFFIX,copilot.microsoft.com)))),Gemini",
+    "AND,((PROCESS-NAME,Muse.Root.exe),(OR,((GEOSITE,github),(GEOSITE,category-scholar-!cn),(DOMAIN-SUFFIX,githubcopilot.com),(DOMAIN-SUFFIX,copilot.github.com),(DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com),(DOMAIN-SUFFIX,bing.com),(DOMAIN-SUFFIX,copilot.microsoft.com)))),Muse",
 
-    // GitHub 与 GitHub Copilot(V4.75 起走自动选择)
+    // Bing / Copilot / GitHub 与 GitHub Copilot(V4.75 起走自动选择；排在上方受保护进程规则之后避免跨组自阻断)
+    "DOMAIN-SUFFIX,bing.com,自动选择",
+    "DOMAIN-SUFFIX,copilot.microsoft.com,自动选择",
     "DOMAIN-SUFFIX,copilot.github.com,自动选择",
     "DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,自动选择",
     "DOMAIN-SUFFIX,githubcopilot.com,自动选择",
@@ -1362,11 +1389,16 @@
     "PROCESS-NAME,Muse.Root.exe,Muse", // V4.85:Meta Muse 桌面端进程兜底走 Muse 组
     "PROCESS-NAME,idea64.exe,自动选择",
     "PROCESS-NAME,pycharm64.exe,自动选择",
-    // V5.02(RFC-041 P1-06):Steam / Epic 游戏下载 CDN 必须排在 Steam.exe / EpicGamesLauncher.exe 进程规则之前，否则被进程规则遮蔽。
+    // V5.02/V5.04:Steam / Epic 游戏下载 CDN 必须排在进程规则之前；Epic 仅直连下载 CDN，避免 accounts/store.epicgames.com 直连引发地区与人机分裂。
     "DOMAIN-SUFFIX,steamserver.net,DIRECT",
     "DOMAIN-SUFFIX,steamcontent.com,DIRECT",
     "DOMAIN-SUFFIX,steamstatic.com,DIRECT",
-    "DOMAIN-SUFFIX,epicgames.com,DIRECT",
+    "DOMAIN,fastly-download.epicgames.com,DIRECT",
+    "DOMAIN,epicgames-download1.akamaized.net,DIRECT",
+    "DOMAIN,download.epicgames.com,DIRECT",
+    "DOMAIN,download2.epicgames.com,DIRECT",
+    "DOMAIN,download3.epicgames.com,DIRECT",
+    "DOMAIN,download4.epicgames.com,DIRECT",
     "PROCESS-NAME,Steam.exe,自动选择",
     "PROCESS-NAME,steamwebhelper.exe,自动选择",
     "PROCESS-NAME,EpicGamesLauncher.exe,自动选择",
@@ -1435,9 +1467,12 @@
     "MATCH,REJECT"
   ];
 
-  // V4.81 / V5.02(RFC-041 P1-01): 出站防意外直连保护(覆盖四大 AI 组核心域、进程及关键风控/支付/账号域，需 LumexCore >= 2d7b1481)
+  // V4.81 / V5.02 / V5.04(P0-01): 出站防意外直连保护(需 LumexCore >= 2d7b1481)
+  // ⚠️ 排序硬不变量：所有 DOMAIN / DOMAIN-SUFFIX / IP-CIDR 必须排在全部 PROCESS-NAME 之前！
+  //   内核 protectedTarget() 取首条命中；若 PROCESS-NAME 穿插在域名中间，或 rules 中共享域(Google/Auth/Payment/Statsig 等)未在下方声明，
+  //   受保护进程访问这些跨组域名时会因 rules 目标 != protected-rules 目标触发 ErrPolicyReject 自阻断。
   config["protected-rules"] = [
-    // Claude / Anthropic / Grok / 风控与支付认证
+    // 1. Claude / Anthropic / Grok / X / 风控、人机、支付、SSO 与微软/Apple 登录认证
     "DOMAIN-SUFFIX,anthropic.com,Claude",
     "DOMAIN-SUFFIX,anthropic.dev,Claude",
     "DOMAIN-SUFFIX,claude.ai,Claude",
@@ -1453,44 +1488,116 @@
     "DOMAIN-SUFFIX,claude.new,Claude",
     "DOMAIN-SUFFIX,claude.dev,Claude",
     "DOMAIN-SUFFIX,clau.de,Claude",
+    "DOMAIN-SUFFIX,mcp.exa.ai,Claude",
+    "DOMAIN,browser-intake-us5-datadoghq.com,Claude",
+    "DOMAIN,http-intake.logs.us5.datadoghq.com,Claude",
     "DOMAIN-SUFFIX,grok.com,Claude",
     "DOMAIN-SUFFIX,x.ai,Claude",
+    "DOMAIN-SUFFIX,x.com,Claude",
+    "DOMAIN-SUFFIX,twitter.com,Claude",
+    "DOMAIN-SUFFIX,twimg.com,Claude",
+    "DOMAIN,t.co,Claude",
+    "DOMAIN-SUFFIX,intercom.io,Claude",
+    "DOMAIN-SUFFIX,intercomassets.com,Claude",
+    "DOMAIN-SUFFIX,intercomcdn.com,Claude",
+    "DOMAIN-SUFFIX,intercom-sheets.com,Claude",
+    "DOMAIN-SUFFIX,statsig.com,Claude",
+    "DOMAIN-SUFFIX,statsigapi.net,Claude",
+    "DOMAIN-SUFFIX,featuregates.org,Claude",
+    "DOMAIN-SUFFIX,statsigcdn.com,Claude",
+    "DOMAIN-SUFFIX,prodregistryv2.org,Claude",
+    "DOMAIN-SUFFIX,launchdarkly.com,Claude",
     "DOMAIN-SUFFIX,hcaptcha.com,Claude",
     "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude",
+    "DOMAIN-SUFFIX,cloudflareinsights.com,Claude",
     "DOMAIN-SUFFIX,stripe.com,Claude",
     "DOMAIN-SUFFIX,stripe.network,Claude",
     "DOMAIN-SUFFIX,stripecdn.com,Claude",
     "DOMAIN-SUFFIX,link.com,Claude",
+    "DOMAIN-SUFFIX,cardinalcommerce.com,Claude",
+    "DOMAIN-SUFFIX,arcot.com,Claude",
+    "DOMAIN-SUFFIX,adyen.com,Claude",
+    "DOMAIN-SUFFIX,braintreegateway.com,Claude",
+    "DOMAIN-SUFFIX,braintree-api.com,Claude",
+    "DOMAIN-SUFFIX,paypal.com,Claude",
+    "DOMAIN-SUFFIX,paypalobjects.com,Claude",
+    "DOMAIN-SUFFIX,auth0.com,Claude",
+    "DOMAIN-SUFFIX,okta.com,Claude",
+    "DOMAIN-SUFFIX,oktacdn.com,Claude",
+    "DOMAIN-SUFFIX,workos.com,Claude",
+    "DOMAIN-SUFFIX,stytch.com,Claude",
+    "DOMAIN-SUFFIX,clerk.com,Claude",
     "DOMAIN-SUFFIX,arkoselabs.com,Claude",
     "DOMAIN-SUFFIX,funcaptcha.com,Claude",
     "DOMAIN-SUFFIX,segment.io,Claude",
     "DOMAIN-SUFFIX,segment.com,Claude",
+    "DOMAIN,appleid.apple.com,Claude",
+    "DOMAIN,idmsa.apple.com,Claude",
+    "DOMAIN,appleid.cdn-apple.com,Claude",
     "DOMAIN-SUFFIX,outlook.com,Claude",
     "DOMAIN-SUFFIX,outlook.live.com,Claude",
+    "DOMAIN-SUFFIX,outlook.live.net,Claude",
     "DOMAIN-SUFFIX,outlook.office.com,Claude",
+    "DOMAIN-SUFFIX,outlook.office365.com,Claude",
+    "DOMAIN-SUFFIX,outlook.cloud.microsoft,Claude",
+    "DOMAIN-SUFFIX,outlookmobile.com,Claude",
+    "DOMAIN-SUFFIX,acompli.net,Claude",
+    "DOMAIN-SUFFIX,hotmail.com,Claude",
+    "DOMAIN,smtp.office365.com,Claude",
+    "DOMAIN,substrate.office.com,Claude",
+    "DOMAIN,attachments.office.net,Claude",
+    "DOMAIN,notification.m365.svc.cloud.microsoft,Claude",
+    "DOMAIN,checkout.office.com,Claude",
+    "DOMAIN-SUFFIX,delve.office.com,Claude",
+    "DOMAIN,ecs.office.com,Claude",
+    "DOMAIN,content.lifecycle.office.net,Claude",
+    "DOMAIN,titles.prod.mos.microsoft.com,Claude",
+    "DOMAIN,cspv2.core.microsoft,Claude",
+    "DOMAIN,graph.microsoft.com,Claude",
     "DOMAIN,login.live.com,Claude",
+    "DOMAIN,login.microsoft.com,Claude",
     "DOMAIN-SUFFIX,microsoftonline.com,Claude",
+    "DOMAIN-SUFFIX,microsoftonline-p.com,Claude",
+    "DOMAIN-SUFFIX,auth.microsoft.com,Claude",
+    "DOMAIN-SUFFIX,msftidentity.com,Claude",
+    "DOMAIN,login.windows.net,Claude",
+    "DOMAIN,account.live.com,Claude",
+    "DOMAIN,account.microsoft.com,Claude",
+    "DOMAIN,signup.live.com,Claude",
+    "DOMAIN-SUFFIX,hip.live.com,Claude",
+    "DOMAIN,fpt.live.com,Claude",
+    "DOMAIN,fpt.microsoft.com,Claude",
+    "DOMAIN,dfp.microsoft.com,Claude",
+    "DOMAIN,api.account.microsoft.com,Claude",
+    "DOMAIN,myaccount.microsoft.com,Claude",
+    "DOMAIN,mysignins.microsoft.com,Claude",
+    "DOMAIN,c.live.com,Claude",
     "DOMAIN-SUFFIX,msauth.net,Claude",
     "DOMAIN-SUFFIX,msftauth.net,Claude",
+    "DOMAIN-SUFFIX,msauthimages.net,Claude",
+    "DOMAIN-SUFFIX,msftauthimages.net,Claude",
+    "DOMAIN-SUFFIX,phonefactor.net,Claude",
+    "DOMAIN,auth.gfx.ms,Claude",
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
     "IP-CIDR,153.61.224.0/22,Claude,no-resolve",
     "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve",
-    "PROCESS-NAME,claude.exe,Claude",
-    // OpenAI / ChatGPT / Cursor
+    // 2. OpenAI / ChatGPT / Cursor
     "DOMAIN-SUFFIX,openai.com,ChatGPT",
     "DOMAIN-SUFFIX,chatgpt.com,ChatGPT",
     "DOMAIN-SUFFIX,oaistatic.com,ChatGPT",
     "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT",
     "DOMAIN-SUFFIX,sora.com,ChatGPT",
+    "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT",
+    "DOMAIN,o33249.ingest.sentry.io,ChatGPT",
+    "DOMAIN,browser-intake-datadoghq.com,ChatGPT",
     "DOMAIN-SUFFIX,cursor.com,ChatGPT",
+    "DOMAIN-SUFFIX,withcursor.com,ChatGPT",
     "DOMAIN-SUFFIX,cursor.sh,ChatGPT",
     "DOMAIN-SUFFIX,cursorapi.com,ChatGPT",
     "DOMAIN-SUFFIX,cursor-cdn.com,ChatGPT",
-    "PROCESS-NAME,ChatGPT.exe,ChatGPT",
-    "PROCESS-NAME,codex.exe,ChatGPT",
-    "PROCESS-NAME,Cursor.exe,ChatGPT",
-    "PROCESS-NAME,cursor.exe,ChatGPT",
-    // Gemini / Antigravity
+    "DOMAIN-SUFFIX,anysphere.co,ChatGPT",
+    "DOMAIN-SUFFIX,anysphere.inc,ChatGPT",
+    // 3. Gemini / Antigravity / Google 共享认证与资源域(避免非 Gemini 受保护进程命中 GEOSITE,google 触发跨组拒绝)
     "DOMAIN-SUFFIX,gemini.google.com,Gemini",
     "DOMAIN-SUFFIX,aistudio.google.com,Gemini",
     "DOMAIN,generativelanguage.googleapis.com,Gemini",
@@ -1498,16 +1605,47 @@
     "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,Gemini",
     "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,Gemini",
     "DOMAIN-SUFFIX,antigravity-unleash.goog,Gemini",
-    "PROCESS-NAME,Antigravity.exe,Gemini",
-    "PROCESS-NAME,agy.exe,Gemini",
-    "PROCESS-NAME,Gemini.exe,Gemini",
-    // Meta Muse
+    "DOMAIN-SUFFIX,deepmind.com,Gemini",
+    "DOMAIN-SUFFIX,deepmind.google,Gemini",
+    "DOMAIN-SUFFIX,google.com,Gemini",
+    "DOMAIN-SUFFIX,googleapis.com,Gemini",
+    "DOMAIN-SUFFIX,googleapis.cn,Gemini",
+    "DOMAIN-SUFFIX,gstatic.com,Gemini",
+    "DOMAIN-SUFFIX,gstatic.cn,Gemini",
+    "DOMAIN-SUFFIX,googleusercontent.com,Gemini",
+    "DOMAIN-SUFFIX,youtube.com,Gemini",
+    "DOMAIN-SUFFIX,youtu.be,Gemini",
+    "DOMAIN-SUFFIX,recaptcha.net,Gemini",
+    // 4. Meta Muse / Facebook / Instagram / Threads
     "DOMAIN-SUFFIX,muse.ai,Muse",
     "DOMAIN-SUFFIX,museai.com,Muse",
     "DOMAIN-SUFFIX,meta.ai,Muse",
+    "DOMAIN-SUFFIX,meta.com,Muse",
     "DOMAIN-SUFFIX,metaaivm.com,Muse",
+    "DOMAIN-SUFFIX,facebook.com,Muse",
+    "DOMAIN-SUFFIX,facebook.net,Muse",
+    "DOMAIN-SUFFIX,fbcdn.net,Muse",
+    "DOMAIN-SUFFIX,fb.com,Muse",
+    "DOMAIN-SUFFIX,fb.me,Muse",
+    "DOMAIN-SUFFIX,fb.gg,Muse",
+    "DOMAIN-SUFFIX,messenger.com,Muse",
+    "DOMAIN-SUFFIX,instagram.com,Muse",
+    "DOMAIN-SUFFIX,cdninstagram.com,Muse",
+    "DOMAIN-SUFFIX,threads.net,Muse",
+    "DOMAIN-SUFFIX,threads.com,Muse",
+    "DOMAIN-SUFFIX,oculus.com,Muse",
+    "DOMAIN-SUFFIX,oculuscdn.com,Muse",
     "DOMAIN-SUFFIX,hatch.club,Muse",
     "DOMAIN-SUFFIX,ecto1.ai,Muse",
+    // 5. 受保护进程兜底(必须全部排在所有域名/IP 规则之后，防止跨组自阻断)
+    "PROCESS-NAME,claude.exe,Claude",
+    "PROCESS-NAME,ChatGPT.exe,ChatGPT",
+    "PROCESS-NAME,codex.exe,ChatGPT",
+    "PROCESS-NAME,Cursor.exe,ChatGPT",
+    "PROCESS-NAME,cursor.exe,ChatGPT",
+    "PROCESS-NAME,Antigravity.exe,Gemini",
+    "PROCESS-NAME,agy.exe,Gemini",
+    "PROCESS-NAME,Gemini.exe,Gemini",
     "PROCESS-NAME,Muse.Root.exe,Muse"
   ];
 
