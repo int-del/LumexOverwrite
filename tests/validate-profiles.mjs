@@ -201,17 +201,18 @@ function assertJumpGroups(groups) {
   for (const group of jumps) assert.equal(group['empty-fallback'], 'REJECT', `Lumex_active.js: ${group.name} must REJECT when empty`)
   const regional = jumps.filter((group) => group.name !== '跳板·台北2')
   // 每个样例只能进它自己的地区。样例取自真实节点名,含改名前后两种格式、旗子不对的(🇨🇳TW)和带「｜HK｜」线路标记的。
+  // V4.92:Matcha·台湾TW 01~04 与 悦·台湾2 / 台湾家宽2💎 已不再作中转落地，放回 跳板·台湾(实测 65~87ms 低丢包)。
+  // V5.02(RFC-041 P0-12):toconect 已耗尽(97.4%)，临时排除出跳板组与自动选择，续费后恢复。
   const samples = {
-    // V4.92:Matcha·台湾TW 01~04 与 悦·台湾2 / 台湾家宽2💎 已不再作中转落地，放回 跳板·台湾(实测 65~87ms 低丢包)。
-    台湾: ['微斯·🇨🇳TW-01 · 备用入口', 'Sntp· 🇨🇳 TW02', 'Navenix· 🇹🇼台湾02｜HK｜三网优化', '悦·🇹🇼台湾1', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2', '多宝·🇨🇳台湾01-AnyTLS'],
+    台湾: ['微斯·🇨🇳TW-01 · 备用入口', 'Sntp· 🇨🇳 TW02', 'Navenix· 🇹🇼台湾02｜HK｜三网优化', '悦·🇹🇼台湾1', '悦·🇹🇼台湾2', '悦·🇹🇼台湾家宽2💎', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 03', '多宝·🇨🇳台湾01-AnyTLS'],
     香港: [
       '悦·🇭🇰香港家宽2💎', '悦·🇭🇰香港2', '悦·🇭🇰香港2 · A', '悦·悦 · 🇭🇰 香港家宽2💎', '微斯·🇭🇰HK-01 · 备用入口',
       '微斯·🇭🇰HK-05[Residential] · 备用入口', '🇭🇰 HK03', '星链·HK香港02', '星链·HK高速-香港03', 'Navenix· 🇭🇰香港02｜HK｜三网优化×0.5',
-      'Matcha·🇭🇰HK Telecom 01', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'
+      'Matcha·🇭🇰HK Telecom 01'
     ],
-    日本: ['悦·🇯🇵日本AI解锁1💎', '微斯·🇯🇵JP-02 · 备用入口', 'Navenix· 🇯🇵日本01｜HK｜三网优化', '悦·保底 JP', 'Matcha·🇯🇵JP Tokyo 01', 'toconect·🇯🇵 东京premium2 x2'],
-    韩国: ['悦·🇰🇷韩国2', '微斯·🇰🇷KR-02 · 备用入口', 'Navenix· 🇰🇷韩国01｜HK｜三网优化', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2'],
-    新加坡: ['悦·🇸🇬新加坡1', '🇸🇬 SG02', '星链·sg新加坡02-中转', '微斯·🇸🇬SG-04[SG.GS] · 备用入口', '悦·保底 SG', 'toconect·🇸🇬 新加坡premium4 Hy2 x2']
+    日本: ['悦·🇯🇵日本AI解锁1💎', '微斯·🇯🇵JP-02 · 备用入口', 'Navenix· 🇯🇵日本01｜HK｜三网优化', '悦·保底 JP', 'Matcha·🇯🇵JP Tokyo 01'],
+    韩国: ['悦·🇰🇷韩国2', '微斯·🇰🇷KR-02 · 备用入口', 'Navenix· 🇰🇷韩国01｜HK｜三网优化'],
+    新加坡: ['悦·🇸🇬新加坡1', '🇸🇬 SG02', '星链·sg新加坡02-中转', '微斯·🇸🇬SG-04[SG.GS] · 备用入口', '悦·保底 SG']
   }
   for (const [region, nodes] of Object.entries(samples)) {
     for (const node of nodes) {
@@ -225,6 +226,8 @@ function assertJumpGroups(groups) {
     '自建·台北1·Reality', '自建·台北2·Reality', '自建·洛杉矶·Reality', '一分·日本勿跑大流量', '一分·香港勿跑大流量',
     // V5.01:一分屏蔽高端口出站(43675/31625 静默断流)，排除出地区跳板组(与手机 Clash 对齐)
     '一分·🇭🇰香港HKBN', '一分·🇹🇼台湾', '一分·🇯🇵AWS日本1号', '一分·🇸🇬新加坡1号',
+    // V5.02(RFC-041 P0-12):toconect 已耗尽，临时排除出跳板组
+    'toconect·🇹🇼 台湾家宽1 x2 · 中转2', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2', 'toconect·🇸🇬 新加坡premium4 Hy2 x2',
     '微斯·🇲🇴MO-01 · 备用入口', 'Navenix· 🇲🇴澳门01｜HK｜三网优化×0.5', 'Navenix· 🇬🇧英国01｜HK｜三网优化×0.5', '星链·SHKG-测试',
     // V4.57:没有美国跳板了,美国节点不进任何跳板组(「｜HK｜」线路标记也不算香港)。
     '星链·US拉斯维加斯01-IPLC', '星链·LAX-洛杉矶3', '微斯·🇺🇸US-02 · 备用入口', 'Navenix· 🇺🇸美国02｜HK｜三网优化', '悦·保底 US'
@@ -345,19 +348,57 @@ function assertOracleDomesticDns(dns) {
   assert(servers.every((s) => DOMESTIC_DNS.test(s)), 'Lumex_active.js: +.oracle.com must resolve via domestic DoH only')
 }
 
-// V4.67 / Clash v1.22:美国亚马逊购物走国内直连，页面、图片、支付与人机校验令牌(awswaf.com)必须同出口;排在去广告之后、
-// 境外兜底之前。aws.amazon.com 单列走自动选择，且要排在 amazon.com 之前，否则被后缀规则截走。
-function assertAmazonShoppingDirect(relative, rules, adsRule, foreignRule) {
+// V5.02 / Clash v1.32(RFC-041 P0-02 方案 A):撤出美亚购物与 awswaf.com 全局国内直连，统一走自动选择，
+// 防止海外 AWS WAF 站点暴露中国家宽 IP 并触发与宿主站点的出口分歧。
+function assertAmazonAndAwsWafProxy(relative, rules, adsRule, foreignRule) {
   const ads = rules.indexOf(adsRule)
   const foreign = rules.indexOf(foreignRule)
   assert(ads >= 0 && foreign >= 0, `${relative}: ${adsRule} and ${foreignRule} expected`)
-  for (const suffix of ['amazon.com', 'media-amazon.com', 'ssl-images-amazon.com', 'images-amazon.com', 'payments-amazon.com', 'awswaf.com']) {
-    const at = rules.indexOf(`DOMAIN-SUFFIX,${suffix},国内`)
-    assert(at > ads && at < foreign, `${relative}: DOMAIN-SUFFIX,${suffix} must go through 国内 after ad blocking and before ${foreignRule}`)
-    assert(!rules.some((rule) => rule.startsWith(`DOMAIN-SUFFIX,${suffix},`) && !rule.endsWith(',国内')), `${relative}: ${suffix} must not be routed elsewhere too`)
+  for (const suffix of ['aws.amazon.com', 'awswaf.com']) {
+    const at = rules.indexOf(`DOMAIN-SUFFIX,${suffix},自动选择`)
+    assert(at > ads && at < foreign, `${relative}: DOMAIN-SUFFIX,${suffix} must go through 自动选择 after ad blocking and before ${foreignRule}`)
+    assert(!rules.some((rule) => rule.startsWith(`DOMAIN-SUFFIX,${suffix},`) && !rule.endsWith(',自动选择')), `${relative}: ${suffix} must not be routed to 国内/DIRECT`)
   }
-  const aws = rules.indexOf('DOMAIN-SUFFIX,aws.amazon.com,自动选择')
-  assert(aws >= 0 && aws < rules.indexOf('DOMAIN-SUFFIX,amazon.com,国内'), `${relative}: aws.amazon.com must stay on 自动选择 and precede the amazon.com rule`)
+  for (const suffix of ['amazon.com', 'media-amazon.com', 'ssl-images-amazon.com', 'images-amazon.com', 'payments-amazon.com']) {
+    assert(!rules.some((rule) => rule === `DOMAIN-SUFFIX,${suffix},国内` || rule === `DOMAIN-SUFFIX,${suffix},DIRECT`), `${relative}: ${suffix} must not be forced DIRECT (RFC-041 方案 A)`)
+  }
+}
+
+// V5.02 / Clash v1.32(RFC-041 P0-01):校验被 category-ads-all 涵盖的业务/风控/注册域必须排在去广告之前，
+// 且在 PC/Router DNS nameserver-policy 中排在 geosite:category-ads-all 之前走海外 DoH。
+function assertAdsBypassBeforeBlock(relative, rules, adsRule, dns) {
+  const ads = rules.indexOf(adsRule)
+  assert(ads >= 0, `${relative}: ${adsRule} expected`)
+  for (const rule of [
+    'DOMAIN,gia.jd.com,国内',
+    'DOMAIN-SUFFIX,segment.io,Claude',
+    'DOMAIN-SUFFIX,segment.com,Claude',
+    'DOMAIN,o33249.ingest.us.sentry.io,ChatGPT',
+    'DOMAIN,o33249.ingest.sentry.io,ChatGPT'
+  ]) {
+    const at = rules.indexOf(rule)
+    assert(at >= 0 && at < ads, `${relative}: ${rule} must precede ${adsRule} to avoid category-ads-all shadowing`)
+  }
+  if (dns) {
+    const table = dns['nameserver-policy'] ?? {}
+    const keys = Object.keys(table)
+    const adIdx = keys.indexOf('geosite:category-ads-all')
+    if (adIdx >= 0) {
+      for (const key of ['+.segment.io,+.segment.com', 'o33249.ingest.us.sentry.io,o33249.ingest.sentry.io']) {
+        const at = keys.indexOf(key)
+        assert(at >= 0 && at < adIdx, `${relative}: DNS policy ${key} must precede geosite:category-ads-all`)
+        const servers = [].concat(table[key]).map(String)
+        assert(servers.every((s) => FOREIGN_DNS.test(s)), `${relative}: DNS policy ${key} must use foreign DoH`)
+      }
+    }
+    const cnIdx = keys.indexOf('geosite:cn')
+    if (cnIdx >= 0) {
+      for (const key of ['+.bambulab.cn', '+.bambulab.com', '+.bilibili.com', '+.qq.com']) {
+        const at = keys.indexOf(key)
+        assert(at >= 0 && at < cnIdx, `${relative}: DNS policy ${key} must precede geosite:cn (first match wins)`)
+      }
+    }
+  }
 }
 
 // V4.70 / Clash v1.19:Claude 的附属域名与 claude.ai 同一出口。这些域名也在 geolocation-!cn、ai-chat 等大分类里,
@@ -382,7 +423,7 @@ const CLAUDE_ADDRESS_RULES = [
   'IP-CIDR,160.79.104.0/23,Claude,no-resolve',
   'IP-CIDR,153.61.224.0/22,Claude,no-resolve',
   'IP-CIDR6,2607:6bc0::/48,Claude,no-resolve',
-  // V4.72 / Clash v1.21:语音的媒体服务器在 Google 云 us-east5(12-25 实测),取自 www.gstatic.com/ipranges/cloud.json
+  // V4.72 / Clash v1.21 / V5.02:语音的媒体服务器在 Google 云 us-east5(12-25 实测),取自 www.gstatic.com/ipranges/cloud.json，V5.02 收紧为仅 UDP
   ...[
     '8.231.32.0/20',
     '8.234.3.0/24',
@@ -404,15 +445,15 @@ const CLAUDE_ADDRESS_RULES = [
     '34.186.224.0/19',
     '136.79.128.0/17',
     '136.83.0.0/18',
-  ].map((range) => `IP-CIDR,${range},Claude,no-resolve`),
+  ].map((range) => `AND,((NETWORK,UDP),(IP-CIDR,${range},no-resolve)),Claude`),
 ]
-function assertClaudeByAddressAndUdpBackstop(relative, rules, { requireDomainUdp = false } = {}) {
+function assertClaudeByAddressAndUdpBackstop(relative, rules, { requireDomainUdp = false, udpDomainTag = 'GEOSITE,anthropic' } = {}) {
   const udpToProxy = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.endsWith(',自动选择'))
   assert(udpToProxy >= 0, `${relative}: UDP rule to 自动选择 expected`)
   if (requireDomainUdp) {
     const claudeDomainUdp = rules.findIndex((rule) => rule.startsWith('AND,((NETWORK,UDP),') && rule.endsWith(',Claude'))
     assert(claudeDomainUdp >= 0 && claudeDomainUdp < udpToProxy, `${relative}: Claude domain UDP rule must precede UDP rules to 自动选择`)
-    for (const token of ['DOMAIN-SUFFIX,claude.ai', 'DOMAIN-SUFFIX,claude.com', 'DOMAIN-SUFFIX,anthropic.com', 'DOMAIN-SUFFIX,claudeusercontent.com', 'GEOSITE,anthropic']) {
+    for (const token of ['DOMAIN-SUFFIX,claude.ai', 'DOMAIN-SUFFIX,claude.com', 'DOMAIN-SUFFIX,anthropic.com', 'DOMAIN-SUFFIX,claudeusercontent.com', 'DOMAIN-SUFFIX,grok.com', 'DOMAIN-SUFFIX,x.ai', udpDomainTag]) {
       assert(rules[claudeDomainUdp].includes(token), `${relative}: Claude domain UDP rule must include ${token}`)
     }
   }
@@ -474,6 +515,11 @@ function assertOutlookViaClaude(relative, rules, fallbackRule) {
     'DOMAIN,signup.live.com,Claude',
     'DOMAIN-SUFFIX,hip.live.com,Claude',
     'DOMAIN,fpt.live.com,Claude',
+    'DOMAIN,fpt.microsoft.com,Claude',
+    'DOMAIN,dfp.microsoft.com,Claude',
+    'DOMAIN,api.account.microsoft.com,Claude',
+    'DOMAIN,myaccount.microsoft.com,Claude',
+    'DOMAIN,mysignins.microsoft.com,Claude',
     'DOMAIN,c.live.com,Claude',
     'DOMAIN-SUFFIX,msauth.net,Claude',
     'DOMAIN-SUFFIX,msftauth.net,Claude',
@@ -766,10 +812,38 @@ for (const relative of scripts) {
     }
     assertShoppingRiskControl(output.rules, output.dns)
     assertOracleDomesticDns(output.dns)
-    assertAmazonShoppingDirect(relative, output.rules, 'GEOSITE,category-ads-all,REJECT', 'GEOSITE,geolocation-!cn,自动选择')
+    assertAdsBypassBeforeBlock(relative, output.rules, 'GEOSITE,category-ads-all,REJECT', output.dns)
+    assertAmazonAndAwsWafProxy(relative, output.rules, 'GEOSITE,category-ads-all,REJECT', 'GEOSITE,geolocation-!cn,自动选择')
     assertOutlookViaClaude(relative, output.rules, 'GEOSITE,microsoft,自动选择')
     assertAppleStoreRouting(relative, output.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'PROCESS-NAME,Code.exe,自动选择', dns: output.dns })
     assertClaudeByAddressAndUdpBackstop(relative, output.rules, { requireDomainUdp: true })
+    // V5.02(RFC-041):顶层 ipv6: false、Steam/Epic CDN 先于进程规则、闲置代理集 lazy: true、protected-rules 覆盖四大 AI 组
+    assert.equal(output.ipv6, false, 'Lumex_active.js: top-level ipv6 must be explicitly false (RFC-041 P1-06)')
+    const steamProc = output.rules.indexOf('PROCESS-NAME,Steam.exe,自动选择')
+    for (const cdn of ['steamserver.net', 'steamcontent.com', 'steamstatic.com', 'epicgames.com']) {
+      const idx = output.rules.indexOf(`DOMAIN-SUFFIX,${cdn},DIRECT`)
+      assert(idx >= 0 && idx < steamProc, `Lumex_active.js: ${cdn} DIRECT must precede Steam.exe`)
+    }
+    for (const unused of Object.keys(output['proxy-providers']).filter((n) => n.startsWith('多宝台湾住宅') || n.startsWith('厚道台湾家宽'))) {
+      assert.equal(output['proxy-providers'][unused]['health-check']?.lazy, true, `Lumex_active.js: unused provider ${unused} must set health-check.lazy: true`)
+    }
+    const autoGroup = output['proxy-groups'].find((g) => g.name === '自动选择')
+    assert(new RegExp(autoGroup['exclude-filter'], 'u').test('toconect·🇭🇰 香港（gomami）2 x2.5'), 'Lumex_active.js: 自动选择 must temporarily exclude toconect')
+    assert(Array.isArray(output['protected-rules']) && output['protected-rules'].length >= 50, 'Lumex_active.js: protected-rules must cover all four AI groups')
+    const groupSet = new Set(names)
+    for (const target of ['Claude', 'ChatGPT', 'Gemini', 'Muse']) {
+      assert(output['protected-rules'].some((r) => r.endsWith(`,${target}`)), `Lumex_active.js: protected-rules must protect ${target}`)
+    }
+    for (const r of output['protected-rules']) {
+      const target = r.split(',').filter((p) => p !== 'no-resolve').at(-1)
+      assert(groupSet.has(target), `Lumex_active.js: protected-rules target not defined: ${r}`)
+    }
+    for (const domain of ['x.ai', 'x.com', 'twitter.com', 'twimg.com', 'cardinalcommerce.com', 'paypal.com', 'auth0.com', 'okta.com', 'workos.com', 'clerk.com', 'featuregates.org', 'launchdarkly.com']) {
+      assert(output.rules.includes(`DOMAIN-SUFFIX,${domain},Claude`), `Lumex_active.js: ${domain} must route to Claude`)
+    }
+    for (const domain of ['cursorapi.com', 'cursor-cdn.com']) {
+      assert(output.rules.includes(`DOMAIN-SUFFIX,${domain},ChatGPT`), `Lumex_active.js: ${domain} must route to ChatGPT`)
+    }
     assert(!output['proxy-groups'].some(({ name }) => /Copilot/.test(name)), 'Lumex_active.js: Copilot groups were merged into 自动选择 (V4.75)')
     assertClaudeCompanions(relative, output.rules, 'GEOSITE,anthropic,Claude', ['GEOSITE,github,自动选择', 'PROCESS-NAME,Code.exe,自动选择', 'GEOSITE,geolocation-!cn,自动选择', 'MATCH,自动选择'])
     assertBoundaryHosts(output.hosts, output.dns, output.rules)
@@ -961,15 +1035,15 @@ const IOS_EXPECTED_MEMBERS = {
     tocoKr: 'toconect·🇰🇷 韩国家宽2 x2 · 中转2'
   }
   const CLASH_HK_ADDED = ['duobaoHk', 'duobaoHk2', 'navenixHk', 'navenixHkNoSpace', 'navenixHkt']
-  const CLASH_TOCO_ADDED = ['matchaHk1', 'tocoHk', 'tocoTw', 'tocoJp', 'tocoJpCheap', 'tocoKr']
+  const CLASH_TOCO_ADDED = ['matchaHk1']
+  const CLASH_TOCO_EXCLUDED = ['tocoHk', 'tocoTw', 'tocoJp', 'tocoJpCheap', 'tocoKr']
   const CLASH_EXPECTED_MEMBERS = {
     ...IOS_EXPECTED_MEMBERS,
-    自动选择: { in: ['hk', 'hkFast', 'jp', 'tw', 'twFast', ...CLASH_HK_ADDED, ...CLASH_TOCO_ADDED, 'matchaJp', 'matchaJp4'], out: ['us', 'usFast', 'claude', 'oneHk', 'oneJp', 'oneTw'] },
-    EMBY: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'jp', 'jpAi', 'oneHk', 'oneJp', 'oneTw', 'matchaJp', 'claude', ...CLASH_TOCO_ADDED] },
-    YouTube: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'twFast', 'usFast', 'oneHk', 'oneTw', 'matchaJp', 'claude', ...CLASH_TOCO_ADDED] }
+    自动选择: { in: ['hk', 'hkFast', 'jp', 'tw', 'twFast', ...CLASH_HK_ADDED, ...CLASH_TOCO_ADDED, 'matchaJp', 'matchaJp4'], out: ['us', 'usFast', 'claude', 'oneHk', 'oneJp', 'oneTw', ...CLASH_TOCO_EXCLUDED] },
+    EMBY: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'jp', 'jpAi', 'oneHk', 'oneJp', 'oneTw', 'matchaJp', 'claude', ...CLASH_TOCO_ADDED, ...CLASH_TOCO_EXCLUDED] }
   }
-  // 同一出口的其他名字、别的入口、高倍率/高丢包与没挑中的节点都不进
-  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 01', 'Matcha·🇯🇵日本JP 05', 'Matcha·🇭🇰香港HK 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇸🇬新加坡SG 01', '一分·🇭🇰香港家宽专线', 'toconect·🇭🇰 香港（gomami）3 x2.5', 'toconect·🇭🇰 香港（gomami）4 x2.5', 'toconect·🇯🇵 日本狗屎无优化1', 'toconect·🇸🇬 新加坡premium4 Hy2 x2', 'toconect·🇦🇶 南极洲1 x2 · 中转1']
+  // 同一出口的其他名字、别的入口、高倍率/高丢包与没挑中的节点都不进；v1.32 临时排除已耗尽的 toconect
+  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 01', 'Matcha·🇯🇵日本JP 05', 'Matcha·🇭🇰香港HK 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇸🇬新加坡SG 01', '一分·🇭🇰香港家宽专线', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2', 'toconect·🇸🇬 新加坡premium4 Hy2 x2', 'toconect·🇦🇶 南极洲1 x2 · 中转1']
   const raw = fs.readFileSync(path.join(root, relative), 'utf8')
   assert(!raw.startsWith('\uFEFF'), `${relative}: must not have BOM`)
   assert(!raw.includes('\uFFFD'), `${relative}: contains U+FFFD`)
@@ -996,10 +1070,8 @@ const IOS_EXPECTED_MEMBERS = {
   // v1.14(RFC-038):四个代理集都读路由器发布的同一份 Phone.yaml,路由器生成私有副本时替换这个占位符
   const placeholder = 'https://example.invalid/replace-with-phone-yaml-url'
   const gstatic = 'http://www.gstatic.com/generate_204'
-  // v1.15 加四个「Matcha台湾经*」中转代理集,共八个
-  // v1.16 加「地区一致节点」,共九个
-  // v1.24 加四个「ShardX美国经*」中转代理集,共十三个
-  assert.deepEqual(urls, Array.from({ length: 13 }, () => [placeholder, gstatic]).flat(), `${relative}: subscription urls must stay placeholders`)
+  // v1.32(RFC-041 P0-04):四大 AI 组统一对齐 ShardX，移除 7 个零引用代理集，保留 6 个代理集(组合机场 + 4×ShardX + 地区一致节点)
+  assert.deepEqual(urls, Array.from({ length: 6 }, () => [placeholder, gstatic]).flat(), `${relative}: subscription urls must stay placeholders`)
   // 按两格缩进的名字切开各代理集
   const providers = {}
   for (const line of provider) {
@@ -1007,9 +1079,8 @@ const IOS_EXPECTED_MEMBERS = {
     if (name) providers[name] = []
     else if (Object.keys(providers).length && line.trim() && !line.trim().startsWith('#')) providers[Object.keys(providers).at(-1)].push(line)
   }
-  const MATCHA_RELAYS = { Matcha台湾经香港: '香港', Matcha台湾经台湾: '台湾', Matcha台湾经日本: '日本', Matcha台湾经韩国: '韩国' }
   const SHARDX_RELAYS = { ShardX美国经香港: '香港', ShardX美国经台湾: '台湾', ShardX美国经日本: '日本', ShardX美国经韩国: '韩国' }
-  assert.deepEqual(Object.keys(providers), ['组合机场', '自建经香港', '自建经台湾', ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS), '地区一致节点', '已验证'], `${relative}: unexpected providers`)
+  assert.deepEqual(Object.keys(providers), ['组合机场', ...Object.keys(SHARDX_RELAYS), '地区一致节点'], `${relative}: unexpected providers`)
   for (const [name, body] of Object.entries(providers)) {
     assert(body.some((line) => /^ {4}type: http$/.test(line)), `${relative}: ${name} must be http (Clash for iOS loads file providers empty)`)
     assert(body.some((line) => /^ {6}lazy: true/.test(line)), `${relative}: ${name} health-check must be lazy`)
@@ -1055,13 +1126,22 @@ const IOS_EXPECTED_MEMBERS = {
   // ipv6: false 时内核清掉隧道的 IPv6 地址，隧道不接管 IPv6;App 只拿 IPv4 解析结果靠 dns.ipv6
   assert(/^ipv6: true/m.test(body), `${relative}: the tunnel must take over IPv6`)
   assert(/^dns:\n(?: .*\n)*? {2}ipv6: false/m.test(body), `${relative}: dns.ipv6 must stay off`)
-  assertClaudeByAddressAndUdpBackstop(relative, rules)
-  assertAmazonShoppingDirect(relative, rules, 'RULE-SET,ads,REJECT', 'MATCH,自动选择')
+  assert(/^ {2}respect-rules: true/m.test(body), `${relative}: dns.respect-rules must be enabled (v1.32)`)
+  assert(/^ {2}direct-nameserver:/m.test(body), `${relative}: dns.direct-nameserver required (v1.32)`)
+  assert(/^ {4}"\*\.lan,\+\.local,\+\.home\.arpa": system$/m.test(body), `${relative}: .lan/.local/.home.arpa must resolve via system`)
+  assertClaudeByAddressAndUdpBackstop(relative, rules, { requireDomainUdp: true, udpDomainTag: 'RULE-SET,anthropic' })
+  assertAdsBypassBeforeBlock(relative, rules, 'RULE-SET,ads,REJECT')
+  assertAmazonAndAwsWafProxy(relative, rules, 'RULE-SET,ads,REJECT', 'MATCH,自动选择')
   assertClaudeCompanions(relative, rules, 'RULE-SET,anthropic,Claude', ['RULE-SET,google,Gemini', 'RULE-SET,ai-chat,Gemini', 'MATCH,自动选择'])
   assertOutlookViaClaude(relative, rules, 'MATCH,自动选择')
   assertAppleStoreRouting(relative, rules, { appleFallbackRule: 'RULE-SET,apple,DIRECT', afterDirectRule: 'MATCH,自动选择' })
-  const youtube = rules.findIndex((rule) => rule.startsWith('RULE-SET,youtube,'))
-  assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must come before google`)
+  assert(!groupNames.has('YouTube'), `${relative}: YouTube group merged into Gemini (v1.32)`)
+  const youtube = rules.indexOf('RULE-SET,youtube,Gemini')
+  assert(youtube >= 0 && youtube < rules.findIndex((rule) => rule.startsWith('RULE-SET,google,')), `${relative}: youtube must target Gemini and come before google`)
+  assert(rules.includes('RULE-SET,alibaba,国内') && rules.includes('RULE-SET,jd,国内'), `${relative}: alibaba and jd rule-sets required`)
+  for (const host of ['"+.boundaryai.cn": 192.168.1.200', 'gms.boundaryai.cn: 120.79.148.9', 'software.boundaryai.cn: 192.168.1.67']) {
+    assert(body.includes(host), `${relative}: hosts must include ${host}`)
+  }
 
   const filterOf = (fields) => {
     const value = fields.map((line) => line.match(/^\s*filter:\s*"(.+)"\s*$/)?.[1]).find(Boolean)
@@ -1074,47 +1154,21 @@ const IOS_EXPECTED_MEMBERS = {
   for (const node of [IOS_NODES.sgAi, '微斯·🇸🇬SG-01 · 备用入口', '悦·🇸🇬新加坡2','一分·🇸🇬新加坡专线']) {
     assert(testNone(providerFilter, node),`${relative}: provider filter must exclude ${node}`)
   }
-  // v1.12:组合机场只给 自动选择 / EMBY / YouTube 和跳板用;美国与 AI 解锁节点只有改用「已验证」的四组要,不再收
+  // v1.12 / v1.32:组合机场只给 自动选择 / EMBY 和跳板用
   for (const key of ['hk', 'hkFast', 'jp', 'tw', 'twFast', 'kr', ...CLASH_HK_ADDED, ...CLASH_TOCO_ADDED, 'matchaJp', 'claude']) {
     assert(testAll(providerFilter, CLASH_NODES[key]), `${relative}: provider filter must keep ${CLASH_NODES[key]}`)
   }
-  for (const key of ['us', 'usFast', 'jpAi', 'oneHk', 'oneJp', 'oneTw']) assert(testNone(providerFilter, CLASH_NODES[key]), `${relative}: provider filter must drop ${CLASH_NODES[key]}`)
+  for (const key of ['us', 'usFast', 'jpAi', 'oneHk', 'oneJp', 'oneTw', ...CLASH_TOCO_EXCLUDED]) assert(testNone(providerFilter, CLASH_NODES[key]), `${relative}: provider filter must drop ${CLASH_NODES[key]}`)
   for (const node of CLASH_PROVIDER_EXCLUDED) assert(!providerFilter.test(node), `${relative}: provider filter must exclude ${node}`)
-  // 中转:裸 SS 只能经跳板出现。中转代理集只收洛杉矶的裸 SS(v1.18),dialer-proxy 指向同地区的跳板组;
-  // 跳板组只收微斯、悦,为空时必须拒绝(Clash 默认回落 COMPATIBLE 即直连,SS2022 会从手机直接过墙)。
   const groupField = (group, key) => group.fields.find((line) => line.startsWith(`${key}:`))?.split('#')[0].slice(key.length + 1).trim()
-  const RELAYS = { 自建经香港: '香港', 自建经台湾: '台湾' }
-  const relayNodes = []
-  for (const [name, region] of Object.entries(RELAYS)) {
-    const body = providers[name].map((line) => line.trim())
-    const filter = new RegExp(body.find((line) => line.startsWith('filter:')).match(/"(.+)"/)[1], 'u')
-    // v1.18:台北2 在 ChatGPT、Claude 里只当备用且由路由器决定,中转只剩给 Muse 的洛杉矶
-    assert(filter.test('自建·洛杉矶·SS'), `${relative}: ${name} must keep 自建·洛杉矶·SS`)
-    for (const node of ['自建·台北1·SS', '自建·台北2·SS', '自建·台北1·Reality', '自建·洛杉矶·Reality', '微斯·🇭🇰HK-01 · 备用入口']) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
-    assert(body.includes(`dialer-proxy: 跳板·${region}`), `${relative}: ${name} must dial through 跳板·${region}`)
-    assert(body.includes(`additional-prefix: "中转·${region}-"`), `${relative}: ${name} prefix must name its jump`)
-    relayNodes.push(`中转·${region}-自建·洛杉矶·SS`)
-  }
-  // v1.15:Matcha TW 01/02 经四个跳板的中转,取「✓Claude」副本(路由器判 Claude 不通过时随之消失)
-  const matchaRelayNodes = []
-  for (const [name, region] of Object.entries(MATCHA_RELAYS)) {
-    const body = providers[name].map((line) => line.trim())
-    const filter = new RegExp(body.find((line) => line.startsWith('filter:')).match(/"(.+)"/)[1], 'u')
-    for (const node of ['Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 02 ✓Claude']) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
-    for (const node of ['Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 01 ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓Claude', '自建·台北2·SS', '中转·香港-Matcha·🇹🇼台湾TW 01 ✓Claude']) {
-      assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
-    }
-    assert(body.includes(`dialer-proxy: 跳板·${region}`), `${relative}: ${name} must dial through 跳板·${region}`)
-    assert(body.includes(`additional-prefix: "中转·${region}-"`), `${relative}: ${name} prefix must name its jump`)
-    matchaRelayNodes.push(`中转·${region}-Matcha·🇹🇼台湾TW 01 ✓Claude`, `中转·${region}-Matcha·🇹🇼台湾TW 02 ✓Claude`)
-  }
-  // v1.24:ShardX·美国·宾州 经四个跳板的中转,只收路由器判据通过的 ✓<组名> 副本;已验证代理集显式排除 ^ShardX·
+  // v1.24 / v1.32:ShardX·美国·宾州 经四个跳板的中转,只收路由器判据通过的 ✓<组名> 副本
+  const AI_GROUPS = ['Gemini', 'ChatGPT', 'Claude', 'Muse']
   const shardxRelayNodes = {}
-  for (const g of ['Gemini', 'ChatGPT', 'Claude', 'Muse']) shardxRelayNodes[g] = []
+  for (const g of AI_GROUPS) shardxRelayNodes[g] = []
   for (const [name, region] of Object.entries(SHARDX_RELAYS)) {
     const body = providers[name].map((line) => line.trim())
     const filter = new RegExp(body.find((line) => line.startsWith('filter:')).match(/"(.+)"/)[1], 'u')
-    for (const g of ['Gemini', 'ChatGPT', 'Claude', 'Muse']) {
+    for (const g of AI_GROUPS) {
       assert(filter.test(`ShardX·美国·宾州 ✓${g}`), `${relative}: ${name} must keep ShardX·美国·宾州 ✓${g}`)
       shardxRelayNodes[g].push(`中转·${region}-ShardX·美国·宾州 ✓${g}`)
     }
@@ -1125,16 +1179,11 @@ const IOS_EXPECTED_MEMBERS = {
     assert(body.includes(`additional-prefix: "中转·${region}-"`), `${relative}: ${name} prefix must name its jump`)
   }
   const allShardxRelayNodes = Object.values(shardxRelayNodes).flat()
-  {
-    const body = providers['已验证'].map((line) => line.trim())
-    assert(body.includes('filter: "✓"') && body.some((line) => line.startsWith('exclude-filter: "^ShardX·"')) && !body.some((line) => line.startsWith('override')), `${relative}: 已验证 must take verified non-ShardX nodes only`)
-  }
   const JUMPS = {
-    '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1', 'Matcha·🇭🇰香港HK 01', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'], out: ['一分·🇭🇰香港HKBN', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇭🇰 香港（gomami）3 x2.5'] },
-    '跳板·台湾': { in: ['微斯·🇨🇳TW-01 · 备用入口', '微斯·🇨🇳TW-02[Residential] · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2', 'toconect·🇹🇼 台湾家宽2 x2 · 中转1'], out: ['一分·🇹🇼台湾', '悦·🇹🇼台湾家宽2💎', '微斯·🇭🇰HK-01 · 备用入口', 'Matcha·🇹🇼台湾TW 01'] },
-    // v1.15:给 Matcha 台湾中转用;v1.25 补 0% 丢包 toconect 东京/日本
-    '跳板·日本': { in: ['悦·🇯🇵日本1', '悦·🇯🇵日本2', 'Matcha·🇯🇵日本JP 01', 'Matcha·🇯🇵日本JP 04', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇯🇵 东京premium4 Hy2 x2', 'toconect·🇯🇵 日本狗屎无优化2', 'toconect·🇯🇵 日本狗屎无优化3 Hy2'], out: ['一分·🇯🇵AWS日本1号', '悦·🇯🇵日本家宽2💎', '悦·🇯🇵日本AI解锁1💎', '悦·🇰🇷韩国1', 'toconect·🇯🇵 日本狗屎无优化1'] },
-    '跳板·韩国': { in: ['悦·🇰🇷韩国1', '悦·🇰🇷韩国2', 'toconect·🇰🇷 韩国家宽1 x2 · 中转1', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2'], out: ['三毛·韩国', '悦·🇰🇷韩国家宽2💎', '悦·🇯🇵日本1'] }
+    '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1', 'Matcha·🇭🇰香港HK 01'], out: ['一分·🇭🇰香港HKBN', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'] },
+    '跳板·台湾': { in: ['微斯·🇨🇳TW-01 · 备用入口', '微斯·🇨🇳TW-02[Residential] · 备用入口', '悦·🇹🇼台湾2'], out: ['一分·🇹🇼台湾', '悦·🇹🇼台湾家宽2💎', '微斯·🇭🇰HK-01 · 备用入口', 'Matcha·🇹🇼台湾TW 01', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2'] },
+    '跳板·日本': { in: ['悦·🇯🇵日本1', '悦·🇯🇵日本2', 'Matcha·🇯🇵日本JP 01', 'Matcha·🇯🇵日本JP 04'], out: ['一分·🇯🇵AWS日本1号', '悦·🇯🇵日本家宽2💎', '悦·🇯🇵日本AI解锁1💎', '悦·🇰🇷韩国1', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇯🇵 日本狗屎无优化2'] },
+    '跳板·韩国': { in: ['悦·🇰🇷韩国1', '悦·🇰🇷韩国2'], out: ['三毛·韩国', '悦·🇰🇷韩国家宽2💎', '悦·🇯🇵日本1', 'toconect·🇰🇷 韩国家宽1 x2 · 中转1'] }
   }
   for (const [name, expected] of Object.entries(JUMPS)) {
     const jump = groups.find((group) => group.name === name)
@@ -1142,47 +1191,36 @@ const IOS_EXPECTED_MEMBERS = {
     assert.equal(groupField(jump, 'type'), 'url-test', `${relative}: ${name} unexpected type`)
     assert.equal(groupField(jump, 'empty-fallback'), 'REJECT', `${relative}: ${name} must not fall back to direct when empty`)
     assert(!jump.fields.some((line) => /^(url|interval|lazy):/.test(line)), `${relative}: ${name} must leave testing to the provider`)
-    assert(jump.fields.includes('- 组合机场') && !jump.fields.some((line) => /^- (自建经|已验证)/.test(line)), `${relative}: ${name} must pick from 组合机场 only`)
+    assert(jump.fields.includes('- 组合机场') && !jump.fields.some((line) => /^- ShardX/.test(line)), `${relative}: ${name} must pick from 组合机场 only`)
     const filter = filterOf(jump.fields)
     for (const node of expected.in) {
       assert(testAll(filter, node), `${relative}: ${name} must keep ${node}`)
       assert(testAll(providerFilter, node), `${relative}: provider filter must keep jump ${node}`)
     }
-    for (const node of [...expected.out, '自建·台北1·Reality', '自建·台北2·SS', ...relayNodes, ...matchaRelayNodes, ...allShardxRelayNodes, 'ShardX·美国·宾州']) assert(testNone(filter, node), `${relative}: ${name} must exclude ${node}`)
+    for (const node of [...expected.out, '自建·台北1·Reality', '自建·台北2·SS', ...allShardxRelayNodes, 'ShardX·美国·宾州']) assert(testNone(filter, node), `${relative}: ${name} must exclude ${node}`)
   }
-  // v1.12:这四组的机场节点只取「已验证」里本组的 ✓ 节点(PC 判据通过的出口),外加各自的中转:
-  // Muse 是到洛杉矶的,Gemini 没有;ChatGPT、Claude 在下方 QUALIFIED 单独核对。没 ✓、或 ✓ 的是别的组,都不能进。
-  const VERIFIED = { Gemini: [], Muse: relayNodes }
-  const AI_GROUPS = ['Gemini', 'Muse', 'ChatGPT', 'Claude']
-  for (const [name, relays] of Object.entries(VERIFIED)) {
+  // v1.32(RFC-041 P0-04):四大 AI 组(Gemini / ChatGPT / Claude / Muse)全部对齐 PC/路由器，仅用四条 ShardX·美国·宾州中转
+  for (const name of AI_GROUPS) {
     const group = groups.find((g) => g.name === name)
     assert(group, `${relative}: ${name} required`)
-    assert.equal(groupField(group, 'type'), 'url-test', `${relative}: ${name} unexpected type`)
-    assert.equal(groupField(group, 'empty-fallback'), 'REJECT', `${relative}: ${name} must not fall back to direct when empty`)
-    assert(!group.fields.some((line) => /^(url|interval|lazy):/.test(line)), `${relative}: ${name} must leave testing to the provider`)
-    assert(group.fields.includes('- 已验证') && !group.fields.includes('- 组合机场'), `${relative}: ${name} must take airport nodes only from 已验证`)
-    for (const provider of Object.keys(RELAYS)) {
-      assert.equal(group.fields.includes(`- ${provider}`), relays.length > 0, `${relative}: ${name} ${relays.length ? 'must use' : 'must not use'} ${provider}`)
-    }
-    for (const provider of Object.keys(SHARDX_RELAYS)) {
-      assert(group.fields.includes(`- ${provider}`), `${relative}: ${name} must use ${provider}`)
-    }
+    assert.equal(groupField(group, 'type'), 'url-test', `${relative}: ${name} must be a single url-test`)
+    assert.equal(groupField(group, 'empty-fallback'), 'REJECT', `${relative}: ${name} must not fall back to direct`)
+    assert(!group.fields.some((line) => /^(url|interval|lazy|exclude-filter|proxies):/.test(line)), `${relative}: ${name} must leave testing to the provider and take no fixed members`)
+    const used = group.fields.filter((line) => /^- /.test(line)).map((line) => line.slice(2).trim())
+    assert.deepEqual([...used].sort(), Object.keys(SHARDX_RELAYS).sort(), `${relative}: ${name} uses mismatch`)
     const filter = filterOf(group.fields)
-    for (const node of ['微斯·🇯🇵JP-02 · 备用入口', '自建·台北2·Reality', 'Matcha·🇹🇼TW Chunghwa 01']) {
-      assert(filter.test(`${node} ✓${name}`), `${relative}: ${name} must keep ${node} ✓${name}`)
-      assert(!filter.test(node), `${relative}: ${name} must not take unverified ${node}`)
-      for (const other of AI_GROUPS.filter((o) => o !== name)) {
-        assert(!filter.test(`${node} ✓${other}`), `${relative}: ${name} must not take ${node} ✓${other}`)
-      }
-    }
     for (const node of shardxRelayNodes[name]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
-    for (const other of AI_GROUPS.filter((o) => o !== name)) {
-      for (const node of shardxRelayNodes[other]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
-    }
-    assert(!filter.test('ShardX·美国·宾州'), `${relative}: ${name} must exclude unverified ShardX·美国·宾州`)
-    for (const node of relayNodes) assert.equal(filter.test(node), relays.includes(node), `${relative}: ${name} ${relays.includes(node) ? 'must keep' : 'must exclude'} ${node}`)
-    for (const node of matchaRelayNodes) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
-    for (const node of ['自建·台北1·SS', '自建·台北2·SS', '自建·洛杉矶·SS']) assert(!filter.test(node), `${relative}: ${name} must exclude bare ${node}`)
+    for (const node of [
+      `Matcha·🇹🇼台湾TW 01 ✓${name}`,
+      `自建·台北2·Reality ✓${name}`,
+      '自建·台北2·Reality',
+      '自建·台北2·SS',
+      '中转·香港-自建·洛杉矶·SS',
+      'Matcha·🇹🇼台湾TW 01',
+      'ShardX·美国·宾州',
+      ...AI_GROUPS.filter((o) => o !== name).flatMap((o) => shardxRelayNodes[o])
+    ]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
+    assert(!groups.some((g) => g.name.startsWith(`${name}·`)), `${relative}: ${name} must have no tier groups`)
   }
   // v1.16:手动选择组「地区一致」——Apple 与 Claude 判的地区一致的出口(12-15 实测),不挂规则
   {
@@ -1199,43 +1237,18 @@ const IOS_EXPECTED_MEMBERS = {
     assert.deepEqual(group.fields.filter((line) => /^- /.test(line)), ['- 地区一致节点'], `${relative}: 地区一致 must only use its provider`)
     assert(!rules.some((rule) => rule.split(',').map((part) => part.trim()).includes('地区一致')), `${relative}: no rule may point at 地区一致 (global mode only)`)
   }
-  // v1.18:ChatGPT 仍收判据通过的出口与 Matcha/ShardX 中转;
-  // v1.30:Claude 与 PC / 路由器 V4.91 对齐,硬锁仅用四条 ShardX·美国·宾州中转,彻底杜绝美↔台跨国跳 IP。
-  const QUALIFIED = {
-    ChatGPT: {
-      uses: ['已验证', ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS)],
-      keep: ['Matcha·🇹🇼台湾TW 01 ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', '自建·台北2·Reality ✓ChatGPT', ...matchaRelayNodes],
-      drop: ['自建·台北2·Reality ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 01 ✓Gemini']
-    },
-    Claude: {
-      uses: Object.keys(SHARDX_RELAYS),
-      keep: [],
-      drop: ['Matcha·🇹🇼台湾TW 01 ✓Claude', 'Matcha·🇹🇼台湾TW 02 ✓Claude', '自建·台北2·Reality ✓Claude', '自建·台北2·Reality ✓ChatGPT', 'Matcha·🇹🇼台湾TW 03 ✓ChatGPT', ...matchaRelayNodes]
-    }
-  }
-  for (const [name, expected] of Object.entries(QUALIFIED)) {
-    const group = groups.find((g) => g.name === name)
-    assert(group, `${relative}: ${name} required`)
-    assert.equal(groupField(group, 'type'), 'url-test', `${relative}: ${name} must be a single url-test`)
-    assert.equal(groupField(group, 'empty-fallback'), 'REJECT', `${relative}: ${name} must not fall back to direct`)
-    assert(!group.fields.some((line) => /^(url|interval|lazy|exclude-filter|proxies):/.test(line)), `${relative}: ${name} must leave testing to the provider and take no fixed members`)
-    const used = group.fields.filter((line) => /^- /.test(line)).map((line) => line.slice(2).trim())
-    assert.deepEqual([...used].sort(), [...expected.uses].sort(), `${relative}: ${name} uses mismatch`)
-    const filter = filterOf(group.fields)
-    for (const node of [...expected.keep, ...shardxRelayNodes[name]]) assert(filter.test(node), `${relative}: ${name} must keep ${node}`)
-    for (const node of [...expected.drop, '自建·台北2·Reality', '自建·台北2·SS', '中转·香港-自建·台北2·SS', 'Matcha·🇹🇼台湾TW 01', 'ShardX·美国·宾州', ...relayNodes, ...AI_GROUPS.filter((o) => o !== name).flatMap((o) => shardxRelayNodes[o])]) assert(!filter.test(node), `${relative}: ${name} must exclude ${node}`)
-    assert(!groups.some((g) => g.name.startsWith(`${name}·`)), `${relative}: ${name} must have no tier groups`)
-  }
   for (const group of groups) {
     const field = (key) => groupField(group, key)
     if (field('type') === 'select') continue
-    if (group.name in JUMPS || group.name in VERIFIED || group.name in QUALIFIED) continue
-    // 其余组只从组合机场取:不用中转与已验证代理集,不收中转节点、裸 SS 和 ✓ 节点
+    if (group.name in JUMPS || AI_GROUPS.includes(group.name)) continue
+    // v1.32(RFC-041 P1-02):所有使用代理集的组(含 自动选择 / EMBY)都必须设 empty-fallback: REJECT
+    assert.equal(field('empty-fallback'), 'REJECT', `${relative}: ${group.name} must set empty-fallback: REJECT`)
+    // 其余组只从组合机场取:不用中转代理集,不收中转节点、裸 SS 和 ✓ 节点
     const groupFilter = filterOf(group.fields)
-    for (const name of [...Object.keys(RELAYS), ...Object.keys(MATCHA_RELAYS), ...Object.keys(SHARDX_RELAYS), '已验证']) {
+    for (const name of Object.keys(SHARDX_RELAYS)) {
       assert(!group.fields.includes(`- ${name}`), `${relative}: ${group.name} must not use ${name}`)
     }
-    for (const node of [...relayNodes, ...matchaRelayNodes, ...allShardxRelayNodes, 'ShardX·美国·宾州', '自建·台北1·SS', '自建·台北2·SS', '微斯·🇯🇵JP-02 · 备用入口 ✓Gemini']) {
+    for (const node of [...allShardxRelayNodes, 'ShardX·美国·宾州', '自建·台北1·SS', '自建·台北2·SS', '微斯·🇯🇵JP-02 · 备用入口 ✓Gemini']) {
       assert(!groupFilter.test(node), `${relative}: ${group.name} must exclude ${node}`)
     }
     assert.equal(field('type'), 'url-test', `${relative}: ${group.name} unexpected type`)
@@ -1365,9 +1378,12 @@ function assertPrivateRelays(profile) {
     }
     assert.equal(group.mode === 'coordinator', group.type === 'url-test', `${relative}: ${group.name} coordinator mark`)
   }
-  // 自家节点最先;WebRTC 探测归自动选择,但排在 Claude 的语音地址段后面、国内规则前面
+  // 自家节点最先;WebRTC 探测归自动选择(含 UDP/123),排在 Claude 的语音地址段后面、国内规则前面;路由器 FakeIP 独立网段
+  assert.equal(router.dns['fake-ip-range'], '198.19.0.1/16', `${relative}: router must use isolated 198.19.0.1/16 fake-ip-range (RFC-041 P0-05)`)
+  assert.equal(pc.dns['fake-ip-range'], '198.18.0.1/16', 'Lumex_active.js: PC must stay on 198.18.0.1/16 fake-ip-range')
   const at = (text) => router.rules.findIndex((rule) => rule.includes(text))
   assert.equal(at('NODE-SERVER,self,DIRECT'), 0, `${relative}: own nodes must be matched first`)
-  assert(at('3478-3497') > at('IP-CIDR,136.83.0.0/18,Claude') && at('3478-3497') < at('DOMAIN,gia.jd.com,国内'), `${relative}: STUN rule position`)
+  assert(at('123/3478-3497') > at('IP-CIDR,136.83.0.0/18,no-resolve)),Claude') && at('123/3478-3497') < at('DOMAIN,gia.jd.com,国内'), `${relative}: STUN rule position`)
+  assert(!router.rules.includes('DST-PORT,123,DIRECT'), `${relative}: router must not keep DST-PORT,123,DIRECT after adding UDP/123 STUN`)
   console.log(`[profile-test] ${relative}: OK (${groups.size} groups, ${router.rules.length} rules)`)
 }

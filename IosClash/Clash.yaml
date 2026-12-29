@@ -1,10 +1,13 @@
-# Last Updated: 2026-12-28 [Clash v1.31]
-# v1.31: 与电脑/路由器覆写 V5.00 同步补齐 Stripe Link(link.com)、验证挑战(arkoselabs.com / funcaptcha.com)
-#        与注册埋点(segment.io / segment.com)走 Claude 组，杜绝注册与订阅扣款跨国割裂。
+# Last Updated: 2026-12-29 [Clash v1.32]
+# v1.32(RFC-041 批次 A):
+#   1. 四大 AI 组(Gemini / ChatGPT / Claude / Muse)全部对齐 PC/路由器，仅用四条 ShardX·美国·宾州中转，YouTube 合并回 Gemini，移除 7 个闲置代理集；
+#   2. 自动选择与 EMBY 补齐 empty-fallback: REJECT，临时排除耗尽的 toconect；
+#   3. DNS 升级为加密 DoH + respect-rules + direct-nameserver + nameserver-policy(.lan/.local 走 system)；
+#   4. 修复 segment.io / segment.com / OpenAI Sentry / gia.jd.com 被广告截杀；撤出美亚与 awswaf.com 全局国内直连(方案 A)；
+#   5. 补齐 Grok/X、Cursor、微软风控、3DS2/PayPal、SSO、Statsig/LaunchDarkly、AI 非 443 UDP、alibaba/jd 规则集与 BoundaryAI hosts，GCP 语音段收紧为仅 UDP。
 #        (历史版本变更见 git log)
 # mihomo 配置,按 Clash(OmniWide)1.0.13 / 内核 v1.19.33-clash.4 的源码调优,Clash Mi 也能导入,但下面标了 OmniWide 的说法不适用于它。
-# 分流基本同 IosStash/Stash.stoverride v3.00,差别:只认纯 IP 连接的嗅探、Apple 17.0.0.0/8 直连、STUN 走代理、隧道接管 IPv6;除 EMBY、Muse 外,各组都多收自建台北两台;自建洛杉矶进除 Claude 外的各组;除 Muse 外,各组都多收悦的台湾家宽;不收新加坡。
-# ⚠️ 本仓库公开,下方订阅地址是占位符(13 处,十三个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
+# ⚠️ 本仓库公开,下方订阅地址是占位符(6 处,六个代理集)。路由器发布私有副本时自动换成 Gist 上 Phone.yaml 的地址;手工导入时同样都换成它。
 
 mode: rule
 log-level: error
@@ -31,32 +34,48 @@ sniffer:
       ports: [80, 8080]
 
 hosts:
-  # BoundaryAI 内网服务,与 PC 一致
+  # BoundaryAI 内网服务,与 PC V4.66+ 一致
+  "+.boundaryai.cn": 192.168.1.200
+  gms.boundaryai.cn: 120.79.148.9
   pola.boundaryai.com: 192.168.1.200
   skillhub.boundaryai.cn: 192.168.1.67
+  software.boundaryai.cn: 192.168.1.67
 
 # ==========================================
 # DNS
 # ==========================================
-# 走代理的域名靠 fake-ip 不在本机解析,所有 IP 规则也都带 no-resolve(RFC-031),所以默认上游只服务直连域名,国内 UDP 最省。
-# 不配 fallback(RFC-031);节点域名单独走 IP 直连的 DoH,运营商看不到机场域名。
+# v1.32(RFC-041 P0-06):升级为加密 DoH + respect-rules + direct-nameserver，消除明文国内 UDP 泄露及 .lan/.local 发往公网 DNS 的问题。
 dns:
   enable: true
   ipv6: false # App 只拿到 IPv4 解析结果,与上方全局 ipv6 是两回事
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
+  respect-rules: true
   use-hosts: true
-  nameserver:
+  default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  direct-nameserver-follow-policy: true
   proxy-server-nameserver:
     - https://223.5.5.5/dns-query
     - https://223.6.6.6/dns-query
   nameserver-policy:
-    "+.qq.com": 119.29.29.29
-    "+.bilibili.com": 119.29.29.29
-    "+.taobao.com": 223.5.5.5
-    "+.aliyun.com": 223.5.5.5
+    "*.lan,+.local,+.home.arpa": system
+    "gia.jd.com": https://dns.alidns.com/dns-query
+    "+.segment.io,+.segment.com":
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    "o33249.ingest.us.sentry.io,o33249.ingest.sentry.io":
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    "+.bambulab.cn,+.bambulab.com,+.bilibili.com,+.qq.com": https://doh.pub/dns-query
+    "+.taobao.com,+.aliyun.com,+.apple.com,+.icloud.com,+.icloud-content.com,+.mzstatic.com,+.ntp.org,time.*.com,time.*.gov,time.*.edu.cn,time.*.apple.com,time1.cloud.tencent.com": https://dns.alidns.com/dns-query
   fake-ip-filter:
     - "*.lan"
     - "+.local"
@@ -86,11 +105,9 @@ proxy-providers:
     url: "https://example.invalid/replace-with-phone-yaml-url"
     path: ./providers/group.yaml
     interval: 3600 # v1.14:路由器内容变了才写 Gist(每小时查一次判据结论);没变时 Gist 回 304,不重新下载
-    # v1.12 起只给 自动选择 / EMBY / YouTube 和两个跳板组用(Gemini、Muse、Claude、ChatGPT 改用下方「已验证」),
-    #   去掉了只有那四组用的微斯 / 悦的美国节点与悦的 AI 解锁节点,少测一批。
-    # v1.13:写 [.] 与「 ?」而不用反斜杠——双引号里 \. \s 是非法转义,整份配置加载失败;Navenix 的名字在「·」后带空格,写成可有可无
-    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾|🇰🇷韩国)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇭🇰香港HK 01$|Matcha·🇯🇵日本JP 0[1-4]$|toconect·(🇭🇰 香港（gomami）([12]|3 Hy2|4 Hy2) x2[.]5|🇹🇼 台湾家宽[12] x2 · 中转[12]|🇯🇵 (东京premium([12]|3 Hy2|4 Hy2) x2|日本狗屎无优化(2|3 Hy2))|🇰🇷 韩国家宽[12] x2 · 中转[12])$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
-    exclude-filter: "✓" # v1.14:同一份 Phone.yaml 里还有「<落地> ✓<组名>」副本,只归「已验证」
+    # v1.32:临时排除已耗尽的 toconect(续费后可随时加回)
+    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾|🇰🇷韩国)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇭🇰香港HK 01$|Matcha·🇯🇵日本JP 0[1-4]$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
+    exclude-filter: "✓" # v1.14:同一份 Phone.yaml 里还有「<落地> ✓<组名>」副本,不进组合机场
     # 不按协议排除 Hysteria2:2026-11-02 同机场比较,悦差一些、一分更好,家宽数据也不能代表手机。QUIC 连接在用时每 10 秒发一次心跳(sing-quic DefaultKeepAlivePeriod),耗电差多少没测过。
     health-check:
       enable: true
@@ -100,116 +117,9 @@ proxy-providers:
       timeout: 3000 # 死节点占着并发名额直到超时,一轮的时间几乎都花在这;2026-11-01 实测活节点超过 3 秒的只有 1/49
       lazy: true
 
-  # 中转(v1.11 台北,v1.12 加洛杉矶,v1.18 只剩洛杉矶):裸 SS「自建·<机器>·SS」经机场跳板连,出口仍是自建机本机(PC 上同名中转的手机版)。
-  #   必须是 http:Clash(OmniWide)不带本地文件,type: file 的代理集会加载成空的(bind/clash/plan_resources.go
-  #   「a file provider reads a path this app does not carry」),所以不能像 PC 那样读组合机场下载好的文件,各自再下一份 Gist。
-  #   按跳板拆、不按落地拆:每多一个代理集就多下载一份 Gist。dialer-proxy 指向的组名写错时整份配置加载失败(不会偷偷直连)。
-  #   只给 Muse 用;懒加载按代理集算,这些组闲着时这里不测。
-  自建经香港:
-    type: http
-    url: "https://example.invalid/replace-with-phone-yaml-url"
-    path: ./providers/relay-hk.yaml
-    interval: 3600
-    filter: "^自建·洛杉矶·SS$"
-    exclude-filter: "✓"
-    override:
-      dialer-proxy: 跳板·香港
-      additional-prefix: "中转·香港-"
-    health-check:
-      enable: true
-      url: http://www.gstatic.com/generate_204
-      expected-status: 204
-      interval: 1800
-      timeout: 3000
-      lazy: true
-  自建经台湾:
-    type: http
-    url: "https://example.invalid/replace-with-phone-yaml-url"
-    path: ./providers/relay-tw.yaml
-    interval: 3600
-    filter: "^自建·洛杉矶·SS$"
-    exclude-filter: "✓"
-    override:
-      dialer-proxy: 跳板·台湾
-      additional-prefix: "中转·台湾-"
-    health-check:
-      enable: true
-      url: http://www.gstatic.com/generate_204
-      expected-status: 204
-      interval: 1800
-      timeout: 3000
-      lazy: true
-
-  # v1.15:Matcha 台湾家宽 TW 01/02 经香港 / 台湾 / 日本 / 韩国跳板的中转,出口仍是它们自己的 HiNet 家宽(PC、路由器上有同名中转)。
-  #   取 Phone.yaml 里的「✓Claude」副本:路由器判它不通过时,这里的中转随之消失。Claude 的判据比 ChatGPT 严(另要家宽、低风险),
-  #   过了 Claude 必过 ChatGPT,所以两组都收。改名后是「中转·日本-Matcha·🇹🇼台湾TW 01 ✓Claude」。
-  Matcha台湾经香港:
-    type: http
-    url: "https://example.invalid/replace-with-phone-yaml-url"
-    path: ./providers/matcha-tw-hk.yaml
-    interval: 3600
-    filter: "^Matcha·🇹🇼台湾TW 0[12] ✓Claude$"
-    override:
-      dialer-proxy: 跳板·香港
-      additional-prefix: "中转·香港-"
-    health-check:
-      enable: true
-      url: http://www.gstatic.com/generate_204
-      expected-status: 204
-      interval: 1800
-      timeout: 3000
-      lazy: true
-  Matcha台湾经台湾:
-    type: http
-    url: "https://example.invalid/replace-with-phone-yaml-url"
-    path: ./providers/matcha-tw-tw.yaml
-    interval: 3600
-    filter: "^Matcha·🇹🇼台湾TW 0[12] ✓Claude$"
-    override:
-      dialer-proxy: 跳板·台湾
-      additional-prefix: "中转·台湾-"
-    health-check:
-      enable: true
-      url: http://www.gstatic.com/generate_204
-      expected-status: 204
-      interval: 1800
-      timeout: 3000
-      lazy: true
-  Matcha台湾经日本:
-    type: http
-    url: "https://example.invalid/replace-with-phone-yaml-url"
-    path: ./providers/matcha-tw-jp.yaml
-    interval: 3600
-    filter: "^Matcha·🇹🇼台湾TW 0[12] ✓Claude$"
-    override:
-      dialer-proxy: 跳板·日本
-      additional-prefix: "中转·日本-"
-    health-check:
-      enable: true
-      url: http://www.gstatic.com/generate_204
-      expected-status: 204
-      interval: 1800
-      timeout: 3000
-      lazy: true
-  Matcha台湾经韩国:
-    type: http
-    url: "https://example.invalid/replace-with-phone-yaml-url"
-    path: ./providers/matcha-tw-kr.yaml
-    interval: 3600
-    filter: "^Matcha·🇹🇼台湾TW 0[12] ✓Claude$"
-    override:
-      dialer-proxy: 跳板·韩国
-      additional-prefix: "中转·韩国-"
-    health-check:
-      enable: true
-      url: http://www.gstatic.com/generate_204
-      expected-status: 204
-      interval: 1800
-      timeout: 3000
-      lazy: true
-
-  # v1.24:ShardX·美国·宾州 经香港 / 台湾 / 日本 / 韩国四路跳板的中转。只取 Phone.yaml 里路由器判据通过的「✓<组名>」副本
+  # v1.24 / v1.32:ShardX·美国·宾州 经香港 / 台湾 / 日本 / 韩国四路跳板的中转。只取 Phone.yaml 里路由器判据通过的「✓<组名>」副本
   #   (原节点在 Phone.yaml 里自带 dialer-proxy: REJECT 锁,此处由 override.dialer-proxy 指定跳板,杜绝裸 SOCKS5 过墙)。
+  #   v1.32 起四大 AI 组全部对齐 ShardX，移除不再被引用的 自建经* / Matcha台湾经* / 已验证 7 个代理集以减半 iOS 隧道内存与拉取开销。
   ShardX美国经香港:
     type: http
     url: "https://example.invalid/replace-with-phone-yaml-url"
@@ -283,24 +193,6 @@ proxy-providers:
     interval: 3600
     filter: "^(悦·🇺🇸美国(2|AI解锁2💎|专属2💎|家宽2💎)|Matcha·🇺🇸美国US 0[1-4]|Matcha·🇹🇼台湾TW 0[34]|自建·(台北2|洛杉矶)·Reality)$"
     exclude-filter: "✓"
-    health-check:
-      enable: true
-      url: http://www.gstatic.com/generate_204
-      expected-status: 204
-      interval: 1800
-      timeout: 3000
-      lazy: true
-
-  # 判据通过的出口(v1.12 起;v1.14 起由路由器内核读自己的解锁判据结论,与节点一起写进 Phone.yaml,结论变了才发布)。
-  #   节点名末尾「✓组名」,同一节点按组各出现一次;不含裸 SS。
-  #   Gemini、Muse、Claude、ChatGPT 只从这里取机场节点:没验过或验出不符的一律不用,组为空时拒绝连接。
-  已验证:
-    type: http
-    url: "https://example.invalid/replace-with-phone-yaml-url"
-    path: ./providers/verified.yaml
-    interval: 3600
-    filter: "✓"
-    exclude-filter: "^ShardX·" # v1.24:ShardX 为裸 SOCKS5(带 dialer-proxy: REJECT 锁),只能经上方四路跳板中转,不进直连已验证
     health-check:
       enable: true
       url: http://www.gstatic.com/generate_204
@@ -402,6 +294,20 @@ rule-providers:
     url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs
     path: ./rules/tiktok.mrs
     interval: 604800
+  alibaba:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/alibaba.mrs
+    path: ./rules/alibaba.mrs
+    interval: 604800
+  jd:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/jd.mrs
+    path: ./rules/jd.mrs
+    interval: 604800
 
 # ==========================================
 # 策略组
@@ -412,8 +318,9 @@ proxy-groups:
     icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Urltest.png
     use:
       - 组合机场
-    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇭🇰香港HK 01$|Matcha·🇯🇵日本JP 0[1-4]$|toconect·(🇭🇰 香港（gomami）([12]|3 Hy2|4 Hy2) x2[.]5|🇹🇼 台湾家宽[12] x2 · 中转[12]|🇯🇵 (东京premium([12]|3 Hy2|4 Hy2) x2|日本狗屎无优化(2|3 Hy2))|🇰🇷 韩国家宽[12] x2 · 中转[12])$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
+    filter: "^(微斯·(🇭🇰|🇨🇳TW|🇯🇵|🇰🇷).*备用入口$|悦·🇭🇰|悦·(🇯🇵日本|🇹🇼台湾)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|Matcha·🇭🇰香港HK 01$|Matcha·🇯🇵日本JP 0[1-4]$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
     tolerance: 100
+    empty-fallback: REJECT
 
   # 不收日本(与 PC 一致)和台北两台(VPS 流量有限);不收微斯:它延迟最低但流量有限,视频留给不限量的悦、多宝和 Navenix 香港(×0.5 入口半价,HKT 入口按 1 倍)。
   # 收自建洛杉矶(每月 1000GB,与 PC V4.27 一致)。
@@ -426,54 +333,34 @@ proxy-groups:
     # 倍率高于 2 的节点按倍数扣流量,视频不用(2 倍本身保留)。认 ×N、xN、Nx、N倍、倍率:N;与 PC 同一条规则,说明见 Lumex_active.js 的 EMBY 组。单引号:反斜杠原样保留
     exclude-filter: '(?:×|(?<![A-Za-z])[xX])\s*(?:(?:[3-9]|[1-9]\d+)(?:\.\d+)?|2\.\d*[1-9]\d*)(?!\d)|(?<![\d.])(?:(?:[3-9]|[1-9]\d+)(?:\.\d+)?|2\.\d*[1-9]\d*)\s*(?:[xX×](?![A-Za-z])|倍)|倍率\s*[:：]?\s*(?:(?:[3-9]|[1-9]\d+)(?:\.\d+)?|2\.\d*[1-9]\d*)(?!\d)'
     tolerance: 100
+    empty-fallback: REJECT
 
-  # 比 EMBY 多收台北两台,其余相同,原因也相同:YouTube 走 自动选择 会选中微斯,很快用完它的流量。
-  - name: YouTube
-    type: url-test
-    icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/YouTube.png
-    use:
-      - 组合机场
-    filter: "^(悦·🇭🇰|悦·(🇰🇷韩国|🇹🇼台湾)[12]( · |$)|悦·🇹🇼台湾家宽[12]|多宝·🇭🇰香港0[24]-hkt$|Navenix· ?🇭🇰香港0[1-3]｜(三网优化×0[.]5|HKT｜移联优化)$|自建·(台北[0-9]+|洛杉矶)·Reality$)"
-    tolerance: 100
-
-  # v1.12:下面四组只用判据通过的出口(代理集「已验证」,见上方;v1.14 起由路由器验证),候选范围随路由器各组而定。
-  #   empty-fallback:组被滤空时拒绝连接,不带真实 IP 直连。
-  # Google 与 TikTok 也走本组。判据看 Google 自己判定的国家(Gemini 首页三字母码)。
+  # v1.32(RFC-041 P0-04 / P2-03):四大 AI 组(Gemini / ChatGPT / Claude / Muse)全部与 PC/路由器对齐，仅用四条 ShardX·美国·宾州中转，
+  #   且 YouTube 合并回 Gemini，彻底杜绝手机端同账号及人机/支付/Auth 跨区割裂；empty-fallback 均设为 REJECT。
   - name: Gemini
     type: url-test
     icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Google.png
     use:
-      - 已验证
       - ShardX美国经香港
       - ShardX美国经台湾
       - ShardX美国经日本
       - ShardX美国经韩国
-    filter: "✓Gemini$"
+    filter: "^中转·(香港|台湾|日本|韩国)-ShardX·美国·宾州 ✓Gemini$"
     tolerance: 100
     empty-fallback: REJECT
 
-  # v1.18:ChatGPT、Claude 只收判据通过的出口与 Matcha TW 01/02 的中转。台北2 只当备用,由路由器发布时决定:
-  #   别的出口一个通过的都没有,才有「自建·台北2·Reality ✓<组名>」,所以这里不分层,按 ✓ 收就行。
-  # 判据:chatgpt.com 前面 Cloudflare 的 loc=TW。Matcha 的中转取的是 ✓Claude 副本(见上方代理集),所以另写一段。
   - name: ChatGPT
     type: url-test
     icon: https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/OpenAI.png
     use:
-      - 已验证
-      - Matcha台湾经香港
-      - Matcha台湾经台湾
-      - Matcha台湾经日本
-      - Matcha台湾经韩国
       - ShardX美国经香港
       - ShardX美国经台湾
       - ShardX美国经日本
       - ShardX美国经韩国
-    filter: "(✓ChatGPT$|^中转·(香港|台湾|日本|韩国)-Matcha·🇹🇼台湾TW 0[12] ✓Claude$)"
+    filter: "^中转·(香港|台湾|日本|韩国)-ShardX·美国·宾州 ✓ChatGPT$"
     tolerance: 100
     empty-fallback: REJECT
 
-  # v1.30:与 PC / 路由器 V4.91 对齐,仅用四条 ShardX·美国·宾州中转(固定出口 65.86.231.62),
-  #   不再引用「已验证」与 Matcha 台湾中转,杜绝手机与电脑/路由器之间美↔台跨国跳 IP。
   - name: Claude
     type: url-test
     icon: https://www.google.com/s2/favicons?domain=claude.ai&sz=128
@@ -486,20 +373,15 @@ proxy-groups:
     tolerance: 100
     empty-fallback: REJECT
 
-  # 判据:Meta 判定的国家是美国。Facebook / Instagram 也走本组(V4.25),保持 Meta 看到的地区一致。
-  #   另收经香港 / 台湾跳板到洛杉矶的 SS 中转(出口是洛杉矶本机,PC 上同名中转判通过)。
   - name: Muse
     type: url-test
     icon: https://www.google.com/s2/favicons?domain=muse.ai&sz=128
     use:
-      - 已验证
-      - 自建经香港
-      - 自建经台湾
       - ShardX美国经香港
       - ShardX美国经台湾
       - ShardX美国经日本
       - ShardX美国经韩国
-    filter: "(✓Muse$|^中转·(香港|台湾)-自建·洛杉矶·SS$)"
+    filter: "^中转·(香港|台湾|日本|韩国)-ShardX·美国·宾州 ✓Muse$"
     tolerance: 100
     empty-fallback: REJECT
 
@@ -518,7 +400,7 @@ proxy-groups:
     type: url-test
     use:
       - 组合机场
-    filter: "^(微斯·🇭🇰.*备用入口$|悦·🇭🇰|Matcha·🇭🇰香港HK 01$|toconect·🇭🇰 香港（gomami）([12]|3 Hy2|4 Hy2) x2[.]5$)"
+    filter: "^(微斯·🇭🇰.*备用入口$|悦·🇭🇰|Matcha·🇭🇰香港HK 01$)"
     tolerance: 100
     empty-fallback: REJECT
 
@@ -526,16 +408,16 @@ proxy-groups:
     type: url-test
     use:
       - 组合机场
-    filter: "^(微斯·🇨🇳TW.*备用入口$|悦·🇹🇼台湾[12]( · |$)|toconect·🇹🇼 台湾家宽[12] x2 · 中转[12]$)"
+    filter: "^(微斯·🇨🇳TW.*备用入口$|悦·🇹🇼台湾[12]( · |$))"
     tolerance: 100
     empty-fallback: REJECT
 
-  # v1.15:给 Matcha TW 01/02 的中转用。日本另收 Matcha 日本 01~04;v1.25 补实测 0% 丢包的 toconect 东京/日本节点。
+  # v1.32:临时排除耗尽的 toconect，续费后恢复。
   - name: 跳板·日本
     type: url-test
     use:
       - 组合机场
-    filter: "^(悦·🇯🇵日本[12]( · |$)|Matcha·🇯🇵日本JP 0[1-4]$|toconect·🇯🇵 (东京premium([12]|3 Hy2|4 Hy2) x2|日本狗屎无优化(2|3 Hy2))$)"
+    filter: "^(悦·🇯🇵日本[12]( · |$)|Matcha·🇯🇵日本JP 0[1-4]$)"
     tolerance: 100
     empty-fallback: REJECT
 
@@ -543,7 +425,7 @@ proxy-groups:
     type: url-test
     use:
       - 组合机场
-    filter: "^(悦·🇰🇷韩国[12]( · |$)|toconect·🇰🇷 韩国家宽[12] x2 · 中转[12]$)"
+    filter: "^(悦·🇰🇷韩国[12]( · |$))"
     tolerance: 100
     empty-fallback: REJECT
 
@@ -612,45 +494,60 @@ rules:
   # === 拦截 QUIC:只拦要走代理的。国内 QUIC 照常直连,不必被拒后再重试一次 TCP ===
   - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((RULE-SET,cn-site))),(NOT,((RULE-SET,cn-ip,no-resolve)))),REJECT
 
+  # === AI 非 443 UDP 语音/WebRTC(v1.32 对齐 PC/路由器，排在 STUN 之前防止抢占到自动选择) ===
+  - AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,facebook.net),(DOMAIN-SUFFIX,fb.com),(DOMAIN-SUFFIX,fb.me),(DOMAIN-SUFFIX,fb.gg),(DOMAIN-SUFFIX,messenger.com),(DOMAIN-SUFFIX,m.me),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,threads.net),(DOMAIN-SUFFIX,threads.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai),(RULE-SET,facebook),(RULE-SET,instagram)))),Muse
+  - AND,((NETWORK,UDP),(OR,((RULE-SET,google),(RULE-SET,youtube)))),Gemini
+  - AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,openai.com),(DOMAIN-SUFFIX,chatgpt.com),(RULE-SET,openai)))),ChatGPT
+  - AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(DOMAIN-SUFFIX,grok.com),(DOMAIN-SUFFIX,x.ai),(RULE-SET,anthropic)))),Claude
+
   # === Anthropic 官方接入地址段(v1.20):语音通话直接连 IP,没有域名可认;要排在下面的 STUN 端口规则之前 ===
   - IP-CIDR,160.79.104.0/23,Claude,no-resolve
   - IP-CIDR,153.61.224.0/22,Claude,no-resolve
   - IP-CIDR6,2607:6bc0::/48,Claude,no-resolve
-  # Claude 语音的媒体服务器:Google 云 us-east5(v1.21)。只管直接连 IP 的连接,按域名访问的网站不受影响
-  - IP-CIDR,8.231.32.0/20,Claude,no-resolve
-  - IP-CIDR,8.234.3.0/24,Claude,no-resolve
-  - IP-CIDR,8.234.4.0/22,Claude,no-resolve
-  - IP-CIDR,8.234.32.0/19,Claude,no-resolve
-  - IP-CIDR,8.237.160.0/19,Claude,no-resolve
-  - IP-CIDR,34.1.16.0/20,Claude,no-resolve
-  - IP-CIDR,34.4.102.0/23,Claude,no-resolve
-  - IP-CIDR,34.113.0.0/16,Claude,no-resolve
-  - IP-CIDR,34.127.160.0/20,Claude,no-resolve
-  - IP-CIDR,34.144.176.0/20,Claude,no-resolve
-  - IP-CIDR,34.152.112.0/20,Claude,no-resolve
-  - IP-CIDR,34.153.16.0/20,Claude,no-resolve
-  - IP-CIDR,34.157.32.0/22,Claude,no-resolve
-  - IP-CIDR,34.157.160.0/22,Claude,no-resolve
-  - IP-CIDR,34.162.0.0/16,Claude,no-resolve
-  - IP-CIDR,34.183.184.0/21,Claude,no-resolve
-  - IP-CIDR,34.184.184.0/21,Claude,no-resolve
-  - IP-CIDR,34.186.224.0/19,Claude,no-resolve
-  - IP-CIDR,136.79.128.0/17,Claude,no-resolve
-  - IP-CIDR,136.83.0.0/18,Claude,no-resolve
+  # Claude 语音的媒体服务器:Google 云 us-east5(v1.21,v1.32 收紧为仅 UDP)
+  - AND,((NETWORK,UDP),(IP-CIDR,8.231.32.0/20,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,8.234.3.0/24,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,8.234.4.0/22,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,8.234.32.0/19,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,8.237.160.0/19,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.1.16.0/20,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.4.102.0/23,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.113.0.0/16,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.127.160.0/20,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.144.176.0/20,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.152.112.0/20,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.153.16.0/20,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.157.32.0/22,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.157.160.0/22,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.162.0.0/16,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.183.184.0/21,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.184.184.0/21,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,34.186.224.0/19,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,136.79.128.0/17,no-resolve)),Claude
+  - AND,((NETWORK,UDP),(IP-CIDR,136.83.0.0/18,no-resolve)),Claude
 
-  # === 广告 ===
+  # === 广告(先放行被 category-ads-all 误伤的风控/注册/Sentry 域) ===
+  - DOMAIN,gia.jd.com,国内
+  - DOMAIN-SUFFIX,segment.io,Claude
+  - DOMAIN-SUFFIX,segment.com,Claude
+  - DOMAIN,o33249.ingest.us.sentry.io,ChatGPT
+  - DOMAIN,o33249.ingest.sentry.io,ChatGPT
   - RULE-SET,ads,REJECT
 
-  # === OpenAI ===
+  # === OpenAI / Cursor ===
   - DOMAIN-SUFFIX,openai.com,ChatGPT
   - DOMAIN-SUFFIX,chatgpt.com,ChatGPT
   - DOMAIN-SUFFIX,oaistatic.com,ChatGPT
   - DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT
   - DOMAIN-SUFFIX,sora.com,ChatGPT
-  - DOMAIN,o33249.ingest.us.sentry.io,ChatGPT # v1.23:OpenAI 官方 Sentry
+  - DOMAIN-SUFFIX,cursor.com,ChatGPT
+  - DOMAIN-SUFFIX,withcursor.com,ChatGPT
+  - DOMAIN-SUFFIX,cursor.sh,ChatGPT
+  - DOMAIN-SUFFIX,cursorapi.com,ChatGPT
+  - DOMAIN-SUFFIX,cursor-cdn.com,ChatGPT
   - RULE-SET,openai,ChatGPT
 
-  # === Anthropic(含 Intercom、Statsig,与 PC 一致);grok 也走本组 ===
+  # === Anthropic(含 Intercom、Statsig、支付/3DS2/SSO,与 PC 一致);grok / x.ai / x.com 也走本组 ===
   - DOMAIN-SUFFIX,anthropic.com,Claude
   - DOMAIN-SUFFIX,claude.ai,Claude
   - DOMAIN-SUFFIX,claude.com,Claude
@@ -663,16 +560,31 @@ rules:
   - DOMAIN-SUFFIX,intercomcdn.com,Claude
   - DOMAIN-SUFFIX,statsig.com,Claude
   - DOMAIN-SUFFIX,statsigapi.net,Claude
+  - DOMAIN-SUFFIX,featuregates.org,Claude
+  - DOMAIN-SUFFIX,statsigcdn.com,Claude
+  - DOMAIN-SUFFIX,prodregistryv2.org,Claude
+  - DOMAIN-SUFFIX,launchdarkly.com,Claude
   - DOMAIN-SUFFIX,hcaptcha.com,Claude # 人机验证要与 claude.ai 同一出口
   - DOMAIN-SUFFIX,challenges.cloudflare.com,Claude # 同上(Cloudflare Turnstile)
+  - DOMAIN-SUFFIX,cloudflareinsights.com,Claude
   - DOMAIN-SUFFIX,stripe.com,Claude # v1.29: Stripe 支付与 Radar 反欺诈指纹与 claude.ai 同一出口
   - DOMAIN-SUFFIX,stripe.network,Claude
   - DOMAIN-SUFFIX,stripecdn.com,Claude
-  - DOMAIN-SUFFIX,link.com,Claude # v1.31: Stripe Link 结账与注册验证/埋点同走 Claude 组
+  - DOMAIN-SUFFIX,link.com,Claude # v1.31 / v1.32: Stripe Link、3DS2、PayPal、SSO 与验证挑战同走 Claude 组
+  - DOMAIN-SUFFIX,cardinalcommerce.com,Claude
+  - DOMAIN-SUFFIX,arcot.com,Claude
+  - DOMAIN-SUFFIX,adyen.com,Claude
+  - DOMAIN-SUFFIX,braintreegateway.com,Claude
+  - DOMAIN-SUFFIX,paypal.com,Claude
+  - DOMAIN-SUFFIX,paypalobjects.com,Claude
+  - DOMAIN-SUFFIX,auth0.com,Claude
+  - DOMAIN-SUFFIX,okta.com,Claude
+  - DOMAIN-SUFFIX,oktacdn.com,Claude
+  - DOMAIN-SUFFIX,workos.com,Claude
+  - DOMAIN-SUFFIX,stytch.com,Claude
+  - DOMAIN-SUFFIX,clerk.com,Claude
   - DOMAIN-SUFFIX,arkoselabs.com,Claude
   - DOMAIN-SUFFIX,funcaptcha.com,Claude
-  - DOMAIN-SUFFIX,segment.io,Claude
-  - DOMAIN-SUFFIX,segment.com,Claude
   # v1.19:附属域名与 claude.ai 同一出口;必须排在 ai-chat 规则集之前,它也收了这些域名,会带去 Gemini 组
   - DOMAIN-SUFFIX,claudeusercontent.com,Claude # Artifacts 与用户文件
   - DOMAIN-SUFFIX,claudemcpcontent.com,Claude # 连接器的交互小组件
@@ -688,6 +600,10 @@ rules:
   - DOMAIN-SUFFIX,intercom-sheets.com,Claude # 客服窗口的内嵌页
   - RULE-SET,anthropic,Claude # 官方域名分类,兜底
   - DOMAIN-SUFFIX,grok.com,Claude
+  - DOMAIN-SUFFIX,x.ai,Claude
+  - DOMAIN-SUFFIX,x.com,Claude
+  - DOMAIN-SUFFIX,twitter.com,Claude
+  - DOMAIN-SUFFIX,twimg.com,Claude
 
   # === Outlook 邮箱 / 手机 Outlook / 微软账号登录与 MFA(v1.26 与电脑/路由器 V4.94 同步) ===
   # 不收 live.com 整个后缀(OneDrive 大文件 storage.live.com 与静态 CDN 留自动选择)。Gmail 仍走 google → Gemini。
@@ -723,6 +639,11 @@ rules:
   - DOMAIN,signup.live.com,Claude
   - DOMAIN-SUFFIX,hip.live.com,Claude # 登录/改安全信息人机验证码域
   - DOMAIN,fpt.live.com,Claude # 登录风控/设备指纹校验
+  - DOMAIN,fpt.microsoft.com,Claude
+  - DOMAIN,dfp.microsoft.com,Claude
+  - DOMAIN,api.account.microsoft.com,Claude
+  - DOMAIN,myaccount.microsoft.com,Claude
+  - DOMAIN,mysignins.microsoft.com,Claude
   - DOMAIN,c.live.com,Claude
   - DOMAIN-SUFFIX,msauth.net,Claude # 鉴权脚本与 iOS Authenticator / MSAL Broker
   - DOMAIN-SUFFIX,msftauth.net,Claude
@@ -758,8 +679,8 @@ rules:
   - RULE-SET,facebook,Muse # v1.23:兜底 Facebook/Meta 官方冷门子域(不含 WhatsApp)
   - RULE-SET,instagram,Muse # v1.23:兜底 Instagram/Threads 官方子域
 
-  # === Google:YouTube 排在前面,免得被 google 规则集截走 ===
-  - RULE-SET,youtube,YouTube
+  # === Google / YouTube(v1.32:YouTube 合并回 Gemini，与 PC/路由器保持同账号同一出口) ===
+  - RULE-SET,youtube,Gemini
   - DOMAIN-SUFFIX,googleapis.cn,Gemini
   - DOMAIN-SUFFIX,gstatic.cn,Gemini # v1.23:防止 Google 中国静态资源落入 cn-site
   - DOMAIN-SUFFIX,deepmind.com,Gemini
@@ -774,16 +695,15 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309)),自动选择
   - AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309)),REJECT
 
-  # === 美国亚马逊购物(v1.22):页面、图片、支付与人机校验令牌(awswaf.com)必须同一出口 ===
-  - DOMAIN-SUFFIX,aws.amazon.com,自动选择 # 要排在 amazon.com 之前
-  - DOMAIN-SUFFIX,amazon.com,国内
-  - DOMAIN-SUFFIX,media-amazon.com,国内
-  - DOMAIN-SUFFIX,ssl-images-amazon.com,国内
-  - DOMAIN-SUFFIX,images-amazon.com,国内
-  - DOMAIN-SUFFIX,payments-amazon.com,国内
-  - DOMAIN-SUFFIX,awswaf.com,国内
+  # === AWS / 微软短链(v1.32 方案 A:撤出美亚与 awswaf.com 全局国内直连，统一走自动选择；防止 .ms 微软短链落入 cn-site) ===
+  - DOMAIN-SUFFIX,aws.amazon.com,自动选择
+  - DOMAIN-SUFFIX,awswaf.com,自动选择
+  - DOMAIN-SUFFIX,aka.ms,自动选择
+  - DOMAIN-SUFFIX,1drv.ms,自动选择
 
   # === 兜底 ===
+  - RULE-SET,alibaba,国内
+  - RULE-SET,jd,国内
   - RULE-SET,cn-site,国内
   - RULE-SET,cn-ip,国内,no-resolve
   - MATCH,自动选择

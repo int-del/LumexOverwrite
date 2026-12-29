@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V5.01]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V5.02]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -17,7 +17,7 @@ dns:
   cache-algorithm: "arc"
   cache-max-size: 16384
   enhanced-mode: "fake-ip"
-  fake-ip-range: "198.18.0.1/16"
+  fake-ip-range: "198.19.0.1/16"
   respect-rules: true
   use-hosts: true
   default-nameserver:
@@ -52,11 +52,21 @@ dns:
   direct-nameserver-follow-policy: true
   nameserver-policy:
     "gia.jd.com": "https://dns.alidns.com/dns-query"
+    "+.segment.io,+.segment.com":
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    "o33249.ingest.us.sentry.io,o33249.ingest.sentry.io":
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
     "geosite:category-ads-all": "rcode://success"
     "geosite:private": "system"
     "+.oracle.com":
       - "https://doh.pub/dns-query"
       - "https://dns.alidns.com/dns-query"
+    "+.bambulab.cn": "https://doh.pub/dns-query"
+    "+.bambulab.com": "https://doh.pub/dns-query"
+    "+.bilibili.com": "https://doh.pub/dns-query"
+    "+.qq.com": "https://doh.pub/dns-query"
     "geosite:cn": "https://dns.alidns.com/dns-query"
     "+.msftconnecttest.com,+.msftncsi.com": "https://dns.alidns.com/dns-query"
     "+.ntp.org,time.*.com,time.*.gov,time.*.edu.cn,time1.cloud.tencent.com": "https://dns.alidns.com/dns-query"
@@ -65,10 +75,6 @@ dns:
     "+.icloud-content.com": "https://dns.alidns.com/dns-query"
     "+.mzstatic.com": "https://dns.alidns.com/dns-query"
     "+.apple.com": "https://dns.alidns.com/dns-query"
-    "+.bambulab.cn": "https://doh.pub/dns-query"
-    "+.bambulab.com": "https://doh.pub/dns-query"
-    "+.bilibili.com": "https://doh.pub/dns-query"
-    "+.qq.com": "https://doh.pub/dns-query"
     "+.taobao.com": "https://dns.alidns.com/dns-query"
     "+.aliyun.com": "https://dns.alidns.com/dns-query"
 hosts:
@@ -384,6 +390,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -401,6 +408,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -418,6 +426,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -435,6 +444,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -452,6 +462,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -469,6 +480,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -486,6 +498,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -503,6 +516,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -520,6 +534,7 @@ proxy-providers:
       url: "https://www.gstatic.com/generate_204"
       interval: 240
       expected-status: "204"
+      lazy: true
       hierarchical: true
       hierarchical-timeout: 3000
       hierarchical-jitter: 80
@@ -650,6 +665,7 @@ proxy-groups:
       - "Matcha台湾家宽经台北2"
     empty-fallback: "REJECT"
     filter: "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z]))).*"
+    exclude-filter: "^toconect·"
     url: "https://www.gstatic.com/generate_204"
     urls:
       - url: "https://www.gstatic.com/generate_204"
@@ -827,7 +843,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇹🇼|台湾|(?<![A-Za-z])TW(?![A-Za-z])"
-    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|^toconect·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -841,7 +857,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇭🇰|香港|(?<![A-Za-z｜])HK(?![A-Za-z｜])"
-    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|^toconect·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -855,7 +871,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇯🇵|日本|(?<![A-Za-z])JP(?![A-Za-z])"
-    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|^toconect·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -869,7 +885,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇰🇷|韩国|(?<![A-Za-z])KR(?![A-Za-z])"
-    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|^toconect·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -883,7 +899,7 @@ proxy-groups:
     use:
       - "组合机场"
     filter: "🇸🇬|新加坡|(?<![A-Za-z])SG(?![A-Za-z])"
-    exclude-filter: "^自建·|^一分·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
+    exclude-filter: "^自建·|^一分·|^toconect·|勿跑大流量|^自建·台北2·SS$|^自建·洛杉矶·SS$|^多宝·.*台湾-住宅|^厚道·.*台湾家宽\\d+ · 稳定$"
     score-based: true
     url: "https://www.gstatic.com/generate_204"
     expected-status: "204"
@@ -1160,33 +1176,38 @@ rules:
   - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),(DOMAIN-SUFFIX,meta.ai),(DOMAIN-SUFFIX,meta.com),(DOMAIN-SUFFIX,metaaivm.com),(DOMAIN-SUFFIX,fbcdn.net),(DOMAIN-SUFFIX,facebook.com),(DOMAIN-SUFFIX,facebook.net),(DOMAIN-SUFFIX,fb.com),(DOMAIN-SUFFIX,fb.me),(DOMAIN-SUFFIX,fb.gg),(DOMAIN-SUFFIX,messenger.com),(DOMAIN-SUFFIX,m.me),(DOMAIN-SUFFIX,instagram.com),(DOMAIN-SUFFIX,threads.net),(DOMAIN-SUFFIX,threads.com),(DOMAIN-SUFFIX,oculus.com),(DOMAIN-SUFFIX,hatch.club),(DOMAIN-SUFFIX,ecto1.ai),(GEOSITE,facebook),(GEOSITE,instagram)))),Muse"
   - "AND,((NETWORK,UDP),(OR,((GEOSITE,google),(GEOSITE,youtube)))),Gemini"
   - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,openai.com),(DOMAIN-SUFFIX,chatgpt.com),(GEOSITE,openai)))),ChatGPT"
-  - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(GEOSITE,anthropic)))),Claude"
+  - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(DOMAIN-SUFFIX,grok.com),(DOMAIN-SUFFIX,x.ai),(GEOSITE,anthropic)))),Claude"
   - "IP-CIDR,160.79.104.0/23,Claude,no-resolve"
   - "IP-CIDR,153.61.224.0/22,Claude,no-resolve"
   - "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve"
-  - "IP-CIDR,8.231.32.0/20,Claude,no-resolve"
-  - "IP-CIDR,8.234.3.0/24,Claude,no-resolve"
-  - "IP-CIDR,8.234.4.0/22,Claude,no-resolve"
-  - "IP-CIDR,8.234.32.0/19,Claude,no-resolve"
-  - "IP-CIDR,8.237.160.0/19,Claude,no-resolve"
-  - "IP-CIDR,34.1.16.0/20,Claude,no-resolve"
-  - "IP-CIDR,34.4.102.0/23,Claude,no-resolve"
-  - "IP-CIDR,34.113.0.0/16,Claude,no-resolve"
-  - "IP-CIDR,34.127.160.0/20,Claude,no-resolve"
-  - "IP-CIDR,34.144.176.0/20,Claude,no-resolve"
-  - "IP-CIDR,34.152.112.0/20,Claude,no-resolve"
-  - "IP-CIDR,34.153.16.0/20,Claude,no-resolve"
-  - "IP-CIDR,34.157.32.0/22,Claude,no-resolve"
-  - "IP-CIDR,34.157.160.0/22,Claude,no-resolve"
-  - "IP-CIDR,34.162.0.0/16,Claude,no-resolve"
-  - "IP-CIDR,34.183.184.0/21,Claude,no-resolve"
-  - "IP-CIDR,34.184.184.0/21,Claude,no-resolve"
-  - "IP-CIDR,34.186.224.0/19,Claude,no-resolve"
-  - "IP-CIDR,136.79.128.0/17,Claude,no-resolve"
-  - "IP-CIDR,136.83.0.0/18,Claude,no-resolve"
-  - "AND,((NETWORK,UDP),(DST-PORT,3478-3497/19302-19309)),自动选择"
-  - "AND,((NETWORK,UDP),(DST-PORT,3478-3497/19302-19309)),REJECT"
+  - "AND,((NETWORK,UDP),(IP-CIDR,8.231.32.0/20,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,8.234.3.0/24,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,8.234.4.0/22,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,8.234.32.0/19,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,8.237.160.0/19,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.1.16.0/20,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.4.102.0/23,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.113.0.0/16,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.127.160.0/20,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.144.176.0/20,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.152.112.0/20,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.153.16.0/20,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.157.32.0/22,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.157.160.0/22,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.162.0.0/16,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.183.184.0/21,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.184.184.0/21,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,34.186.224.0/19,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,136.79.128.0/17,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(IP-CIDR,136.83.0.0/18,no-resolve)),Claude"
+  - "AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309)),自动选择"
+  - "AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309)),REJECT"
+  - "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,bambulab.com),(DOMAIN-SUFFIX,bambulab.cn),(DOMAIN-SUFFIX,bambulab.co)))),DIRECT"
   - "DOMAIN,gia.jd.com,国内"
+  - "DOMAIN-SUFFIX,segment.io,Claude"
+  - "DOMAIN-SUFFIX,segment.com,Claude"
+  - "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT"
+  - "DOMAIN,o33249.ingest.sentry.io,ChatGPT"
   - "GEOSITE,category-ads-all,REJECT"
   - "DOMAIN-SUFFIX,tracking.miui.com,REJECT"
   - "DOMAIN-SUFFIX,apple.com,DIRECT"
@@ -1194,6 +1215,10 @@ rules:
   - "DOMAIN-SUFFIX,mzstatic.com,DIRECT"
   - "GEOSITE,apple,DIRECT"
   - "DOMAIN-SUFFIX,grok.com,Claude"
+  - "DOMAIN-SUFFIX,x.ai,Claude"
+  - "DOMAIN-SUFFIX,x.com,Claude"
+  - "DOMAIN-SUFFIX,twitter.com,Claude"
+  - "DOMAIN-SUFFIX,twimg.com,Claude"
   - "DOMAIN-SUFFIX,gemini.google.com,Gemini"
   - "DOMAIN-SUFFIX,bard.google.com,Gemini"
   - "DOMAIN,gemini.google.com,Gemini"
@@ -1223,7 +1248,6 @@ rules:
   - "DOMAIN-SUFFIX,oaistatic.com,ChatGPT"
   - "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT"
   - "DOMAIN-SUFFIX,sora.com,ChatGPT"
-  - "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT"
   - "DOMAIN-SUFFIX,anthropic.com,Claude"
   - "DOMAIN-SUFFIX,claude.ai,Claude"
   - "DOMAIN-SUFFIX,platform.claude.com,Claude"
@@ -1237,16 +1261,31 @@ rules:
   - "DOMAIN-SUFFIX,intercomcdn.com,Claude"
   - "DOMAIN-SUFFIX,statsig.com,Claude"
   - "DOMAIN-SUFFIX,statsigapi.net,Claude"
+  - "DOMAIN-SUFFIX,featuregates.org,Claude"
+  - "DOMAIN-SUFFIX,statsigcdn.com,Claude"
+  - "DOMAIN-SUFFIX,prodregistryv2.org,Claude"
+  - "DOMAIN-SUFFIX,launchdarkly.com,Claude"
   - "DOMAIN-SUFFIX,hcaptcha.com,Claude"
   - "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude"
+  - "DOMAIN-SUFFIX,cloudflareinsights.com,Claude"
   - "DOMAIN-SUFFIX,stripe.com,Claude"
   - "DOMAIN-SUFFIX,stripe.network,Claude"
   - "DOMAIN-SUFFIX,stripecdn.com,Claude"
   - "DOMAIN-SUFFIX,link.com,Claude"
+  - "DOMAIN-SUFFIX,cardinalcommerce.com,Claude"
+  - "DOMAIN-SUFFIX,arcot.com,Claude"
+  - "DOMAIN-SUFFIX,adyen.com,Claude"
+  - "DOMAIN-SUFFIX,braintreegateway.com,Claude"
+  - "DOMAIN-SUFFIX,paypal.com,Claude"
+  - "DOMAIN-SUFFIX,paypalobjects.com,Claude"
+  - "DOMAIN-SUFFIX,auth0.com,Claude"
+  - "DOMAIN-SUFFIX,okta.com,Claude"
+  - "DOMAIN-SUFFIX,oktacdn.com,Claude"
+  - "DOMAIN-SUFFIX,workos.com,Claude"
+  - "DOMAIN-SUFFIX,stytch.com,Claude"
+  - "DOMAIN-SUFFIX,clerk.com,Claude"
   - "DOMAIN-SUFFIX,arkoselabs.com,Claude"
   - "DOMAIN-SUFFIX,funcaptcha.com,Claude"
-  - "DOMAIN-SUFFIX,segment.io,Claude"
-  - "DOMAIN-SUFFIX,segment.com,Claude"
   - "DOMAIN-SUFFIX,claudeusercontent.com,Claude"
   - "DOMAIN-SUFFIX,claudemcpcontent.com,Claude"
   - "DOMAIN-SUFFIX,claudemcpclient.com,Claude"
@@ -1294,6 +1333,11 @@ rules:
   - "DOMAIN,signup.live.com,Claude"
   - "DOMAIN-SUFFIX,hip.live.com,Claude"
   - "DOMAIN,fpt.live.com,Claude"
+  - "DOMAIN,fpt.microsoft.com,Claude"
+  - "DOMAIN,dfp.microsoft.com,Claude"
+  - "DOMAIN,api.account.microsoft.com,Claude"
+  - "DOMAIN,myaccount.microsoft.com,Claude"
+  - "DOMAIN,mysignins.microsoft.com,Claude"
   - "DOMAIN,c.live.com,Claude"
   - "DOMAIN-SUFFIX,msauth.net,Claude"
   - "DOMAIN-SUFFIX,msftauth.net,Claude"
@@ -1333,6 +1377,8 @@ rules:
   - "DOMAIN-SUFFIX,cursor.com,ChatGPT"
   - "DOMAIN-SUFFIX,withcursor.com,ChatGPT"
   - "DOMAIN-SUFFIX,cursor.sh,ChatGPT"
+  - "DOMAIN-SUFFIX,cursorapi.com,ChatGPT"
+  - "DOMAIN-SUFFIX,cursor-cdn.com,ChatGPT"
   - "DOMAIN,api.cursor.sh,ChatGPT"
   - "DOMAIN,api2.cursor.sh,ChatGPT"
   - "DOMAIN,www.cursor.com,ChatGPT"
@@ -1345,6 +1391,10 @@ rules:
   - "GEOSITE,google,Gemini"
   - "GEOSITE,category-scholar-!cn,自动选择"
   - "DOMAIN-SUFFIX,1145145.com,DIRECT"
+  - "DOMAIN-SUFFIX,steamserver.net,DIRECT"
+  - "DOMAIN-SUFFIX,steamcontent.com,DIRECT"
+  - "DOMAIN-SUFFIX,steamstatic.com,DIRECT"
+  - "DOMAIN-SUFFIX,epicgames.com,DIRECT"
   - "DOMAIN-SUFFIX,stackoverflow.com,自动选择"
   - "DOMAIN-SUFFIX,stackexchange.com,自动选择"
   - "DOMAIN-SUFFIX,npmjs.com,自动选择"
@@ -1357,10 +1407,6 @@ rules:
   - "DOMAIN-SUFFIX,dl.delivery.mp.microsoft.com,DIRECT"
   - "DOMAIN-SUFFIX,tlu.dl.delivery.mp.microsoft.com,DIRECT"
   - "GEOSITE,microsoft,自动选择"
-  - "DOMAIN-SUFFIX,steamserver.net,DIRECT"
-  - "DOMAIN-SUFFIX,steamcontent.com,DIRECT"
-  - "DOMAIN-SUFFIX,steamstatic.com,DIRECT"
-  - "DOMAIN-SUFFIX,epicgames.com,DIRECT"
   - "DOMAIN-SUFFIX,bambulab.com,DIRECT"
   - "DOMAIN-SUFFIX,bambulab.cn,DIRECT"
   - "DOMAIN-SUFFIX,bambulab.co,DIRECT"
@@ -1371,18 +1417,12 @@ rules:
   - "DOMAIN-SUFFIX,speedtest.net,DIRECT"
   - "DOMAIN-SUFFIX,ookla.com,DIRECT"
   - "DOMAIN-SUFFIX,fast.com,自动选择"
-  - "DST-PORT,123,DIRECT"
   - "DST-PORT,137,DIRECT"
   - "DST-PORT,138,DIRECT"
   - "DST-PORT,139,DIRECT"
   - "DST-PORT,5353,DIRECT"
   - "DOMAIN-SUFFIX,aws.amazon.com,自动选择"
-  - "DOMAIN-SUFFIX,amazon.com,国内"
-  - "DOMAIN-SUFFIX,media-amazon.com,国内"
-  - "DOMAIN-SUFFIX,ssl-images-amazon.com,国内"
-  - "DOMAIN-SUFFIX,images-amazon.com,国内"
-  - "DOMAIN-SUFFIX,payments-amazon.com,国内"
-  - "DOMAIN-SUFFIX,awswaf.com,国内"
+  - "DOMAIN-SUFFIX,awswaf.com,自动选择"
   - "GEOSITE,alibaba,国内"
   - "GEOSITE,jd,国内"
   - "GEOSITE,cn,国内"

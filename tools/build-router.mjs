@@ -22,14 +22,16 @@ const KEYS = [
 ]
 // 只属于电脑或那台路由器,由路由器本机的 config.yaml 决定
 const LOCAL_KEYS = [
-  'allow-lan', 'bind-address', 'external-controller', 'skip-auth-prefixes', 'geox-url', 'tun', 'listeners', 'protected-rules'
+  'ipv6', 'allow-lan', 'bind-address', 'external-controller', 'skip-auth-prefixes', 'geox-url', 'tun', 'listeners', 'protected-rules'
 ]
 // EMBY 只在电脑上看
 const DROPPED_GROUPS = ['EMBY']
 // 机场由路由器自己逐家拉取,合并写进这个文件(RFC-038 §3.6)
 const AIRPORT_PROVIDER = '组合机场'
-// 浏览器的 WebRTC 探测走 UDP,要跟网页同一个出口(RFC-040 A)。电脑上按进程识别浏览器,路由器看不到进程,按端口
-const STUN = 'AND,((NETWORK,UDP),(DST-PORT,3478-3497/19302-19309))'
+// 浏览器的 WebRTC 探测走 UDP,要跟网页同一个出口(RFC-040 A / RFC-041 P1-04:补齐 UDP/123 防止网页借 NTP 端口打 STUN)。电脑上按进程识别浏览器,路由器看不到进程,按端口
+const STUN = 'AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/19302-19309))'
+// 路由器使用独立 FakeIP 网段(RFC-041 P0-05)，与 PC 端 198.18.0.1/16 错开，避免 SMHNR 并发抢答导致双端 FakeIP 冲突
+const ROUTER_FAKE_IP_RANGE = '198.19.0.1/16'
 
 export function runOverride(source, profile = {}) {
   const context = { console: { log() {}, warn() {}, error() {} } }
@@ -57,11 +59,18 @@ function routerRules(rules, listeners) {
       !DROPPED_GROUPS.includes(target(rule)) &&
       !listenerNames.some((name) => rule.startsWith(`IN-NAME,${name},`))
   )
-  // 语音通话的媒体服务器也用这些端口,必须先归 Claude
-  const lastClaude = kept.findLastIndex((rule) => /^IP-CIDR,.*,Claude,no-resolve$/.test(rule))
+  // 语音通话的媒体服务器也用这些端口,必须先归 Claude(兼容裸 IP-CIDR 与收紧为 UDP 的 AND+IP-CIDR)
+  const lastClaude = kept.findLastIndex(
+    (rule) => /^IP-CIDR6?,.*,Claude,no-resolve$/.test(rule) || /^AND,\(\(NETWORK,UDP\),\(IP-CIDR6?,.*,no-resolve\)\),Claude$/.test(rule)
+  )
   if (lastClaude < 0) throw new Error('找不到 Claude 的地址段规则,不知道 STUN 规则该放哪')
   // 家里别的设备上的代理软件连自家节点,不能再走一遍代理(RFC-040 D)
-  return ['NODE-SERVER,self,DIRECT', ...kept.toSpliced(lastClaude + 1, 0, `${STUN},自动选择`, `${STUN},REJECT`)]
+  // 路由器 STUN 已覆盖 UDP/123，不再保留尾部 DST-PORT,123,DIRECT，避免语义歧义
+  const withoutDirect123 = kept.filter((rule) => rule !== 'DST-PORT,123,DIRECT')
+  const insertAt = withoutDirect123.findLastIndex(
+    (rule) => /^IP-CIDR6?,.*,Claude,no-resolve$/.test(rule) || /^AND,\(\(NETWORK,UDP\),\(IP-CIDR6?,.*,no-resolve\)\),Claude$/.test(rule)
+  )
+  return ['NODE-SERVER,self,DIRECT', ...withoutDirect123.toSpliced(insertAt + 1, 0, `${STUN},自动选择`, `${STUN},REJECT`)]
 }
 
 export function routerConfig(source) {
@@ -71,6 +80,7 @@ export function routerConfig(source) {
 
   const router = Object.fromEntries(KEYS.filter((key) => key in pc).map((key) => [key, pc[key]]))
   router['find-process-mode'] = 'off'
+  router.dns = { ...router.dns, 'fake-ip-range': ROUTER_FAKE_IP_RANGE }
   delete router.dns.listen
   const { url, interval, ...airports } = router['proxy-providers'][AIRPORT_PROVIDER]
   router['proxy-providers'][AIRPORT_PROVIDER] = { ...airports, type: 'file' }

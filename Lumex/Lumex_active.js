@@ -1,10 +1,14 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.01-AntiCN  | 更新日期: 2026-12-28
-// V5.01(用户要求):地区跳板组排除「^一分·」(与手机 Clash 对齐)——实机 cooling 证实一分屏蔽非标准高端口出站
-//      (65.86.231.62:43675 / 31625 均静默断流，仅跳板·香港/台湾/日本就触发 164 次 hedge、78 次 silent)，
-//      排除后一分仍完整保留在自动选择 / EMBY 等直连组，地区跳板全部由 Matcha / 悦通 / 星链等稳定节点承接。
+// 版本: V5.02-AntiCN  | 更新日期: 2026-12-29
+// V5.02(RFC-041 批次 A):
+//   1. 修复 segment.io / segment.com / o33249.ingest.(us.)sentry.io 被 category-ads-all 规则与 DNS rcode 截杀；
+//   2. 方案 A 撤出美亚购物与 awswaf.com 全局国内直连，改为统一走自动选择，消除海外 AWS WAF 家宽 IP 泄露与跨组分裂；
+//   3. 补齐 Grok/X、Cursor、微软风控、3DS2/PayPal、第三方 SSO、Statsig/LaunchDarkly 域名及桌面 AI GitHub OAuth 规则；
+//   4. 修复 nameserver-policy 中 geosite:cn 遮蔽 bambulab/bilibili/qq、Steam.exe 遮蔽游戏下载直连，显式写顶层 ipv6: false；
+//   5. 收紧 GCP us-east5 语音段为仅 UDP，浏览器 UDP 兜底前保留 bambulab 直连；扩充 protected-rules 覆盖四大 AI 组；
+//   6. 跳板组与自动选择临时排除已耗尽的 toconect，9 个零引用代理集（多宝/厚道）开启 lazy: true。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -18,7 +22,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.01-AntiCN (地区跳板排除屏蔽高端口的一分机场，根治中转静默断流抖动)...");
+  console.log("✅ 加载脚本 V5.02-AntiCN (RFC-041 批次 A：去广告遮蔽修复、awswaf 收口、AI/支付/SSO 补全、防直连扩面与闲置探测收口)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -27,6 +31,7 @@
   }
 
   // 1. 基础设置优化
+  config["ipv6"] = false; // V5.02(RFC-041 P1-06):显式关闭顶层 IPv6，防止脱离 GUI 默认值时内核内部 LookupIP 仍发 AAAA 查询
   config["log-level"] = "info"; // 恢复默认 info 日志
   config["tcp-concurrent"] = true;
   config["unified-delay"] = true; // 开启统一延迟，更准确
@@ -97,12 +102,20 @@
     "nameserver-policy": {
       // V4.54:京东设备指纹，规则里在去广告之前放行;直连解析按本表取第一条命中，必须排在广告那条前面，否则解析成空。
       "gia.jd.com": "https://dns.alidns.com/dns-query",
+      // V5.02(RFC-041 P0-01):segment.io / segment.com / OpenAI Sentry 在 category-ads-all 中，必须排在广告 rcode 之前走海外 DoH。
+      "+.segment.io,+.segment.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
+      "o33249.ingest.us.sentry.io,o33249.ingest.sentry.io": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "geosite:category-ads-all": "rcode://success", // 🚀 极限优化：DNS 级别直接屏蔽广告，节省 CPU 和内存
       // 局域网名(.lan / home.arpa / 局域网反向解析 / 路由器管理域名)交给网卡 DNS,即路由器。内核会排除 TUN 自己的 DNS 地址。
       "geosite:private": "system",
       // V4.65:oracle.com 在 geosite 的 cn 分类里，走直连，原来只由阿里解析;阿里一阵一阵回 SERVFAIL(12-06 23:06 cloud /
       // download / container-registry 连续失败,Oracle 控制台打不开),同时问腾讯，任一家失败另一家顶上。必须排在 geosite:cn 之前。
       "+.oracle.com": ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
+      // V5.02(RFC-041 P1-06):bambulab / bilibili / qq 命中 geosite:cn，必须排在 geosite:cn 之前才能真正走腾讯 DoH。
+      "+.bambulab.cn": "https://doh.pub/dns-query",
+      "+.bambulab.com": "https://doh.pub/dns-query",
+      "+.bilibili.com": "https://doh.pub/dns-query", // 优化：B站走腾讯 DNS 解析更准
+      "+.qq.com": "https://doh.pub/dns-query", // 优化：腾讯系走腾讯 DNS
       "geosite:cn": "https://dns.alidns.com/dns-query",
       // fake-ip-filter 里走直连的域名按直连口径国内解析：联网检测(规则 DOMAIN-SUFFIX → DIRECT)与 NTP 校时(DST-PORT,123 → DIRECT)。
       "+.msftconnecttest.com,+.msftncsi.com": "https://dns.alidns.com/dns-query",
@@ -112,10 +125,6 @@
       "+.icloud-content.com": "https://dns.alidns.com/dns-query",
       "+.mzstatic.com": "https://dns.alidns.com/dns-query",
       "+.apple.com": "https://dns.alidns.com/dns-query",
-      "+.bambulab.cn": "https://doh.pub/dns-query",
-      "+.bambulab.com": "https://doh.pub/dns-query",
-      "+.bilibili.com": "https://doh.pub/dns-query", // 优化：B站走腾讯 DNS 解析更准
-      "+.qq.com": "https://doh.pub/dns-query", // 优化：腾讯系走腾讯 DNS
       "+.taobao.com": "https://dns.alidns.com/dns-query", // 优化：阿里系走阿里 DNS
       "+.aliyun.com": "https://dns.alidns.com/dns-query"
     }
@@ -340,6 +349,7 @@
   };
   // Claude、ChatGPT 两组的 use:业务组的全部代理集 + AI 组台湾出口专用的中转与直连代理集。
   const TW_AI_USE = RELAY_USE.concat(TW_AI_RELAYS.concat(TW_AI_DIRECTS).map(function(r) { return r[0]; }));
+  const UNUSED_TW_AI_SET = new Set(TW_AI_RELAYS.concat(TW_AI_DIRECTS).map(function(r) { return r[0]; }));
   RELAYS.concat(TW_AI_RELAYS, TW_AI_DIRECTS).forEach(function(r) {
     const provider = {
       "type": "file",
@@ -352,6 +362,10 @@
         "expected-status": "204"
       }
     };
+    // V5.02(RFC-041 P2-02):多宝台湾住宅与厚道台湾家宽当前零组引用，开 lazy: true 停止每 4 分钟后台空测。
+    if (UNUSED_TW_AI_SET.has(r[0])) {
+      provider["health-check"]["lazy"] = true;
+    }
     if (r[2]) {
       provider["override"] = {
         "dialer-proxy": r[2], // 必须与下方跳板组的 name 逐字一致
@@ -441,7 +455,8 @@
   // V4.92:Matcha·台湾TW 不再走「经台湾」中转(无自环风险)，从跳板排除表移出，放回「跳板·台湾」提供 65~77ms 低丢包 VLESS 跳板。
   // V5.01:排除「^一分·」当跳板(与手机 Clash 对齐)——实测一分屏蔽高端口出站(43675/31625 全静默断流)，但 gstatic:443 能过，
   //   导致跳板组反复选中一分撞死；排除仅限跳板组，自动选择 / EMBY 仍正常保留一分。
-  const JUMP_EXCLUDE = ["^自建·", "^一分·", "勿跑大流量"]
+  // V5.02(RFC-041 P0-12):临时排除已耗尽(97.4%)的「^toconect·」，续费后从此表与自动选择 exclude-filter 移出即可恢复。
+  const JUMP_EXCLUDE = ["^自建·", "^一分·", "^toconect·", "勿跑大流量"]
     .concat(RELAY_LANDINGS.filter(function(landing) { return landing[0] !== "Matcha台湾家宽"; }).concat(TW_AI_RELAY_LANDINGS).map(function(landing) { return landing[1]; }))
     .concat(JUMP_EXTRA_EXCLUDE).join("|");
   const JUMP_GROUPS = JUMP_REGIONS.map(function(region) {
@@ -483,6 +498,7 @@
       "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
       "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(兜底规则 MATCH 都走本组，回落直连等于所有境外流量从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z]))).*", // 排除 RU/KP/CU；码位两侧禁字母，见文件头 Fix
+      "exclude-filter": "^toconect·", // V5.02(RFC-041 P0-12):toconect 流量已耗尽，临时排除出自动选择，续费后删去本行即可恢复
       "url": "https://www.gstatic.com/generate_204", // 标准 Lumex 兼容字段（非 LumexCore 内核使用此值）
       "urls": [
         {
@@ -1017,35 +1033,38 @@
     // OpenAI / ChatGPT 非 443 UDP(V4.90):排在浏览器全局 WebRTC UDP 与路由器 STUN 规则之前，
     // 防止浏览器 ChatGPT 语音 / Realtime 非 443 UDP 被抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
     "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,openai.com),(DOMAIN-SUFFIX,chatgpt.com),(GEOSITE,openai)))),ChatGPT",
-    // V4.97: 防止浏览器 / 路由器下 Claude / Claude Duet 远程浏览器 / 语音的非 443 UDP(如 WebRTC TURN)
+    // V4.97 / V5.02: 防止浏览器 / 路由器下 Claude / Grok 远程浏览器 / 语音的非 443 UDP(如 WebRTC TURN)
     //   被下方通用浏览器 UDP 或路由器 STUN 规则抢占到「自动选择」(UDP 443 仍由上方 QUIC 规则拦截)。
-    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(GEOSITE,anthropic)))),Claude",
+    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,claude.com),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claudeusercontent.com),(DOMAIN-SUFFIX,claudemcpcontent.com),(DOMAIN-SUFFIX,claudemcpclient.com),(DOMAIN-SUFFIX,claude.site),(DOMAIN-SUFFIX,claude.app),(DOMAIN-SUFFIX,claude.new),(DOMAIN-SUFFIX,claude.dev),(DOMAIN-SUFFIX,clau.de),(DOMAIN-SUFFIX,anthropic.dev),(DOMAIN-SUFFIX,grok.com),(DOMAIN-SUFFIX,x.ai),(GEOSITE,anthropic)))),Claude",
 
     // Anthropic 官方接入地址段(V4.71):语音通话直接连 IP,没有域名可认。必须排在下面两条浏览器 UDP 规则之前,否则被带去「自动选择」。
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
     "IP-CIDR,153.61.224.0/22,Claude,no-resolve",
     "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve",
-    // Claude 语音的媒体服务器:Google 云 us-east5(V4.72)。带 no-resolve,只管直接连 IP 的连接,按域名访问的网站不受影响。
-    "IP-CIDR,8.231.32.0/20,Claude,no-resolve",
-    "IP-CIDR,8.234.3.0/24,Claude,no-resolve",
-    "IP-CIDR,8.234.4.0/22,Claude,no-resolve",
-    "IP-CIDR,8.234.32.0/19,Claude,no-resolve",
-    "IP-CIDR,8.237.160.0/19,Claude,no-resolve",
-    "IP-CIDR,34.1.16.0/20,Claude,no-resolve",
-    "IP-CIDR,34.4.102.0/23,Claude,no-resolve",
-    "IP-CIDR,34.113.0.0/16,Claude,no-resolve",
-    "IP-CIDR,34.127.160.0/20,Claude,no-resolve",
-    "IP-CIDR,34.144.176.0/20,Claude,no-resolve",
-    "IP-CIDR,34.152.112.0/20,Claude,no-resolve",
-    "IP-CIDR,34.153.16.0/20,Claude,no-resolve",
-    "IP-CIDR,34.157.32.0/22,Claude,no-resolve",
-    "IP-CIDR,34.157.160.0/22,Claude,no-resolve",
-    "IP-CIDR,34.162.0.0/16,Claude,no-resolve",
-    "IP-CIDR,34.183.184.0/21,Claude,no-resolve",
-    "IP-CIDR,34.184.184.0/21,Claude,no-resolve",
-    "IP-CIDR,34.186.224.0/19,Claude,no-resolve",
-    "IP-CIDR,136.79.128.0/17,Claude,no-resolve",
-    "IP-CIDR,136.83.0.0/18,Claude,no-resolve",
+    // Claude 语音的媒体服务器:Google 云 us-east5(V4.72,V5.02 收紧为仅 UDP，避免无辜 TCP 业务被牵连进 Claude 组)。
+    "AND,((NETWORK,UDP),(IP-CIDR,8.231.32.0/20,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,8.234.3.0/24,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,8.234.4.0/22,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,8.234.32.0/19,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,8.237.160.0/19,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.1.16.0/20,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.4.102.0/23,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.113.0.0/16,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.127.160.0/20,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.144.176.0/20,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.152.112.0/20,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.153.16.0/20,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.157.32.0/22,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.157.160.0/22,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.162.0.0/16,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.183.184.0/21,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.184.184.0/21,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,34.186.224.0/19,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,136.79.128.0/17,no-resolve)),Claude",
+    "AND,((NETWORK,UDP),(IP-CIDR,136.83.0.0/18,no-resolve)),Claude",
+
+    // V5.02(RFC-041 P1-04):浏览器访问 Bambu 打印机 WebRTC/云端直连，避免被下方浏览器国内 UDP REJECT 拦截。
+    "AND,((NETWORK,UDP),(OR,((DOMAIN-SUFFIX,bambulab.com),(DOMAIN-SUFFIX,bambulab.cn),(DOMAIN-SUFFIX,bambulab.co)))),DIRECT",
 
     // 🛡️ 浏览器 WebRTC 不直连(V4.22):网页可用国内 STUN 探出家宽真实出口，见文件头 V4.22。
     // 局域网规则在上方，投屏 / 局域网 P2P 不受影响;msedgewebview2.exe 等内嵌浏览器不在名单里。
@@ -1060,6 +1079,11 @@
     // 广告与隐私拦截 (Geosite 替代 Rule-Set)
     // V4.54:京东设备指纹(登录 / 下单风控用)在广告列表里，先放行;DNS 那边 nameserver-policy 同样排在广告之前。
     "DOMAIN,gia.jd.com,国内",
+    // V5.02(RFC-041 P0-01):segment.io / segment.com 与 OpenAI 官方 Sentry 均在 category-ads-all 内，必须排在去广告之前放行。
+    "DOMAIN-SUFFIX,segment.io,Claude",
+    "DOMAIN-SUFFIX,segment.com,Claude",
+    "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT",
+    "DOMAIN,o33249.ingest.sentry.io,ChatGPT",
     "GEOSITE,category-ads-all,REJECT",
     "DOMAIN-SUFFIX,tracking.miui.com,REJECT",
 
@@ -1078,8 +1102,12 @@
     // 🔵 层级 5：核心 AI 服务精确保护
     // 作用: 防止被 `GEOSITE,google` 这类大包大揽的后缀接管，造成 AI 无法进入你指定的测速组
     // ==========================================
-    //grok
+    // Grok / X(V5.02 RFC-041 P0-03:统一归 Claude 美区，与 Arkose/Turnstile/Stripe 同出口)
     "DOMAIN-SUFFIX,grok.com,Claude",
+    "DOMAIN-SUFFIX,x.ai,Claude",
+    "DOMAIN-SUFFIX,x.com,Claude",
+    "DOMAIN-SUFFIX,twitter.com,Claude",
+    "DOMAIN-SUFFIX,twimg.com,Claude",
 
     // Google AI / Gemini (关键: opa-pa/proactivebackend)
     "DOMAIN-SUFFIX,gemini.google.com,Gemini",
@@ -1113,7 +1141,6 @@
     "DOMAIN-SUFFIX,oaistatic.com,ChatGPT",
     "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT",
     "DOMAIN-SUFFIX,sora.com,ChatGPT", // Sora 视频生成，独立域名补充
-    "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT", // V4.90:OpenAI 官方 Sentry(修复 VS Code Codex 插件经 Code.exe 漂到自动选择)
 
     // Anthropic / Claude
     "DOMAIN-SUFFIX,anthropic.com,Claude",
@@ -1128,24 +1155,39 @@
     "DOMAIN-SUFFIX,intercom.io,Claude",
     "DOMAIN-SUFFIX,intercomassets.com,Claude",
     "DOMAIN-SUFFIX,intercomcdn.com,Claude",
-    // Fix: Anthropic 使用 Statsig 做 A/B 测试和功能开关，Claude 客户端频繁请求
+    // Fix: Anthropic 使用 Statsig / LaunchDarkly 做 A/B 测试和功能开关，Claude 客户端频繁请求
     "DOMAIN-SUFFIX,statsig.com,Claude",
     "DOMAIN-SUFFIX,statsigapi.net,Claude",
+    "DOMAIN-SUFFIX,featuregates.org,Claude",
+    "DOMAIN-SUFFIX,statsigcdn.com,Claude",
+    "DOMAIN-SUFFIX,prodregistryv2.org,Claude",
+    "DOMAIN-SUFFIX,launchdarkly.com,Claude",
     // Fix(V4.69): Claude 登录/人机验证(hCaptcha / Cloudflare Turnstile)与 claude.ai 绑定同一出口，
     // 避免验证请求落入「自动选择」导致验证 IP 与登录 IP 跨国不一致而触发门户/风控验证
     "DOMAIN-SUFFIX,hcaptcha.com,Claude",
     "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude",
+    "DOMAIN-SUFFIX,cloudflareinsights.com,Claude",
     // Fix(V4.99): Claude 网页打开即加载 Stripe Radar 反欺诈指纹(js.stripe.com / m.stripe.com / m.stripe.network)，
     // 与 claude.ai 绑定同一出口，避免主站美国家宽与 Stripe Radar 出口跨国割裂
     "DOMAIN-SUFFIX,stripe.com,Claude",
     "DOMAIN-SUFFIX,stripe.network,Claude",
     "DOMAIN-SUFFIX,stripecdn.com,Claude",
-    // Fix(V5.00): Stripe Link 结账组件、注册人机验证挑战与注册漏斗埋点同走 Claude 组，避免落入「自动选择」香港出口
+    // Fix(V5.00 / V5.02): Stripe Link、3DS2、PayPal、第三方 SSO 与人机挑战同走 Claude(四大 AI 组同为 ShardX 美国宾州，无跨组分裂)
     "DOMAIN-SUFFIX,link.com,Claude",
+    "DOMAIN-SUFFIX,cardinalcommerce.com,Claude",
+    "DOMAIN-SUFFIX,arcot.com,Claude",
+    "DOMAIN-SUFFIX,adyen.com,Claude",
+    "DOMAIN-SUFFIX,braintreegateway.com,Claude",
+    "DOMAIN-SUFFIX,paypal.com,Claude",
+    "DOMAIN-SUFFIX,paypalobjects.com,Claude",
+    "DOMAIN-SUFFIX,auth0.com,Claude",
+    "DOMAIN-SUFFIX,okta.com,Claude",
+    "DOMAIN-SUFFIX,oktacdn.com,Claude",
+    "DOMAIN-SUFFIX,workos.com,Claude",
+    "DOMAIN-SUFFIX,stytch.com,Claude",
+    "DOMAIN-SUFFIX,clerk.com,Claude",
     "DOMAIN-SUFFIX,arkoselabs.com,Claude",
     "DOMAIN-SUFFIX,funcaptcha.com,Claude",
-    "DOMAIN-SUFFIX,segment.io,Claude",
-    "DOMAIN-SUFFIX,segment.com,Claude",
     // Fix(V4.70): Claude 附属域名与 claude.ai 同一出口,原来都落到「自动选择」
     "DOMAIN-SUFFIX,claudeusercontent.com,Claude", // Artifacts 与用户文件;bridge. 是浏览器扩展 / Office 插件的长连接
     "DOMAIN-SUFFIX,claudemcpcontent.com,Claude", // 连接器的交互小组件,子域名是随机生成的
@@ -1200,6 +1242,11 @@
     "DOMAIN,signup.live.com,Claude", // V4.94:M365 id=114 注册与安全验证
     "DOMAIN-SUFFIX,hip.live.com,Claude", // V4.94:M365 id=59 微软登录/改安全信息人机验证码域
     "DOMAIN,fpt.live.com,Claude", // V4.93:登录风控/设备指纹校验
+    "DOMAIN,fpt.microsoft.com,Claude", // V5.02(RFC-041 P1-03):微软设备指纹风控域
+    "DOMAIN,dfp.microsoft.com,Claude", // V5.02:微软设备指纹风控域
+    "DOMAIN,api.account.microsoft.com,Claude", // V5.02:微软账号安全 API
+    "DOMAIN,myaccount.microsoft.com,Claude", // V5.02:微软账号安全/登录页
+    "DOMAIN,mysignins.microsoft.com,Claude", // V5.02:微软 MFA/登录活动页
     "DOMAIN,c.live.com,Claude", // V4.93:M365 id=114 账号会话辅助域
     "DOMAIN-SUFFIX,msauth.net,Claude", // V4.94:M365 id=59 鉴权脚本/iOS Authenticator Broker(V4.93 日志实锤仍在漏)
     "DOMAIN-SUFFIX,msftauth.net,Claude", // V4.94:M365 id=59 同上(acctcdn/aadcdn/amcdn)
@@ -1249,10 +1296,16 @@
     "DOMAIN-SUFFIX,cursor.com,ChatGPT",
     "DOMAIN-SUFFIX,withcursor.com,ChatGPT", // 历史品牌域名，防止重定向链路误分流
     "DOMAIN-SUFFIX,cursor.sh,ChatGPT",
+    "DOMAIN-SUFFIX,cursorapi.com,ChatGPT", // V5.02(RFC-041 P1-03):Cursor API 域名补齐
+    "DOMAIN-SUFFIX,cursor-cdn.com,ChatGPT", // V5.02:Cursor 静态资源 CDN 补齐
     "DOMAIN,api.cursor.sh,ChatGPT",
     "DOMAIN,api2.cursor.sh,ChatGPT",
     "DOMAIN,www.cursor.com,ChatGPT", // 显式命中主页域名，便于日志排查
     
+    // V5.02(RFC-041 P1-03):防止 Claude / Cursor 桌面端 GitHub OAuth 被下方 GEOSITE,github 截走导致跨区漂移
+    "AND,((PROCESS-NAME,claude.exe),(GEOSITE,github)),Claude",
+    "AND,((OR,((PROCESS-NAME,Cursor.exe),(PROCESS-NAME,cursor.exe))),(GEOSITE,github)),ChatGPT",
+
     // GitHub 与 GitHub Copilot(V4.75 起走自动选择)
     "DOMAIN-SUFFIX,copilot.github.com,自动选择",
     "DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,自动选择",
@@ -1314,6 +1367,11 @@
     "PROCESS-NAME,Muse.Root.exe,Muse", // V4.85:Meta Muse 桌面端进程兜底走 Muse 组
     "PROCESS-NAME,idea64.exe,自动选择",
     "PROCESS-NAME,pycharm64.exe,自动选择",
+    // V5.02(RFC-041 P1-06):Steam / Epic 游戏下载 CDN 必须排在 Steam.exe / EpicGamesLauncher.exe 进程规则之前，否则被进程规则遮蔽。
+    "DOMAIN-SUFFIX,steamserver.net,DIRECT",
+    "DOMAIN-SUFFIX,steamcontent.com,DIRECT",
+    "DOMAIN-SUFFIX,steamstatic.com,DIRECT",
+    "DOMAIN-SUFFIX,epicgames.com,DIRECT",
     "PROCESS-NAME,Steam.exe,自动选择",
     "PROCESS-NAME,steamwebhelper.exe,自动选择",
     "PROCESS-NAME,EpicGamesLauncher.exe,自动选择",
@@ -1340,11 +1398,6 @@
     "DOMAIN-SUFFIX,tlu.dl.delivery.mp.microsoft.com,DIRECT",
     "GEOSITE,microsoft,自动选择",
 
-    // 游戏与 Bambu
-    "DOMAIN-SUFFIX,steamserver.net,DIRECT",
-    "DOMAIN-SUFFIX,steamcontent.com,DIRECT",
-    "DOMAIN-SUFFIX,steamstatic.com,DIRECT",
-    "DOMAIN-SUFFIX,epicgames.com,DIRECT",
     // Bambu 云服务 & 打印机通信
     "DOMAIN-SUFFIX,bambulab.com,DIRECT",
     "DOMAIN-SUFFIX,bambulab.cn,DIRECT",
@@ -1371,18 +1424,10 @@
     // 作用: 处理所有在上面六层里成了漏网之鱼的流量，如果是国内 IP/域名就直连，不然就代理
     // ==========================================
     // 最终匹配
-    // Google Rule (blackmatrix7) 优先于 google_domain
-    // V4.67:美国亚马逊购物走国内直连(用户要求)。原来落到 geolocation-!cn → 自动选择,12-06~12-09 出口换过 8 个国家;
-    //      用国内卡买美区礼品卡时 IP、卡、账单都在中国才一致。AWS 控制台 / 注册(aws.amazon.com)不跟着走，照旧自动选择。
-    //      awswaf.com 是页面人机校验取令牌的地方，令牌记下取令牌时的 IP 类别(机房 / 家宽)，之后请求换了类别会被标高危,
-    //      必须和页面同出口;它是各网站共用的域名,12-03~12-09 日志里只有亚马逊用过。不收 geosite 的 amazon 分类(含 AWS、cloudfront.net)。
+    // V5.02(RFC-041 P0-02 方案 A):撤出 V4.67 美亚购物与 awswaf.com 全局国内直连，统一走自动选择，
+    // 消除海外 AWS WAF 站点的中国家宽 IP 泄露与跨出口分歧；需要国内卡买美亚礼品卡时临时切直连即可。
     "DOMAIN-SUFFIX,aws.amazon.com,自动选择",
-    "DOMAIN-SUFFIX,amazon.com,国内", // 含 unagi / fls-na(行为统计)、payments-fe(支付)
-    "DOMAIN-SUFFIX,media-amazon.com,国内", // 页面脚本与图片 m.media-amazon.com
-    "DOMAIN-SUFFIX,ssl-images-amazon.com,国内",
-    "DOMAIN-SUFFIX,images-amazon.com,国内",
-    "DOMAIN-SUFFIX,payments-amazon.com,国内", // 支付组件 static-fe.payments-amazon.com
-    "DOMAIN-SUFFIX,awswaf.com,国内", // <id>.<区域>.token.awswaf.com
+    "DOMAIN-SUFFIX,awswaf.com,自动选择",
     // V4.54:cn 分类不收阿里 / 京东的统计、广告、外国后缀域名(风控 ynuf.aliapp.org、淘宝统计 mmstat.com 等),
     //      出口和购物页面不一致就弹验证。整个分类走国内;排在去广告之后，广告照样拦。
     "GEOSITE,alibaba,国内",
@@ -1395,8 +1440,9 @@
     "MATCH,REJECT"
   ];
 
-  // V4.81: 出站防意外直连保护(仅限高确定性 Claude 核心目标,需 LumexCore >= 2d7b1481)
+  // V4.81 / V5.02(RFC-041 P1-01): 出站防意外直连保护(覆盖四大 AI 组核心域、进程及关键风控/支付/账号域，需 LumexCore >= 2d7b1481)
   config["protected-rules"] = [
+    // Claude / Anthropic / Grok / 风控与支付认证
     "DOMAIN-SUFFIX,anthropic.com,Claude",
     "DOMAIN-SUFFIX,anthropic.dev,Claude",
     "DOMAIN-SUFFIX,claude.ai,Claude",
@@ -1412,10 +1458,62 @@
     "DOMAIN-SUFFIX,claude.new,Claude",
     "DOMAIN-SUFFIX,claude.dev,Claude",
     "DOMAIN-SUFFIX,clau.de,Claude",
+    "DOMAIN-SUFFIX,grok.com,Claude",
+    "DOMAIN-SUFFIX,x.ai,Claude",
+    "DOMAIN-SUFFIX,hcaptcha.com,Claude",
+    "DOMAIN-SUFFIX,challenges.cloudflare.com,Claude",
+    "DOMAIN-SUFFIX,stripe.com,Claude",
+    "DOMAIN-SUFFIX,stripe.network,Claude",
+    "DOMAIN-SUFFIX,stripecdn.com,Claude",
+    "DOMAIN-SUFFIX,link.com,Claude",
+    "DOMAIN-SUFFIX,arkoselabs.com,Claude",
+    "DOMAIN-SUFFIX,funcaptcha.com,Claude",
+    "DOMAIN-SUFFIX,segment.io,Claude",
+    "DOMAIN-SUFFIX,segment.com,Claude",
+    "DOMAIN-SUFFIX,outlook.com,Claude",
+    "DOMAIN-SUFFIX,outlook.live.com,Claude",
+    "DOMAIN-SUFFIX,outlook.office.com,Claude",
+    "DOMAIN,login.live.com,Claude",
+    "DOMAIN-SUFFIX,microsoftonline.com,Claude",
+    "DOMAIN-SUFFIX,msauth.net,Claude",
+    "DOMAIN-SUFFIX,msftauth.net,Claude",
     "IP-CIDR,160.79.104.0/23,Claude,no-resolve",
     "IP-CIDR,153.61.224.0/22,Claude,no-resolve",
     "IP-CIDR6,2607:6bc0::/48,Claude,no-resolve",
-    "PROCESS-NAME,claude.exe,Claude"
+    "PROCESS-NAME,claude.exe,Claude",
+    // OpenAI / ChatGPT / Cursor
+    "DOMAIN-SUFFIX,openai.com,ChatGPT",
+    "DOMAIN-SUFFIX,chatgpt.com,ChatGPT",
+    "DOMAIN-SUFFIX,oaistatic.com,ChatGPT",
+    "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT",
+    "DOMAIN-SUFFIX,sora.com,ChatGPT",
+    "DOMAIN-SUFFIX,cursor.com,ChatGPT",
+    "DOMAIN-SUFFIX,cursor.sh,ChatGPT",
+    "DOMAIN-SUFFIX,cursorapi.com,ChatGPT",
+    "DOMAIN-SUFFIX,cursor-cdn.com,ChatGPT",
+    "PROCESS-NAME,ChatGPT.exe,ChatGPT",
+    "PROCESS-NAME,codex.exe,ChatGPT",
+    "PROCESS-NAME,Cursor.exe,ChatGPT",
+    "PROCESS-NAME,cursor.exe,ChatGPT",
+    // Gemini / Antigravity
+    "DOMAIN-SUFFIX,gemini.google.com,Gemini",
+    "DOMAIN-SUFFIX,aistudio.google.com,Gemini",
+    "DOMAIN,generativelanguage.googleapis.com,Gemini",
+    "DOMAIN-SUFFIX,aiplatform.googleapis.com,Gemini",
+    "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,Gemini",
+    "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,Gemini",
+    "DOMAIN-SUFFIX,antigravity-unleash.goog,Gemini",
+    "PROCESS-NAME,Antigravity.exe,Gemini",
+    "PROCESS-NAME,agy.exe,Gemini",
+    "PROCESS-NAME,Gemini.exe,Gemini",
+    // Meta Muse
+    "DOMAIN-SUFFIX,muse.ai,Muse",
+    "DOMAIN-SUFFIX,museai.com,Muse",
+    "DOMAIN-SUFFIX,meta.ai,Muse",
+    "DOMAIN-SUFFIX,metaaivm.com,Muse",
+    "DOMAIN-SUFFIX,hatch.club,Muse",
+    "DOMAIN-SUFFIX,ecto1.ai,Muse",
+    "PROCESS-NAME,Muse.Root.exe,Muse"
   ];
 
   // 全适应 active 全量接管：统一为 url-test / load-balance 注入重型参数
