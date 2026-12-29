@@ -1381,6 +1381,15 @@ function assertPrivateRelays(profile) {
   // 自家节点最先;WebRTC 探测归自动选择(含 UDP/123),排在 Claude 的语音地址段后面、国内规则前面;路由器 FakeIP 独立网段
   assert.equal(router.dns['fake-ip-range'], '198.19.0.1/16', `${relative}: router must use isolated 198.19.0.1/16 fake-ip-range (RFC-041 P0-05)`)
   assert.equal(pc.dns['fake-ip-range'], '198.18.0.1/16', 'Lumex_active.js: PC must stay on 198.18.0.1/16 fake-ip-range')
+  assert(Array.isArray(router['protected-rules']) && router['protected-rules'].length >= 40, `${relative}: router must include protected-rules (RFC-041 B1)`)
+  for (const rule of router['protected-rules']) {
+    const target = rule.split(',').filter((part) => part !== 'no-resolve').at(-1)
+    assert(groups.has(target), `${relative}: protected-rules target not found: ${rule}`)
+    assert(!/PROCESS-/.test(rule), `${relative}: PC-only process rule leaked into router protected-rules: ${rule}`)
+  }
+  for (const target of ['Claude', 'ChatGPT', 'Gemini', 'Muse']) {
+    assert(router['protected-rules'].some((r) => r.endsWith(`,${target}`)), `${relative}: router protected-rules must cover ${target}`)
+  }
   const at = (text) => router.rules.findIndex((rule) => rule.includes(text))
   assert.equal(at('NODE-SERVER,self,DIRECT'), 0, `${relative}: own nodes must be matched first`)
   assert(at('123/3478-3497') > at('IP-CIDR,136.83.0.0/18,no-resolve)),Claude') && at('123/3478-3497') < at('DOMAIN,gia.jd.com,国内'), `${relative}: STUN rule position`)

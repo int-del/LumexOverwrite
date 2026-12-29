@@ -14,15 +14,15 @@ const root = path.resolve(import.meta.dirname, '..')
 const SOURCE = path.join(root, 'Lumex/Lumex_active.js')
 export const ROUTER_FILE = path.join(root, 'Lumex/Router.yaml')
 
-// 与 LumexCore component/follow 的 allowedKeys 一致
+// 与 LumexCore component/follow 的 allowedKeys 一致(d69cd65a+ 支持 protected-rules)
 const KEYS = [
   'log-level', 'tcp-concurrent', 'unified-delay', 'global-ua', 'keep-alive-idle', 'keep-alive-interval',
   'find-process-mode', 'profile', 'geo-auto-update', 'geo-update-interval',
-  'dns', 'hosts', 'sniffer', 'proxy-providers', 'proxy-groups', 'rule-providers', 'rules'
+  'dns', 'hosts', 'sniffer', 'proxy-providers', 'proxy-groups', 'rule-providers', 'rules', 'protected-rules'
 ]
 // 只属于电脑或那台路由器,由路由器本机的 config.yaml 决定
 const LOCAL_KEYS = [
-  'ipv6', 'allow-lan', 'bind-address', 'external-controller', 'skip-auth-prefixes', 'geox-url', 'tun', 'listeners', 'protected-rules'
+  'ipv6', 'allow-lan', 'bind-address', 'external-controller', 'skip-auth-prefixes', 'geox-url', 'tun', 'listeners'
 ]
 // EMBY 只在电脑上看
 const DROPPED_GROUPS = ['EMBY']
@@ -86,6 +86,12 @@ export function routerConfig(source) {
   router['proxy-providers'][AIRPORT_PROVIDER] = { ...airports, type: 'file' }
   router['proxy-groups'] = routerGroups(pc['proxy-groups'])
   router.rules = routerRules(pc.rules, pc.listeners ?? [])
+  if (Array.isArray(pc['protected-rules'])) {
+    const targetOf = (rule) => rule.split(',').filter((part) => part !== 'no-resolve').at(-1)
+    router['protected-rules'] = pc['protected-rules'].filter(
+      (rule) => !/PROCESS-(NAME|PATH)/.test(rule) && !DROPPED_GROUPS.includes(targetOf(rule))
+    )
+  }
   return router
 }
 

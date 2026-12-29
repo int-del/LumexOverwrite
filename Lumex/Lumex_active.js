@@ -1,14 +1,9 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.02-AntiCN  | 更新日期: 2026-12-29
-// V5.02(RFC-041 批次 A):
-//   1. 修复 segment.io / segment.com / o33249.ingest.(us.)sentry.io 被 category-ads-all 规则与 DNS rcode 截杀；
-//   2. 方案 A 撤出美亚购物与 awswaf.com 全局国内直连，改为统一走自动选择，消除海外 AWS WAF 家宽 IP 泄露与跨组分裂；
-//   3. 补齐 Grok/X、Cursor、微软风控、3DS2/PayPal、第三方 SSO、Statsig/LaunchDarkly 域名及桌面 AI GitHub OAuth 规则；
-//   4. 修复 nameserver-policy 中 geosite:cn 遮蔽 bambulab/bilibili/qq、Steam.exe 遮蔽游戏下载直连，显式写顶层 ipv6: false；
-//   5. 收紧 GCP us-east5 语音段为仅 UDP，浏览器 UDP 兜底前保留 bambulab 直连；扩充 protected-rules 覆盖四大 AI 组；
-//   6. 跳板组与自动选择临时排除已耗尽的 toconect，9 个零引用代理集（多宝/厚道）开启 lazy: true。
+// 版本: V5.03-AntiCN  | 更新日期: 2026-12-29
+// V5.03(RFC-041 B1):路由器已升级至 LumexCore d69cd65a，build-router.mjs 开放 protected-rules 下发(自动剔除 PROCESS-NAME)，
+//   使路由器侧同步具备四大 AI 组核心域名与 IP 段的出站防直连保护。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -22,7 +17,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.02-AntiCN (RFC-041 批次 A：去广告遮蔽修复、awswaf 收口、AI/支付/SSO 补全、防直连扩面与闲置探测收口)...");
+  console.log("✅ 加载脚本 V5.03-AntiCN (RFC-041 B1：路由器同步开启 protected-rules 出站防直连保护)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
