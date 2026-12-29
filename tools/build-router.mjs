@@ -93,8 +93,11 @@ export function routerConfig(source) {
   router.rules = routerRules(pc.rules, pc.listeners ?? [])
   if (Array.isArray(pc['protected-rules'])) {
     const targetOf = (rule) => rule.split(',').filter((part) => part !== 'no-resolve').at(-1)
+    // V5.06:路由器无 PROCESS-NAME 保护规则，且 component/follow 硬编码经 follow.proxy(自动选择) 探活
+    // https://www.gstatic.com/generate_204；若把 gstatic.com 放进路由器 protected-rules 会触发 ErrPolicyReject 导致每次换规则必回滚。
+    const routerExcludedProtected = new Set(['DOMAIN-SUFFIX,gstatic.com,Gemini', 'DOMAIN-SUFFIX,gstatic.cn,Gemini'])
     router['protected-rules'] = pc['protected-rules'].filter(
-      (rule) => !/PROCESS-(NAME|PATH)/.test(rule) && !DROPPED_GROUPS.includes(targetOf(rule))
+      (rule) => !/PROCESS-(NAME|PATH)/.test(rule) && !DROPPED_GROUPS.includes(targetOf(rule)) && !routerExcludedProtected.has(rule)
     )
   }
   return router

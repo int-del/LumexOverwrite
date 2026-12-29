@@ -1,11 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.05-AntiCN  | 更新日期: 2026-12-29
-// V5.05(收口 V5.04 遗漏与冲突):
-//   1. 三端 nameserver-policy 全部改用 IP-DoH(223.5.5.5 / 1.12.12.12)，彻底根除双核 198.19.0.12 环路；
-//   2. 撤回 V5.04 对 appleid.apple.com/idmsa.apple.com 走 Claude 的改动，恢复 Apple 生态干净全直连；
-//   3. 修复 scholar.google.com 与 anthropic.gallery*.vsassets.io 的 protected-rules 跨组自阻断，补齐 ChatGPT webpubsub/LiveKit、Google CN DNS、+.lan/+.local 及 language_server_windows_x64/git-remote-https/Weixin 进程规则。
+// 版本: V5.06-AntiCN  | 更新日期: 2026-12-29
+// V5.06(修复路由器 follow 探活自阻断):
+//   1. 路由器 build-router.mjs 从 Router.yaml protected-rules 剔除 gstatic.com，修复 follow 经自动选择探活 www.gstatic.com/generate_204 触发 ErrPolicyReject 必回滚的根因；
+//   2. 延续 V5.05 全量 IP-DoH、Apple 干净直连、scholar.google.com/anthropic.gallery 冲突收口与进程补全。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -19,7 +18,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.05-AntiCN (全量 IP-DoH / Apple 干净直连 / protected-rules 冲突收口 / ChatGPT 异步 WS 与进程补全)...");
+  console.log("✅ 加载脚本 V5.06-AntiCN (全量 IP-DoH / Apple 干净直连 / 修复路由器 follow gstatic 探活冲突 / protected-rules 收口)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 

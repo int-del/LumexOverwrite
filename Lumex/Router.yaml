@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V5.05]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V5.06]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -1610,8 +1610,6 @@ protected-rules:
   - "DOMAIN-SUFFIX,google.cn,Gemini"
   - "DOMAIN-SUFFIX,googleapis.com,Gemini"
   - "DOMAIN-SUFFIX,googleapis.cn,Gemini"
-  - "DOMAIN-SUFFIX,gstatic.com,Gemini"
-  - "DOMAIN-SUFFIX,gstatic.cn,Gemini"
   - "DOMAIN-SUFFIX,googleusercontent.com,Gemini"
   - "DOMAIN-SUFFIX,gvt1.com,Gemini"
   - "DOMAIN-SUFFIX,googlesource.com,Gemini"

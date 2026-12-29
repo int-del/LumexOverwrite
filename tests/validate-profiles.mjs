@@ -1454,6 +1454,7 @@ function assertPrivateRelays(profile) {
     const target = rule.split(',').filter((part) => part !== 'no-resolve').at(-1)
     assert(groups.has(target), `${relative}: protected-rules target not found: ${rule}`)
     assert(!/PROCESS-/.test(rule), `${relative}: PC-only process rule leaked into router protected-rules: ${rule}`)
+    assert(!/gstatic\.com/i.test(rule), `${relative}: router protected-rules must not block follow probe host www.gstatic.com: ${rule}`)
   }
   for (const target of ['Claude', 'ChatGPT', 'Gemini', 'Muse']) {
     assert(router['protected-rules'].some((r) => r.endsWith(`,${target}`)), `${relative}: router protected-rules must cover ${target}`)
