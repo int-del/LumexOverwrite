@@ -848,10 +848,14 @@ for (const relative of scripts) {
       assert(idx >= 0 && idx < steamProc, `Lumex_active.js: ${cdn} must precede Steam.exe`)
     }
     assert(!output.rules.includes('DOMAIN-SUFFIX,epicgames.com,DIRECT'), 'Lumex_active.js: broad DOMAIN-SUFFIX,epicgames.com,DIRECT must be narrowed to download CDNs (V5.04 P1-3)')
-    for (const unused of Object.keys(output['proxy-providers']).filter((n) => n.startsWith('多宝台湾住宅') || n.startsWith('厚道台湾家宽'))) {
+    for (const unused of Object.keys(output['proxy-providers']).filter((n) => /^(多宝台湾住宅|厚道台湾家宽|Matcha台湾家宽经|自建洛杉矶SS经)/.test(n))) {
       assert.equal(output['proxy-providers'][unused]['health-check']?.lazy, true, `Lumex_active.js: unused provider ${unused} must set health-check.lazy: true`)
     }
     const autoGroup = output['proxy-groups'].find((g) => g.name === '自动选择')
+    assert.deepEqual([...autoGroup.use], ['组合机场'], 'Lumex_active.js: 自动选择 must only use 组合机场 (V5.07 stop 2-hop relay probe storms)')
+    const tgGroup = output['proxy-groups'].find((g) => g.name === 'Telegram')
+    assert.deepEqual([...tgGroup.use], ['组合机场'], 'Lumex_active.js: Telegram must only use 组合机场 (V5.07 stop 2-hop relay probe storms)')
+    assert(output.rules.includes('PROCESS-NAME-REGEX,^agy\\.exe(\\.old\\.[0-9a-f]+)?$,Gemini'), 'Lumex_active.js: agy.exe.old.* regex fallback required (V5.07)')
     assert(new RegExp(autoGroup['exclude-filter'], 'u').test('toconect·🇭🇰 香港（gomami）2 x2.5'), 'Lumex_active.js: 自动选择 must temporarily exclude toconect')
     assert(Array.isArray(output['protected-rules']) && output['protected-rules'].length >= 100, 'Lumex_active.js: protected-rules must cover all four AI groups and shared domains')
     const groupSet = new Set(names)

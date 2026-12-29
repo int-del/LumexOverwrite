@@ -1,10 +1,10 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.06-AntiCN  | 更新日期: 2026-12-29
-// V5.06(修复路由器 follow 探活自阻断):
-//   1. 路由器 build-router.mjs 从 Router.yaml protected-rules 剔除 gstatic.com，修复 follow 经自动选择探活 www.gstatic.com/generate_204 触发 ErrPolicyReject 必回滚的根因；
-//   2. 延续 V5.05 全量 IP-DoH、Apple 干净直连、scholar.google.com/anthropic.gallery 冲突收口与进程补全。
+// 版本: V5.07-AntiCN  | 更新日期: 2026-12-29
+// V5.07(消除晚高峰二跳中转探针风暴 & agy 热更新改名兜底):
+//   1. 自动选择与 Telegram 改为仅用 ["组合机场"]（对齐手机端），并将零引用的 Matcha台湾家宽经* / 自建洛杉矶SS经* 标 lazy: true，停止每 4 分钟空刷 6 个跳板；
+//   2. 补 PROCESS-NAME-REGEX,^agy\.exe(\.old\.[0-9a-f]+)?$,Gemini，覆盖 Antigravity CLI 原地热更新改名窗口。
 // (历史版本变更见 git log)
 //
 // ⚠️  内核依赖声明：本脚本中 adaptive-heavy / adaptive-mode / switch-cost-* /
@@ -18,7 +18,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.06-AntiCN (全量 IP-DoH / Apple 干净直连 / 修复路由器 follow gstatic 探活冲突 / protected-rules 收口)...");
+  console.log("✅ 加载脚本 V5.07-AntiCN (自动选择/Telegram 解绑历史二跳中转止探针风暴 / agy.exe.old 正则兜底)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -353,7 +353,11 @@
   };
   // Claude、ChatGPT 两组的 use:业务组的全部代理集 + AI 组台湾出口专用的中转与直连代理集。
   const TW_AI_USE = RELAY_USE.concat(TW_AI_RELAYS.concat(TW_AI_DIRECTS).map(function(r) { return r[0]; }));
-  const UNUSED_TW_AI_SET = new Set(TW_AI_RELAYS.concat(TW_AI_DIRECTS).map(function(r) { return r[0]; }));
+  const UNUSED_RELAY_SET = new Set(
+    TW_AI_RELAYS.concat(TW_AI_DIRECTS)
+      .map(function(r) { return r[0]; })
+      .concat(RELAYS.filter(function(r) { return r[1] !== "^自建·台北2·SS$"; }).map(function(r) { return r[0]; }))
+  );
   RELAYS.concat(TW_AI_RELAYS, TW_AI_DIRECTS).forEach(function(r) {
     const provider = {
       "type": "file",
@@ -366,8 +370,8 @@
         "expected-status": "204"
       }
     };
-    // V5.02(RFC-041 P2-02):多宝台湾住宅与厚道台湾家宽当前零组引用，开 lazy: true 停止每 4 分钟后台空测。
-    if (UNUSED_TW_AI_SET.has(r[0])) {
+    // V5.02/V5.07:多宝台湾住宅、厚道台湾家宽、Matcha台湾家宽经*、自建洛杉矶SS经* 当前零组引用，开 lazy: true 停止每 4 分钟后台空测刷爆跳板。
+    if (UNUSED_RELAY_SET.has(r[0])) {
       provider["health-check"]["lazy"] = true;
     }
     if (r[2]) {
@@ -499,7 +503,7 @@
       "name": "自动选择",
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Urltest.png",
-      "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
+      "use": ["组合机场"], // V5.07:日常浏览只用一跳组合机场(对齐手机端)，解绑 15 组历史二跳中转，消除晚高峰跳板探针风暴
       "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(兜底规则 MATCH 都走本组，回落直连等于所有境外流量从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|🇷🇺|(?<![A-Za-z])RU(?![A-Za-z])|朝鲜|北韩|North ?Korea|🇰🇵|(?<![A-Za-z])KP(?![A-Za-z])|古巴|Cuba|🇨🇺|(?<![A-Za-z])CU(?![A-Za-z]))).*", // 排除 RU/KP/CU；码位两侧禁字母，见文件头 Fix
       "exclude-filter": "^toconect·", // V5.02(RFC-041 P0-12):toconect 流量已耗尽，临时排除出自动选择，续费后删去本行即可恢复
@@ -854,7 +858,7 @@
       "name": "Telegram",
       "type": "url-test",
       "icon": "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Telegram.png",
-      "use": RELAY_USE.slice(), // 引入代理集：组合机场 + 全部中转(见上方中转代理集表)
+      "use": ["组合机场"], // V5.07:Telegram 只用一跳组合机场(对齐手机端)，解绑 15 组历史二跳中转，消除晚高峰跳板探针风暴
       "empty-fallback": "REJECT", // V4.64:代理集为空时拒绝，不回落直连(内核默认回落直连，流量会从家里 IP 直接出去)
       "filter": "^(?!.*(俄罗斯|Russia|RU)).*",
       // 排除立陶宛防止假延迟？扁平化测速会自动剔除假延迟节点，故不再强制正则排除，靠测速说话
@@ -1385,6 +1389,7 @@
     "PROCESS-NAME,Code - Insiders.exe,自动选择",
     "PROCESS-NAME,Antigravity.exe,Gemini",
     "PROCESS-NAME,agy.exe,Gemini", // V4.87:Antigravity CLI/App 进程兜底走 Gemini 组
+    "PROCESS-NAME-REGEX,^agy\\.exe(\\.old\\.[0-9a-f]+)?$,Gemini", // V5.07:覆盖 Antigravity CLI 原地热更新重命名为 agy.exe.old.<hash> 窗口
     "PROCESS-NAME,language_server_windows_x64.exe,Gemini", // V5.05:Antigravity Windows 语言服务后端进程
     "PROCESS-NAME,Gemini.exe,Gemini", // V4.87:Gemini 桌面客户端进程兜底走 Gemini 组
     "PROCESS-NAME,cursor.exe,ChatGPT",
