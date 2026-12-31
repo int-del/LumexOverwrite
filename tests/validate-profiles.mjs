@@ -30,6 +30,36 @@ function ipRulesWithoutNoResolve(rules) {
   })
 }
 
+function assertClaudeIsolation(label, profile) {
+  const group = profile['proxy-groups'].find(g => g.name === 'Claude')
+  assert.equal(group['strict-gate-on-pin'], true, label + ' must enforce pinned gates')
+  const trace = group.urls.find(g => g.url === 'https://claude.ai/cdn-cgi/trace')
+  assert.equal(trace['recheck-interval'], 300)
+  assert.equal(trace['on-mismatch'], 'reject')
+  const policy = profile.dns['nameserver-policy']
+  const keys = Object.keys(policy)
+  const ads = keys.indexOf('geosite:category-ads-all')
+  const upstreams = ['https://1.1.1.1/dns-query#Claude', 'https://8.8.8.8/dns-query#Claude']
+  assert(keys.indexOf('geosite:anthropic') >= 0 && keys.indexOf('geosite:anthropic') < ads)
+  assert.deepEqual([...policy['geosite:anthropic']], upstreams)
+  const hosts = [
+    '+.anthropic.com', '+.anthropic.dev', '+.claude.ai', '+.claude.com', '+.claudeusercontent.com',
+    '+.claudemcpclient.com', '+.claudemcpcontent.com', '+.claude.app', '+.claude.dev', '+.claude.new',
+    '+.claude.site', '+.clau.de', '+.ant.dev', '+.anthropic.team', '+.antspace.dev', '+.chatbotclaude.com',
+    '+.claudeacademy.com', '+.claudepages.dev', '+.claudestudio.com', 'o1158394.ingest.us.sentry.io',
+    'servd-anthropic-website.b-cdn.net', 'http-intake.logs.us5.datadoghq.com', '+.hcaptcha.com',
+    '+.challenges.cloudflare.com', '+.segment.io', '+.segment.com'
+  ]
+  for (const host of hosts) {
+    const key = keys.find(k => k.split(',').includes(host))
+    assert(key && keys.indexOf(key) < ads, label + ' missing early DNS protection for ' + host)
+    assert.deepEqual([...policy[key]], upstreams)
+    const rule = (host.startsWith('+.') ? 'DOMAIN-SUFFIX,' + host.slice(2) : 'DOMAIN,' + host) + ',Claude'
+    assert(profile.rules.includes(rule) && profile['protected-rules'].includes(rule), label + ' missing ' + rule)
+  }
+  assert(profile.rules.indexOf('DOMAIN,o1158394.ingest.us.sentry.io,Claude') < profile.rules.indexOf('GEOSITE,category-ads-all,REJECT'))
+}
+
 function assertDnsLeakGuards(label, dns, { requireIpDoh = false } = {}) {
   const list = (value) => (Array.isArray(value) ? value : [value]).map(String)
   assert(dns && typeof dns === 'object', `${label}: dns required`)
@@ -857,6 +887,7 @@ for (const relative of scripts) {
     assert.deepEqual([...tgGroup.use], ['组合机场'], 'Lumex_active.js: Telegram must only use 组合机场 (V5.07 stop 2-hop relay probe storms)')
     assert(output.rules.includes('PROCESS-NAME-REGEX,^agy\\.exe(\\.old\\.[0-9a-f]+)?$,Gemini'), 'Lumex_active.js: agy.exe.old.* regex fallback required (V5.07)')
     assert(new RegExp(autoGroup['exclude-filter'], 'u').test('toconect·🇭🇰 香港（gomami）2 x2.5'), 'Lumex_active.js: 自动选择 must temporarily exclude toconect')
+    assertClaudeIsolation(relative, output)
     assert(Array.isArray(output['protected-rules']) && output['protected-rules'].length >= 100, 'Lumex_active.js: protected-rules must cover all four AI groups and shared domains')
     const groupSet = new Set(names)
     for (const target of ['Claude', 'ChatGPT', 'Gemini', 'Muse']) {
@@ -1437,6 +1468,7 @@ function assertPrivateRelays(profile) {
     assert(!/PROCESS-|IN-NAME|EMBY/.test(rule), `${relative}: PC-only rule leaked: ${rule}`)
   }
   assert.deepEqual(ipRulesWithoutNoResolve(router.rules), [], `${relative}: IP rules must be no-resolve`)
+  assertClaudeIsolation(relative, router)
   assertDnsLeakGuards(relative, router.dns, { requireIpDoh: true })
   assertAppleStoreRouting(relative, router.rules, { appleFallbackRule: 'GEOSITE,apple,DIRECT', afterDirectRule: 'GEOSITE,microsoft,自动选择', dns: router.dns })
   assertClaudeByAddressAndUdpBackstop(relative, router.rules, { requireDomainUdp: true })

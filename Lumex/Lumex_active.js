@@ -1,7 +1,8 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.07-AntiCN  | 更新日期: 2026-12-29
+// 版本: V5.08-AntiCN  | 更新日期: 2026-12-31
+// V5.08: Claude 固定节点同样检查出口，每 5 分钟复查，专属 DoH 与业务同组。
 // V5.07(消除晚高峰二跳中转探针风暴 & agy 热更新改名兜底):
 //   1. 自动选择与 Telegram 改为仅用 ["组合机场"]（对齐手机端），并将零引用的 Matcha台湾家宽经* / 自建洛杉矶SS经* 标 lazy: true，停止每 4 分钟空刷 6 个跳板；
 //   2. 补 PROCESS-NAME-REGEX,^agy\.exe(\.old\.[0-9a-f]+)?$,Gemini，覆盖 Antigravity CLI 原地热更新改名窗口。
@@ -18,7 +19,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.07-AntiCN (自动选择/Telegram 解绑历史二跳中转止探针风暴 / agy.exe.old 正则兜底)...");
+  console.log("✅ 加载脚本 V5.08-AntiCN (Claude 固定节点严格校验 / 专属 DNS / 附属域名保护)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -59,6 +60,27 @@
   };
 
   // 2. DNS 设置(V4.12 防泄漏：国内域名国内解析，其余全部经代理解析)
+  // GeoSite 的附属条目也写入 protected-rules，浏览器和无进程信息的路由器同样受保护。
+  const claudeExtraSuffixes = [
+    "ant.dev", "anthropic.team", "antspace.dev", "chatbotclaude.com",
+    "claudeacademy.com", "claudepages.dev", "claudestudio.com"
+  ];
+  const claudeExtraHosts = ["o1158394.ingest.us.sentry.io", "servd-anthropic-website.b-cdn.net"];
+  const claudeExtraRules = [
+    ...claudeExtraSuffixes.map(host => "DOMAIN-SUFFIX," + host + ",Claude"),
+    ...claudeExtraHosts.map(host => "DOMAIN," + host + ",Claude")
+  ];
+  // 显式域名也覆盖旧版 GeoSite，#Claude 指定代理组，避免跟随 MATCH 出口。
+  const claudeDnsKey = [
+    ...["anthropic.com", "anthropic.dev", "claude.ai", "claude.com", "claudeapi.com",
+      "claudeapp.com", "claudepro.com", "claudeusercontent.com", "claudemcpcontent.com",
+      "claudemcpclient.com", "claude.site", "claude.app", "claude.new", "claude.dev",
+      "clau.de", "hcaptcha.com", "challenges.cloudflare.com", ...claudeExtraSuffixes
+    ].map(host => "+." + host),
+    ...claudeExtraHosts, "http-intake.logs.us5.datadoghq.com", "browser-intake-us5-datadoghq.com",
+    "anthropic.gallery.vsassets.io", "anthropic.gallerycdn.vsassets.io"
+  ].join(",");
+  const claudeDoH = ["https://1.1.1.1/dns-query#Claude", "https://8.8.8.8/dns-query#Claude"];
   config["dns"] = {
     "enable": true,
     "ipv6": false,
@@ -99,10 +121,12 @@
     // ⚠️ 同一条里列多个上游是并发查询、取最先返回的(LumexCore dns/util.go batchExchange),不是主备:
     // 国外域名的条目里混进国内 DoH,每次都会被国内看到(V4.11 及以前的 geolocation-!cn 就是这样)。
     "nameserver-policy": {
+      [claudeDnsKey]: claudeDoH.slice(),
+      "geosite:anthropic": claudeDoH.slice(),
       // V4.54:京东设备指纹，规则里在去广告之前放行;直连解析按本表取第一条命中，必须排在广告那条前面，否则解析成空。
       "gia.jd.com": "https://223.5.5.5/dns-query",
       // V5.02/V5.04:segment / OpenAI Sentry / OpenAI Datadog / Instagram Graph 在 category-ads-all 中，必须排在广告 rcode 之前走海外 DoH。
-      "+.segment.io,+.segment.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
+      "+.segment.io,+.segment.com": claudeDoH.slice(),
       "o33249.ingest.us.sentry.io,o33249.ingest.sentry.io,browser-intake-datadoghq.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "graph.instagram.com,graph-fallback.instagram.com": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "geosite:category-ads-all": "rcode://success", // 🚀 极限优化：DNS 级别直接屏蔽广告，节省 CPU 和内存
@@ -615,6 +639,7 @@
     },
     {
       "name": "Claude",
+      "strict-gate-on-pin": true,
       "type": "url-test",
       "icon": "https://www.google.com/s2/favicons?domain=claude.ai&sz=128",
       // V4.91:合并 ShardX.js，仅用六条 ShardX 美国宾州中转(65.86.231.62)，不做跨国回退，防止美↔台跳 IP。
@@ -639,16 +664,17 @@
           "expected-status": "200/301/302/307/308/403"
         },
         {
-          // 出口地区必须与节点名一致(本组只收台湾家宽)。claude.ai 就在 Cloudflare 后面，trace 的 loc 是 Cloudflare
+          // 只接受配置指定的 ShardX 美国出口。claude.ai 就在 Cloudflare 后面，trace 的 loc 是 Cloudflare
           //   按访问者 IP 判定的国家——也就是 Claude 那一侧看到的地区(数据中心位置是 colo 字段，不看)。
-          //   防订阅换了后端、名字仍叫台湾、出口却落到香港等 Anthropic 不支持的地区。改本组地区时同步改这里。
+          //   切换中转时继续验证实际落地 IP 和国家。
           "url": "https://claude.ai/cdn-cgi/trace",
+          "recheck-interval": 300,
           "weight": 0.2,
           "expected-status": "200",
           "expected-body": "(?m)^ip=65[.]86[.]231[.]62\\r?$[\\s\\S]*?^loc=US\\r?$", // V4.91:锁定 ShardX 独享出口 IP 且 loc=US
-          // RFC-028 严格判据:不符的节点不得承载流量,换到已证明符合的节点,没有就拒绝连接(手动固定的节点放行)。
+          // RFC-028 严格判据:不符的节点不得承载流量，固定节点也须通过本组全部严格判据。
           //   GUI「解锁判据生效」关闭时只记账。需要支持 on-mismatch 的 LumexCore;老内核与标准 mihomo 忽略本字段。
-          //   必须排在家宽判据前面:都通过时观测值取第一条,界面徽章照旧显示「通过 · 台湾」。
+          //   必须排在家宽判据前面:都通过时观测值取第一条,界面徽章显示实际出口地区。
           "on-mismatch": "reject",
           // V4.57 取值(RFC-028 §17):观测值写成「colo=TPE ip=… loc=TW」,风险或家宽不符时地区照样接在后面,徽章仍显示地区。
           "observe": {
@@ -1090,6 +1116,8 @@
     // 广告与隐私拦截 (Geosite 替代 Rule-Set)
     // V4.54:京东设备指纹(登录 / 下单风控用)在广告列表里，先放行;DNS 那边 nameserver-policy 同样排在广告之前。
     "DOMAIN,gia.jd.com,国内",
+    // Anthropic Sentry 同时命中广告分类，须与 DNS 一并前置。
+    ...claudeExtraRules,
     // V5.02/V5.04:segment / OpenAI Sentry / OpenAI Datadog / Instagram Graph 均在 category-ads-all 内，必须排在去广告之前放行。
     "DOMAIN-SUFFIX,segment.io,Claude",
     "DOMAIN-SUFFIX,segment.com,Claude",
@@ -1484,6 +1512,7 @@
   //   受保护进程访问这些跨组域名时会因 rules 目标 != protected-rules 目标触发 ErrPolicyReject 自阻断。
   config["protected-rules"] = [
     // 1. Claude / Anthropic / Grok / X / 风控、人机、支付、SSO 与微软/Apple 登录认证
+    ...claudeExtraRules,
     "DOMAIN-SUFFIX,anthropic.com,Claude",
     "DOMAIN-SUFFIX,anthropic.dev,Claude",
     "DOMAIN-SUFFIX,claude.ai,Claude",

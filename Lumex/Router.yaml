@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V5.07]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V5.08]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -60,10 +60,16 @@ dns:
     - "https://1.12.12.12/dns-query"
   direct-nameserver-follow-policy: true
   nameserver-policy:
+    "+.anthropic.com,+.anthropic.dev,+.claude.ai,+.claude.com,+.claudeapi.com,+.claudeapp.com,+.claudepro.com,+.claudeusercontent.com,+.claudemcpcontent.com,+.claudemcpclient.com,+.claude.site,+.claude.app,+.claude.new,+.claude.dev,+.clau.de,+.hcaptcha.com,+.challenges.cloudflare.com,+.ant.dev,+.anthropic.team,+.antspace.dev,+.chatbotclaude.com,+.claudeacademy.com,+.claudepages.dev,+.claudestudio.com,o1158394.ingest.us.sentry.io,servd-anthropic-website.b-cdn.net,http-intake.logs.us5.datadoghq.com,browser-intake-us5-datadoghq.com,anthropic.gallery.vsassets.io,anthropic.gallerycdn.vsassets.io":
+      - "https://1.1.1.1/dns-query#Claude"
+      - "https://8.8.8.8/dns-query#Claude"
+    "geosite:anthropic":
+      - "https://1.1.1.1/dns-query#Claude"
+      - "https://8.8.8.8/dns-query#Claude"
     "gia.jd.com": "https://223.5.5.5/dns-query"
     "+.segment.io,+.segment.com":
-      - "https://1.1.1.1/dns-query"
-      - "https://8.8.8.8/dns-query"
+      - "https://1.1.1.1/dns-query#Claude"
+      - "https://8.8.8.8/dns-query#Claude"
     "o33249.ingest.us.sentry.io,o33249.ingest.sentry.io,browser-intake-datadoghq.com":
       - "https://1.1.1.1/dns-query"
       - "https://8.8.8.8/dns-query"
@@ -777,6 +783,7 @@ proxy-groups:
     routing-owner: "nodeprofile"
     mode: "coordinator"
   - name: "Claude"
+    strict-gate-on-pin: true
     type: "url-test"
     icon: "https://www.google.com/s2/favicons?domain=claude.ai&sz=128"
     use:
@@ -798,6 +805,7 @@ proxy-groups:
         weight: 0.2
         expected-status: "200/301/302/307/308/403"
       - url: "https://claude.ai/cdn-cgi/trace"
+        recheck-interval: 300
         weight: 0.2
         expected-status: "200"
         expected-body: "(?m)^ip=65[.]86[.]231[.]62\\r?$[\\s\\S]*?^loc=US\\r?$"
@@ -1206,6 +1214,15 @@ rules:
   - "AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/5349/19302-19309)),自动选择"
   - "AND,((NETWORK,UDP),(DST-PORT,123/3478-3497/5349/19302-19309)),REJECT"
   - "DOMAIN,gia.jd.com,国内"
+  - "DOMAIN-SUFFIX,ant.dev,Claude"
+  - "DOMAIN-SUFFIX,anthropic.team,Claude"
+  - "DOMAIN-SUFFIX,antspace.dev,Claude"
+  - "DOMAIN-SUFFIX,chatbotclaude.com,Claude"
+  - "DOMAIN-SUFFIX,claudeacademy.com,Claude"
+  - "DOMAIN-SUFFIX,claudepages.dev,Claude"
+  - "DOMAIN-SUFFIX,claudestudio.com,Claude"
+  - "DOMAIN,o1158394.ingest.us.sentry.io,Claude"
+  - "DOMAIN,servd-anthropic-website.b-cdn.net,Claude"
   - "DOMAIN-SUFFIX,segment.io,Claude"
   - "DOMAIN-SUFFIX,segment.com,Claude"
   - "DOMAIN,o33249.ingest.us.sentry.io,ChatGPT"
@@ -1451,6 +1468,15 @@ rules:
   - "MATCH,自动选择"
   - "MATCH,REJECT"
 protected-rules:
+  - "DOMAIN-SUFFIX,ant.dev,Claude"
+  - "DOMAIN-SUFFIX,anthropic.team,Claude"
+  - "DOMAIN-SUFFIX,antspace.dev,Claude"
+  - "DOMAIN-SUFFIX,chatbotclaude.com,Claude"
+  - "DOMAIN-SUFFIX,claudeacademy.com,Claude"
+  - "DOMAIN-SUFFIX,claudepages.dev,Claude"
+  - "DOMAIN-SUFFIX,claudestudio.com,Claude"
+  - "DOMAIN,o1158394.ingest.us.sentry.io,Claude"
+  - "DOMAIN,servd-anthropic-website.b-cdn.net,Claude"
   - "DOMAIN-SUFFIX,anthropic.com,Claude"
   - "DOMAIN-SUFFIX,anthropic.dev,Claude"
   - "DOMAIN-SUFFIX,claude.ai,Claude"
