@@ -1,4 +1,4 @@
-# Lumex 路由器规则 [V5.08]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
+# Lumex 路由器规则 [V5.09]。由 tools/build-router.mjs 从 Lumex_active.js 生成,不要手改。
 log-level: "info"
 tcp-concurrent: true
 unified-delay: true
@@ -60,7 +60,16 @@ dns:
     - "https://1.12.12.12/dns-query"
   direct-nameserver-follow-policy: true
   nameserver-policy:
-    "+.anthropic.com,+.anthropic.dev,+.claude.ai,+.claude.com,+.claudeapi.com,+.claudeapp.com,+.claudepro.com,+.claudeusercontent.com,+.claudemcpcontent.com,+.claudemcpclient.com,+.claude.site,+.claude.app,+.claude.new,+.claude.dev,+.clau.de,+.hcaptcha.com,+.challenges.cloudflare.com,+.ant.dev,+.anthropic.team,+.antspace.dev,+.chatbotclaude.com,+.claudeacademy.com,+.claudepages.dev,+.claudestudio.com,o1158394.ingest.us.sentry.io,servd-anthropic-website.b-cdn.net,http-intake.logs.us5.datadoghq.com,browser-intake-us5-datadoghq.com,anthropic.gallery.vsassets.io,anthropic.gallerycdn.vsassets.io":
+    "+.ant.dev,+.anthropic.team,+.antspace.dev,+.chatbotclaude.com,+.claudeacademy.com,+.claudepages.dev,+.claudestudio.com,o1158394.ingest.us.sentry.io,servd-anthropic-website.b-cdn.net,+.anthropic.com,+.anthropic.dev,+.claude.ai,+.claude.com,+.claudeapi.com,+.claudeapp.com,+.claudepro.com,+.claudeusercontent.com,+.claudemcpcontent.com,+.claudemcpclient.com,+.claude.site,+.claude.app,+.claude.new,+.claude.dev,+.clau.de,+.mcp.exa.ai,browser-intake-us5-datadoghq.com,http-intake.logs.us5.datadoghq.com,+.grok.com,+.x.ai,+.x.com,+.twitter.com,+.twimg.com,t.co,+.intercom.io,+.intercomassets.com,+.intercomcdn.com,+.intercom-sheets.com,+.statsig.com,+.statsigapi.net,+.featuregates.org,+.statsigcdn.com,+.prodregistryv2.org,+.launchdarkly.com,+.hcaptcha.com,+.challenges.cloudflare.com":
+      - "https://1.1.1.1/dns-query#Claude"
+      - "https://8.8.8.8/dns-query#Claude"
+    "+.cloudflareinsights.com,+.stripe.com,+.stripe.network,+.stripecdn.com,+.link.com,+.cardinalcommerce.com,+.arcot.com,+.adyen.com,+.braintreegateway.com,+.braintree-api.com,+.paypal.com,+.paypalobjects.com,+.auth0.com,+.okta.com,+.oktacdn.com,+.workos.com,+.stytch.com,+.clerk.com,+.arkoselabs.com,+.funcaptcha.com,+.outlook.com,+.outlook.live.com,+.outlook.live.net,+.outlook.office.com,+.outlook.office365.com,+.outlook.cloud.microsoft,+.outlookmobile.com,+.acompli.net,+.hotmail.com,smtp.office365.com,substrate.office.com,attachments.office.net,notification.m365.svc.cloud.microsoft,checkout.office.com,+.delve.office.com,ecs.office.com,content.lifecycle.office.net,titles.prod.mos.microsoft.com,cspv2.core.microsoft,graph.microsoft.com,login.live.com,login.microsoft.com,+.microsoftonline.com":
+      - "https://1.1.1.1/dns-query#Claude"
+      - "https://8.8.8.8/dns-query#Claude"
+    "+.microsoftonline-p.com,+.auth.microsoft.com,+.msftidentity.com,login.windows.net,account.live.com,account.microsoft.com,signup.live.com,+.hip.live.com,fpt.live.com,fpt.microsoft.com,dfp.microsoft.com,api.account.microsoft.com,myaccount.microsoft.com,mysignins.microsoft.com,c.live.com,+.msauth.net,+.msftauth.net,+.msauthimages.net,+.msftauthimages.net,+.phonefactor.net,anthropic.gallery.vsassets.io,anthropic.gallerycdn.vsassets.io":
+      - "https://1.1.1.1/dns-query#Claude"
+      - "https://8.8.8.8/dns-query#Claude"
+    "auth.gfx.ms":
       - "https://1.1.1.1/dns-query#Claude"
       - "https://8.8.8.8/dns-query#Claude"
     "geosite:anthropic":
@@ -81,9 +90,6 @@ dns:
     "+.oracle.com":
       - "https://1.12.12.12/dns-query"
       - "https://223.5.5.5/dns-query"
-    "auth.gfx.ms":
-      - "https://1.1.1.1/dns-query"
-      - "https://8.8.8.8/dns-query"
     "googleapis.cn,gstatic.cn,google.cn":
       - "https://1.1.1.1/dns-query"
       - "https://8.8.8.8/dns-query"
@@ -784,6 +790,8 @@ proxy-groups:
     mode: "coordinator"
   - name: "Claude"
     strict-gate-on-pin: true
+    strict-gate-per-node: true
+    strict-gate-close-on-mismatch: true
     type: "url-test"
     icon: "https://www.google.com/s2/favicons?domain=claude.ai&sz=128"
     use:

@@ -42,6 +42,22 @@ function assertClaudeIsolation(label, profile) {
   const upstreams = ['https://1.1.1.1/dns-query#Claude', 'https://8.8.8.8/dns-query#Claude']
   assert(keys.indexOf('geosite:anthropic') >= 0 && keys.indexOf('geosite:anthropic') < ads)
   assert.deepEqual([...policy['geosite:anthropic']], upstreams)
+  for (const key of keys) {
+    assert(JSON.stringify(key).length <= 1024, label + ' YAML DNS policy key exceeds 1024 characters')
+  }
+  const protectedDomains = profile['protected-rules'].filter(rule =>
+    /^DOMAIN(?:-SUFFIX)?,[^,]+,Claude$/.test(rule))
+  assert(protectedDomains.length >= 113, label + ' Claude protected domain count fell')
+  for (const rule of protectedDomains) {
+    const [type, host] = rule.split(',')
+    const pattern = (type === 'DOMAIN-SUFFIX' ? '+.' : '') + host
+    const matches = keys.filter(key => key.split(',').includes(pattern))
+    assert.equal(matches.length, 1, label + ' missing or duplicate DNS binding for ' + rule)
+    assert(keys.indexOf(matches[0]) < ads, label + ' late DNS binding for ' + rule)
+    assert.deepEqual([...policy[matches[0]]], upstreams, label + ' DNS route for ' + rule)
+  }
+  assert.equal(group['strict-gate-per-node'], true)
+  assert.equal(group['strict-gate-close-on-mismatch'], true)
   const hosts = [
     '+.anthropic.com', '+.anthropic.dev', '+.claude.ai', '+.claude.com', '+.claudeusercontent.com',
     '+.claudemcpclient.com', '+.claudemcpcontent.com', '+.claude.app', '+.claude.dev', '+.claude.new',

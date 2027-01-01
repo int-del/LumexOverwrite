@@ -13,6 +13,8 @@
         "required": ["name", "type"],
         "properties": {
           "strict-gate-on-pin": { "type": "boolean" },
+          "strict-gate-per-node": { "type": "boolean" },
+          "strict-gate-close-on-mismatch": { "type": "boolean" },
           "name": { "type": "string", "minLength": 1 },
           "type": {
             "enum": ["select", "url-test", "fallback", "load-balance", "relay"]

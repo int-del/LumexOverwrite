@@ -1,7 +1,8 @@
 // Lumex Party 专用配置文件覆写脚本
 // 引用链接: https://raw.githubusercontent.com/int-del/LumexOverwrite/main/Lumex_active.js
 // 加速链接: https://cdn.jsdelivr.net/gh/int-del/LumexOverwrite@main/Lumex_active.js
-// 版本: V5.08-AntiCN  | 更新日期: 2026-12-31
+// 版本: V5.09-AntiCN  | 更新日期: 2027-01-01
+// V5.09: Claude 逐线路验证，首次明确不符即断开，保护域名自动绑定同组 DNS。
 // V5.08: Claude 固定节点同样检查出口，每 5 分钟复查，专属 DoH 与业务同组。
 // V5.07(消除晚高峰二跳中转探针风暴 & agy 热更新改名兜底):
 //   1. 自动选择与 Telegram 改为仅用 ["组合机场"]（对齐手机端），并将零引用的 Matcha台湾家宽经* / 自建洛杉矶SS经* 标 lazy: true，停止每 4 分钟空刷 6 个跳板；
@@ -19,7 +20,7 @@
   function main(config) {
   // 打印版本号，用于确认是否下载到了最新版
   // eslint-disable-next-line no-console
-  console.log("✅ 加载脚本 V5.08-AntiCN (Claude 固定节点严格校验 / 专属 DNS / 附属域名保护)...");
+  console.log("✅ 加载脚本 V5.09-AntiCN (Claude 逐线路验证 / 异常断连 / 专属 DNS)...");
 
   // 关键修复：如果 config 为空，必须返回空对象 {} 而不是 null
 
@@ -70,16 +71,6 @@
     ...claudeExtraSuffixes.map(host => "DOMAIN-SUFFIX," + host + ",Claude"),
     ...claudeExtraHosts.map(host => "DOMAIN," + host + ",Claude")
   ];
-  // 显式域名也覆盖旧版 GeoSite，#Claude 指定代理组，避免跟随 MATCH 出口。
-  const claudeDnsKey = [
-    ...["anthropic.com", "anthropic.dev", "claude.ai", "claude.com", "claudeapi.com",
-      "claudeapp.com", "claudepro.com", "claudeusercontent.com", "claudemcpcontent.com",
-      "claudemcpclient.com", "claude.site", "claude.app", "claude.new", "claude.dev",
-      "clau.de", "hcaptcha.com", "challenges.cloudflare.com", ...claudeExtraSuffixes
-    ].map(host => "+." + host),
-    ...claudeExtraHosts, "http-intake.logs.us5.datadoghq.com", "browser-intake-us5-datadoghq.com",
-    "anthropic.gallery.vsassets.io", "anthropic.gallerycdn.vsassets.io"
-  ].join(",");
   const claudeDoH = ["https://1.1.1.1/dns-query#Claude", "https://8.8.8.8/dns-query#Claude"];
   config["dns"] = {
     "enable": true,
@@ -121,7 +112,7 @@
     // ⚠️ 同一条里列多个上游是并发查询、取最先返回的(LumexCore dns/util.go batchExchange),不是主备:
     // 国外域名的条目里混进国内 DoH,每次都会被国内看到(V4.11 及以前的 geolocation-!cn 就是这样)。
     "nameserver-policy": {
-      [claudeDnsKey]: claudeDoH.slice(),
+      "auth.gfx.ms": claudeDoH.slice(),
       "geosite:anthropic": claudeDoH.slice(),
       // V4.54:京东设备指纹，规则里在去广告之前放行;直连解析按本表取第一条命中，必须排在广告那条前面，否则解析成空。
       "gia.jd.com": "https://223.5.5.5/dns-query",
@@ -136,7 +127,6 @@
       // download / container-registry 连续失败,Oracle 控制台打不开),同时问腾讯，任一家失败另一家顶上。必须排在 geosite:cn 之前。
       "+.oracle.com": ["https://1.12.12.12/dns-query", "https://223.5.5.5/dns-query"],
       // V5.04/V5.05:.ms TLD 与 google*.cn 在 geosite:cn 中，必须排在 geosite:cn 之前走海外 DoH。
-      "auth.gfx.ms": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "googleapis.cn,gstatic.cn,google.cn": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       // V5.02/V5.04:bambulab / bilibili / qq 命中 geosite:cn，必须排在 geosite:cn 之前才能真正走腾讯 DoH。
       "+.bambulab.cn": "https://1.12.12.12/dns-query",
@@ -640,6 +630,8 @@
     {
       "name": "Claude",
       "strict-gate-on-pin": true,
+      "strict-gate-per-node": true,
+      "strict-gate-close-on-mismatch": true,
       "type": "url-test",
       "icon": "https://www.google.com/s2/favicons?domain=claude.ai&sz=128",
       // V4.91:合并 ShardX.js，仅用六条 ShardX 美国宾州中转(65.86.231.62)，不做跨国回退，防止美↔台跳 IP。
@@ -1789,6 +1781,34 @@
         }
       }
     });
+  }
+
+  // 按保护清单生成同组 DoH，精确域名不扩大到子域。保留前置的独立策略键。
+  const policy = config.dns["nameserver-policy"];
+  const dedicated = new Set(Object.keys(policy)
+    .filter(key => Array.isArray(policy[key]) && policy[key].every(url => url.endsWith("#Claude")))
+    .flatMap(key => key.split(",")));
+  const domains = new Set();
+  for (const rule of config["protected-rules"]) {
+    const [type, host, target] = rule.split(",");
+    if (target !== "Claude" || (type !== "DOMAIN" && type !== "DOMAIN-SUFFIX")) continue;
+    const key = type === "DOMAIN" ? host : "+." + host;
+    if (!dedicated.has(key)) domains.add(key);
+  }
+  if (domains.size) {
+    // 优先于 GeoSite 广告及国内分类，防止受保护域名被其他解析策略截走。
+    // YAML 隐式键最多 1024 个字符。按完整域名分段，给引号和转义留出空间。
+    const early = {};
+    let batch = "";
+    for (const domain of domains) {
+      if (batch && batch.length + domain.length + 1 > 800) {
+        early[batch] = claudeDoH.slice();
+        batch = "";
+      }
+      batch += (batch ? "," : "") + domain;
+    }
+    early[batch] = claudeDoH.slice();
+    config.dns["nameserver-policy"] = { ...early, ...policy };
   }
 
   return config;
