@@ -1134,6 +1134,8 @@ const IOS_EXPECTED_MEMBERS = {
     navenixHkNoSpace: 'Navenix·🇭🇰香港02｜三网优化×0.5',
     navenixHkt: 'Navenix· 🇭🇰香港03｜HKT｜移联优化',
     matchaHk1: 'Matcha·🇭🇰香港HK 01',
+    matchaTw1: 'Matcha·🇹🇼台湾TW 01',
+    matchaTw2: 'Matcha·🇹🇼台湾TW 02',
     matchaJp: 'Matcha·🇯🇵日本JP 01',
     matchaJp4: 'Matcha·🇯🇵日本JP 04',
     tocoHk: 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5',
@@ -1143,15 +1145,15 @@ const IOS_EXPECTED_MEMBERS = {
     tocoKr: 'toconect·🇰🇷 韩国家宽2 x2 · 中转2'
   }
   const CLASH_HK_ADDED = ['duobaoHk', 'duobaoHk2', 'navenixHk', 'navenixHkNoSpace', 'navenixHkt']
-  const CLASH_TOCO_ADDED = ['matchaHk1']
+  const CLASH_TOCO_ADDED = ['matchaHk1', 'matchaTw1', 'matchaTw2']
   const CLASH_TOCO_EXCLUDED = ['tocoHk', 'tocoTw', 'tocoJp', 'tocoJpCheap', 'tocoKr']
   const CLASH_EXPECTED_MEMBERS = {
     ...IOS_EXPECTED_MEMBERS,
     自动选择: { in: ['hk', 'hkFast', 'jp', 'tw', 'twFast', ...CLASH_HK_ADDED, ...CLASH_TOCO_ADDED, 'matchaJp', 'matchaJp4'], out: ['us', 'usFast', 'claude', 'oneHk', 'oneJp', 'oneTw', ...CLASH_TOCO_EXCLUDED] },
     EMBY: { in: ['hk', 'tw', 'kr', ...CLASH_HK_ADDED], out: ['hkFast', 'jp', 'jpAi', 'oneHk', 'oneJp', 'oneTw', 'matchaJp', 'claude', ...CLASH_TOCO_ADDED, ...CLASH_TOCO_EXCLUDED] }
   }
-  // 同一出口的其他名字、别的入口、高倍率/高丢包与没挑中的节点都不进；v1.32 临时排除已耗尽的 toconect
-  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 01', 'Matcha·🇯🇵日本JP 05', 'Matcha·🇭🇰香港HK 02', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇸🇬新加坡SG 01', '一分·🇭🇰香港家宽专线', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2', 'toconect·🇸🇬 新加坡premium4 Hy2 x2', 'toconect·🇦🇶 南极洲1 x2 · 中转1']
+  // 同一出口的其他名字、别的入口、高倍率/高丢包与没挑中的节点都不进；v1.32 临时排除已耗尽的 toconect；v1.35 放行 Matcha·🇹🇼台湾TW 01~02(03 仍不进组合机场)
+  const CLASH_PROVIDER_EXCLUDED = ['多宝·🇭🇰香港01-hkt', '多宝·🇭🇰香港hkt1-原生', '多宝·🇨🇳台湾-专线', 'Navenix· 🇭🇰香港01｜GCP｜三网', 'Navenix· 🇭🇰香港04｜三网优化×0.5', 'Navenix· 🇭🇰香港｜SBV6｜三网优化×3', 'Navenix· 🇹🇼台湾01｜HKT｜移联优化', 'Matcha·🇭🇰HK Telecom 01', 'Matcha·🇹🇼TW Chunghwa 01', 'Matcha·🇯🇵JP Tokyo 01', 'Matcha·🇯🇵日本JP 05', 'Matcha·🇭🇰香港HK 02', 'Matcha·🇹🇼台湾TW 03', 'Matcha·🇸🇬新加坡SG 01', '一分·🇭🇰香港家宽专线', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇰🇷 韩国家宽2 x2 · 中转2', 'toconect·🇸🇬 新加坡premium4 Hy2 x2', 'toconect·🇦🇶 南极洲1 x2 · 中转1']
   const raw = fs.readFileSync(path.join(root, relative), 'utf8')
   assert(!raw.startsWith('\uFEFF'), `${relative}: must not have BOM`)
   assert(!raw.includes('\uFFFD'), `${relative}: contains U+FFFD`)
@@ -1258,6 +1260,37 @@ const IOS_EXPECTED_MEMBERS = {
   assert(rules.includes('DOMAIN,ohttp-relay-safebrowsing-chrome.google.fastly-edge.com,Gemini'), `${relative}: Chrome ohttp-relay rule required`)
   assert(!/https:\/\/(dns\.alidns\.com|doh\.pub)/.test(body), `${relative}: must use IP-based DoH (no hostname DoH)`)
   assert(rules.includes('RULE-SET,alibaba,国内') && rules.includes('RULE-SET,jd,国内'), `${relative}: alibaba and jd rule-sets required`)
+  // v1.35(对齐 V5.08/V5.09):补齐 9 条 Claude 附属/风控域(前置到 ads 之前)及专属 #Claude DoH 绑定
+  const adsRuleIdx = rules.indexOf('RULE-SET,ads,REJECT')
+  for (const r of [
+    'DOMAIN-SUFFIX,ant.dev,Claude',
+    'DOMAIN-SUFFIX,anthropic.team,Claude',
+    'DOMAIN-SUFFIX,antspace.dev,Claude',
+    'DOMAIN-SUFFIX,chatbotclaude.com,Claude',
+    'DOMAIN-SUFFIX,claudeacademy.com,Claude',
+    'DOMAIN-SUFFIX,claudepages.dev,Claude',
+    'DOMAIN-SUFFIX,claudestudio.com,Claude',
+    'DOMAIN,o1158394.ingest.us.sentry.io,Claude',
+    'DOMAIN,servd-anthropic-website.b-cdn.net,Claude'
+  ]) {
+    const idx = rules.indexOf(r)
+    assert(idx >= 0 && idx < adsRuleIdx, `${relative}: ${r} must precede RULE-SET,ads,REJECT`)
+  }
+  assert(rules.includes('DOMAIN-SUFFIX,platform.claude.com,Claude'), `${relative}: platform.claude.com must route via Claude`)
+  assert(body.includes('"rule-set:anthropic":\n      - https://1.1.1.1/dns-query#Claude\n      - https://8.8.8.8/dns-query#Claude'), `${relative}: rule-set:anthropic must bind #Claude DoH`)
+  assert(body.includes('"+.segment.io,+.segment.com":\n      - https://1.1.1.1/dns-query#Claude\n      - https://8.8.8.8/dns-query#Claude'), `${relative}: segment domains must bind #Claude DoH`)
+  assert(body.includes('"auth.gfx.ms":\n      - https://1.1.1.1/dns-query#Claude\n      - https://8.8.8.8/dns-query#Claude'), `${relative}: auth.gfx.ms must bind #Claude DoH`)
+  for (const host of ['+.claude.ai', '+.anthropic.com', '+.hcaptcha.com', '+.challenges.cloudflare.com', '+.stripe.com', '+.outlook.com', 'o1158394.ingest.us.sentry.io', 'servd-anthropic-website.b-cdn.net']) {
+    assert(body.includes(host) && /https:\/\/1\.1\.1\.1\/dns-query#Claude/.test(body), `${relative}: nameserver-policy must include ${host} with #Claude DoH`)
+  }
+  assert(/^ {2}cache-algorithm: arc$/m.test(body), `${relative}: dns.cache-algorithm: arc required (v1.35)`)
+  const adsDnsIdx = body.indexOf('"rule-set:ads": rcode://success')
+  const googleCnDnsIdx = body.indexOf('"googleapis.cn,gstatic.cn,google.cn":')
+  const appleDnsIdx = body.indexOf('"rule-set:apple": https://223.5.5.5/dns-query')
+  const cnDnsIdx = body.indexOf('"rule-set:cn-site": https://223.5.5.5/dns-query')
+  assert(adsDnsIdx > body.indexOf('"auth.gfx.ms":'), `${relative}: rule-set:ads rcode://success must follow Claude/auth allowlists`)
+  assert(googleCnDnsIdx > adsDnsIdx && cnDnsIdx > googleCnDnsIdx, `${relative}: googleapis.cn must precede rule-set:cn-site in nameserver-policy`)
+  assert(appleDnsIdx > 0 && cnDnsIdx > 0, `${relative}: rule-set:apple and rule-set:cn-site domestic DoH required (v1.35)`)
   for (const host of ['"+.boundaryai.cn": 192.168.1.200', 'gms.boundaryai.cn: 120.79.148.9', 'software.boundaryai.cn: 192.168.1.67']) {
     assert(body.includes(host), `${relative}: hosts must include ${host}`)
   }
@@ -1299,8 +1332,8 @@ const IOS_EXPECTED_MEMBERS = {
   }
   const allShardxRelayNodes = Object.values(shardxRelayNodes).flat()
   const JUMPS = {
-    '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1', 'Matcha·🇭🇰香港HK 01'], out: ['一分·🇭🇰香港HKBN', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'] },
-    '跳板·台湾': { in: ['微斯·🇨🇳TW-01 · 备用入口', '微斯·🇨🇳TW-02[Residential] · 备用入口', '悦·🇹🇼台湾2'], out: ['一分·🇹🇼台湾', '悦·🇹🇼台湾家宽2💎', '微斯·🇭🇰HK-01 · 备用入口', 'Matcha·🇹🇼台湾TW 01', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2'] },
+    '跳板·香港': { in: ['微斯·🇭🇰HK-01 · 备用入口', '微斯·🇭🇰HK-04[Residential] · 备用入口', '悦·🇭🇰香港1', '悦·🇭🇰香港2', 'Matcha·🇭🇰香港HK 01'], out: ['一分·🇭🇰香港HKBN', '悦·🇭🇰香港家宽1💎', '悦·🇭🇰香港家宽2💎', '微斯·🇨🇳TW-01 · 备用入口', '悦·🇹🇼台湾2', 'toconect·🇭🇰 香港（gomami）2 x2.5', 'toconect·🇭🇰 香港（gomami）3 Hy2 x2.5'] },
+    '跳板·台湾': { in: ['微斯·🇨🇳TW-01 · 备用入口', '微斯·🇨🇳TW-02[Residential] · 备用入口', '悦·🇹🇼台湾2', 'Matcha·🇹🇼台湾TW 01', 'Matcha·🇹🇼台湾TW 02'], out: ['一分·🇹🇼台湾', '悦·🇹🇼台湾家宽2💎', '微斯·🇭🇰HK-01 · 备用入口', 'Matcha·🇹🇼台湾TW 03', 'toconect·🇹🇼 台湾家宽1 x2 · 中转2'] },
     '跳板·日本': { in: ['悦·🇯🇵日本1', '悦·🇯🇵日本2', 'Matcha·🇯🇵日本JP 01', 'Matcha·🇯🇵日本JP 04'], out: ['一分·🇯🇵AWS日本1号', '悦·🇯🇵日本家宽2💎', '悦·🇯🇵日本AI解锁1💎', '悦·🇰🇷韩国1', 'toconect·🇯🇵 东京premium2 x2', 'toconect·🇯🇵 日本狗屎无优化2'] },
     '跳板·韩国': { in: ['微斯·🇰🇷KR-01 · 备用入口', '悦·🇰🇷韩国1', '悦·🇰🇷韩国2'], out: ['三毛·韩国', '悦·🇰🇷韩国家宽2💎', '悦·🇯🇵日本1', 'toconect·🇰🇷 韩国家宽1 x2 · 中转1'] }
   }
